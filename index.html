@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nova Player</title>
+<title>FluxSlow</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -187,6 +187,19 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
 .spin{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--acc);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .loading p{color:var(--mut);font-size:13.5px}
+
+/* люди в поиске */
+.people{margin-bottom:16px}
+.ptitle2{font-size:12.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut);margin:2px 4px 10px}
+.prow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin-bottom:8px}
+.pava{width:48px;height:48px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:20px;flex-shrink:0}
+.psee{background:var(--grad);color:#fff;border-radius:12px;padding:10px 16px;font-size:13px;font-weight:700;flex-shrink:0;transition:transform .15s}
+.psee:active{transform:scale(.94)}
+.tuser{cursor:pointer}
+/* просмотр чужого профиля */
+.backbtn{align-self:flex-start;margin:10px 0 6px;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600}
+.backbtn:active{transform:scale(.96)}
+.puser{cursor:pointer}
 </style>
 </head>
 <body>
@@ -197,7 +210,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
 <!-- АВТОРИЗАЦИЯ -->
 <div id="auth">
   <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
-  <h1>Nova <span>Player</span></h1>
+  <h1>Flux<span>Slow</span></h1>
   <p class="sub">Музыка, которую слушают все. Войдите, чтобы продолжить</p>
   <div class="card">
     <div class="tabs" id="tabs">
@@ -226,7 +239,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
 <!-- ПРИЛОЖЕНИЕ -->
 <div id="app">
   <header>
-    <div class="brand">Nova<span>.</span></div>
+    <div class="brand">Flux<span>Slow</span></div>
     <button class="iconbtn" id="btn-refresh" title="Обновить"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg></button>
   </header>
 
@@ -234,6 +247,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
   <section class="screen active" id="s-feed">
     <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input id="q" placeholder="Поиск по трекам, исполнителям, никам"></div>
+    <div class="people" id="people" style="display:none"></div>
     <div class="tracks" id="tracklist"></div>
     <div class="empty" id="feed-empty" style="display:none">
       <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -264,7 +278,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
   <!-- ПРОФИЛЬ -->
   <section class="screen" id="s-profile">
     <div class="pf">
-      <div class="avatar" id="pf-ava">N</div>
+      <div class="avatar" id="pf-ava">F</div>
       <h2 id="pf-name">Профиль</h2>
       <div class="uname" id="pf-uname">@user</div>
       <div class="stats">
@@ -278,6 +292,21 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
         <button class="btn" id="pf-save">Сохранить профиль</button>
         <button class="btn ghost" id="pf-logout" style="margin-top:10px">Выйти из аккаунта</button>
       </div>
+    </div>
+  </section>
+
+  <!-- ПРОСМОТР ЧУЖОГО ПРОФИЛЯ -->
+  <section class="screen" id="s-user">
+    <div class="pf">
+      <button class="backbtn" id="uv-back">&larr; Назад</button>
+      <div class="avatar" id="uv-ava">F</div>
+      <h2 id="uv-name">Профиль</h2>
+      <div class="uname" id="uv-uname">@user</div>
+      <div class="stats">
+        <div class="stat"><b id="uv-tracks">0</b><span>треков</span></div>
+        <div class="stat"><b id="uv-plays">0</b><span>прослушиваний</span></div>
+      </div>
+      <div class="tracks" id="uv-list" style="width:100%;max-width:400px;margin-top:20px"></div>
     </div>
   </section>
 
@@ -301,7 +330,7 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
 <!-- МОДАЛКА -->
 <div id="modal"><div class="sheet">
   <h3>Выложить трек</h3>
-  <p class="snote">Его увидят все пользователи Nova Player</p>
+  <p class="snote">Его увидят все пользователи FluxSlow</p>
   <label class="pick" id="pick-audio"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
     <span>Аудиофайл (MP3/WAV)<small id="audio-name">Файл не выбран</small></span></label>
   <input type="file" id="in-audio" accept="audio/*" hidden>
@@ -330,6 +359,7 @@ const hideAlert=el=>el.className='alert';
 const loading=(on,txt)=>{$('loading').classList.toggle('show',!!on);if(txt)$('loading-text').textContent=txt};
 
 let me=null,profile=null,tracks=[],current=-1,playTimer=null,playCounted=false;
+let booted=false,currentTrack=null,returnScreen='s-feed',peopleTimer=null;
 
 /* ---------- ВКЛАДКИ АВТОРИЗАЦИИ ---------- */
 const tabs=$('tabs');
@@ -413,9 +443,18 @@ sb.auth.onAuthStateChange(async(ev,s)=>{
 })();
 
 async function boot(){
+  if(booted)return;booted=true;
   try{
-    const {data:p}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
-    profile=p||{username:me.user_metadata&&me.user_metadata.username||'user',display_name:me.user_metadata&&me.user_metadata.display_name||'Пользователь'};
+    let {data:p}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
+    if(!p){
+      let base=(me.user_metadata&&me.user_metadata.username)||('user'+me.id.slice(0,4));
+      let u=base,n=1;
+      while(!(await userFree(u))){u=base+(n++)}
+      const dn=(me.user_metadata&&me.user_metadata.display_name)||'Пользователь';
+      await sb.from('profiles').insert({id:me.id,username:u,display_name:dn});
+      p={id:me.id,username:u,display_name:dn};
+    }
+    profile=p;
     $('auth').classList.add('hidden');
     $('app').classList.add('show');
     fillProfile();
@@ -444,16 +483,18 @@ function renderFeed(){
     const row=document.createElement('div');row.className='trow';
     row.innerHTML=`<div class="art">${t.cover_url?`<img src="${t.cover_url}" style="width:100%;height:100%;object-fit:cover;border-radius:13px" alt="">`:`<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>`}</div>
       <div class="tinfo"><div class="tname">${esc(t.title)}</div>
-      <div class="tsub">${esc(t.artist)} <b>@${esc(t.username||'user')}</b></div></div>
+      <div class="tsub">${esc(t.artist)} <b class="tuser" data-uid="${t.user_id}">@${esc(t.username||'user')}</b></div></div>
       <div class="plays"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>${t.plays||0}</div>
       <button class="playmini"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>`;
     row.querySelector('.playmini').onclick=()=>playTrack(t.id);
     row.onclick=e=>{if(!e.target.closest('.playmini'))playTrack(t.id)};
+    const ub=row.querySelector('.tuser');
+    if(ub)ub.onclick=e=>{e.stopPropagation();openUserProfile(t.user_id)};
     box.appendChild(row);
   });
 }
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-$('q').addEventListener('input',renderFeed);
+$('q').addEventListener('input',()=>{renderFeed();renderPeople()});
 $('btn-refresh').onclick=loadFeed;
 
 /* ---------- ПЛЕЕР ---------- */
@@ -461,7 +502,7 @@ const audio=$('audio');
 function playTrack(id){
   const i=tracks.findIndex(t=>t.id===id);
   if(i<0)return;
-  current=i;const t=tracks[i];
+  current=i;const t=tracks[i];currentTrack=t;
   audio.src=t.audio_url;
   $('p-cover').src=t.cover_url||'';
   $('p-cover').classList.toggle('still',!t.cover_url);
@@ -476,13 +517,16 @@ function playTrack(id){
   playTimer=setTimeout(()=>{if(!audio.paused&&!playCounted){playCounted=true;registerPlay(t.id)}},3000);
 }
 async function registerPlay(id){
-  const {error}=await sb.rpc('register_play',{tid:id});
+  const {data,error}=await sb.rpc('register_play',{tid:id});
   if(!error){
+    const v=Array.isArray(data)?data[0]:data;
     const t=tracks.find(x=>x.id===id);
-    if(t){t.plays=(t.plays||0)+1;$('p-plays').textContent=t.plays+' прослушиваний';renderFeed()}
+    if(t&&v!=null)t.plays=v;
+    if(t)$('p-plays').textContent=(t.plays||0)+' прослушиваний';
+    renderFeed();
   }
 }
-audio.addEventListener('play',()=>{setIcons(true);if(!playCounted){clearTimeout(playTimer);playTimer=setTimeout(()=>{if(!audio.paused&&!playCounted){playCounted=true;registerPlay(tracks[current].id)}},3000)}});
+audio.addEventListener('play',()=>setIcons(true));
 audio.addEventListener('pause',()=>{setIcons(false);clearTimeout(playTimer)});
 audio.addEventListener('timeupdate',()=>{
   const d=audio.duration||0,c=audio.currentTime||0;
@@ -506,8 +550,72 @@ function setIcons(playing){
 $('audio').addEventListener('play',()=>setIcons(true));
 $('audio').addEventListener('pause',()=>setIcons(false));
 
+
+/* ---------- ПОИСК ЛЮДЕЙ ---------- */
+function renderPeople(){
+  const q=$('q').value.trim().toLowerCase();
+  const box=$('people');
+  if(!q){box.style.display='none';box.innerHTML='';return}
+  clearTimeout(peopleTimer);
+  peopleTimer=setTimeout(async()=>{
+    const safe=q.replace(/[%,()"]/g,'');
+    if(!safe){box.style.display='none';box.innerHTML='';return}
+    const {data}=await sb.from('profiles').select('*').or('username.ilike.%'+safe+'%,display_name.ilike.%'+safe+'%').limit(8);
+    const ps=(data||[]).filter(p=>p.id!==(me&&me.id));
+    if(!ps.length){box.style.display='none';box.innerHTML='';return}
+    box.style.display='block';
+    box.innerHTML='<div class="ptitle2">Люди</div>';
+    ps.forEach(p=>{
+      const row=document.createElement('div');row.className='prow';
+      row.innerHTML=`<div class="pava">${esc((p.display_name||'F')[0].toUpperCase())}</div>
+        <div class="tinfo"><div class="tname">${esc(p.display_name||'Без имени')}</div>
+        <div class="tsub">@${esc(p.username||'user')}</div></div>
+        <button class="psee">Смотреть</button>`;
+      row.querySelector('.psee').onclick=e=>{e.stopPropagation();openUserProfile(p.id)};
+      box.appendChild(row);
+    });
+  },250);
+}
+
+/* ---------- ПРОСМОТР ЧУЖОГО ПРОФИЛЯ ---------- */
+async function openUserProfile(userId){
+  if(!userId)return;
+  loading(true,'Открываем профиль…');
+  const {data:p}=await sb.from('profiles').select('*').eq('id',userId).maybeSingle();
+  loading(false);
+  const list=tracks.filter(t=>t.user_id===userId);
+  const name=(p&&p.display_name)||'Пользователь';
+  const uname=(p&&p.username)||'user';
+  $('uv-ava').textContent=(name[0]||'F').toUpperCase();
+  $('uv-name').textContent=name;
+  $('uv-uname').textContent='@'+uname;
+  $('uv-tracks').textContent=list.length;
+  $('uv-plays').textContent=list.reduce((sm,t)=>sm+(t.plays||0),0);
+  const box=$('uv-list');
+  box.innerHTML='';
+  if(!list.length){
+    box.innerHTML='<div class="empty" style="padding:30px 10px"><p><b>Пока нет треков</b></p></div>';
+  }
+  list.forEach(t=>{
+    const row=document.createElement('div');row.className='trow';
+    row.innerHTML=`<div class="art">${t.cover_url?`<img src="${t.cover_url}" style="width:100%;height:100%;object-fit:cover;border-radius:13px" alt="">`:`<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>`}</div>
+      <div class="tinfo"><div class="tname">${esc(t.title)}</div>
+      <div class="tsub">${esc(t.artist)}</div></div>
+      <div class="plays"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>${t.plays||0}</div>
+      <button class="playmini"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>`;
+    row.querySelector('.playmini').onclick=()=>playTrack(t.id);
+    row.onclick=e=>{if(!e.target.closest('.playmini'))playTrack(t.id)};
+    box.appendChild(row);
+  });
+  go('s-user');
+}
+$('uv-back').onclick=()=>go(returnScreen||'s-feed');
+$('p-user').style.cursor='pointer';
+$('p-user').onclick=()=>{if(currentTrack&&currentTrack.user_id)openUserProfile(currentTrack.user_id)};
+
 /* ---------- ЭКРАНЫ ---------- */
 function go(id){
+  if(id!=='s-user')returnScreen=id;
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
   document.querySelectorAll('.nbtn').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
   if(id==='s-feed')renderFeed();
@@ -519,7 +627,7 @@ document.querySelectorAll('.nbtn').forEach(b=>b.onclick=()=>go(b.dataset.s));
 /* ---------- ПРОФИЛЬ ---------- */
 function fillProfile(){
   if(!profile)return;
-  $('pf-ava').textContent=(profile.display_name||'N')[0].toUpperCase();
+  $('pf-ava').textContent=(profile.display_name||'F')[0].toUpperCase();
   $('pf-name').textContent=profile.display_name||'Без имени';
   $('pf-uname').textContent='@'+(profile.username||'user');
   $('pf-in-name').value=profile.display_name||'';
