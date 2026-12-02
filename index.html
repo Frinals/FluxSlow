@@ -200,6 +200,30 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
 .backbtn{align-self:flex-start;margin:10px 0 6px;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600}
 .backbtn:active{transform:scale(.96)}
 .puser{cursor:pointer}
+
+/* ===== НОВОЕ: баннер, подписки, Моё, шторка-плеер, лайки ===== */
+.avatar,.banner{background-size:cover;background-position:center}
+.banner{width:100%;max-width:420px;height:130px;border-radius:22px;margin-top:2px;background:linear-gradient(120deg,#8b5cf6,#ec4899)}
+.avatarwrap{margin-top:-42px;position:relative;z-index:2}
+.subbtn{margin-top:14px;padding:12px 30px;border-radius:14px;background:var(--grad);color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(139,92,246,.35)}
+.subbtn.out{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid var(--line)}
+.mine{width:100%;max-width:400px;margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.minebtn{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;font-size:14.5px;font-weight:600;color:var(--txt);text-align:left}
+#sheetplayer{position:fixed;inset:0;z-index:25;background:rgba(11,11,20,.97);backdrop-filter:blur(20px);display:flex;align-items:flex-end;transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1)}
+#sheetplayer.show{transform:none}
+.ps-inner{width:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:6px 20px calc(30px + env(safe-area-inset-bottom));max-height:100dvh;overflow-y:auto}
+.psclose{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;width:40px;height:40px;border-radius:13px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;z-index:2}
+.psclose svg{width:18px;height:18px;stroke:var(--txt);fill:none;stroke-width:2;stroke-linecap:round}
+.likebtn{display:flex;align-items:center;gap:8px;margin-top:16px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:var(--mut);transition:.2s}
+.likebtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.likebtn.on{color:#fff;background:var(--grad);border-color:transparent}
+.likebtn.on svg{fill:#fff;stroke:#fff}
+.heart{display:flex;align-items:center;gap:4px;color:var(--mut);font-size:12px;flex-shrink:0;background:none}
+.heart svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.heart.on{color:#f472b6}
+.heart.on svg{fill:#f472b6;stroke:#f472b6}
+#editmodal{position:fixed;inset:0;z-index:20;background:rgba(5,5,10,.6);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .3s}
+#editmodal.show{display:flex;opacity:1}
 </style>
 </head>
 <body>
@@ -255,42 +279,22 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
     </div>
   </section>
 
-  <!-- ПЛЕЕР -->
-  <section class="screen" id="s-player">
-    <div class="pwrap">
-      <img class="pcover" id="p-cover" alt="">
-      <div class="ptitle" id="p-title">Ничего не играет</div>
-      <div class="partist" id="p-artist">Выбери трек в ленте</div>
-      <div class="puser" id="p-user"></div>
-      <div class="prog">
-        <input type="range" id="p-bar" value="0" min="0" max="1000" disabled>
-        <div class="times"><span id="p-cur">0:00</span><span id="p-dur">0:00</span></div>
-      </div>
-      <div class="ctrls">
-        <button class="cbtn" id="p-prev"><svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8v16zM7 19V5H5v14h2z"/></svg></button>
-        <button class="cbtn big" id="p-play"><svg id="p-playicon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-        <button class="cbtn" id="p-next"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM17 5v14h2V5h-2z"/></svg></button>
-      </div>
-      <div class="pstats"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="p-plays">0 прослушиваний</span></div>
-    </div>
-  </section>
-
+  
   <!-- ПРОФИЛЬ -->
   <section class="screen" id="s-profile">
     <div class="pf">
-      <div class="avatar" id="pf-ava">F</div>
+      <div class="banner" id="pf-banner"></div>
+      <div class="avatarwrap"><div class="avatar" id="pf-ava">F</div></div>
       <h2 id="pf-name">Профиль</h2>
       <div class="uname" id="pf-uname">@user</div>
       <div class="stats">
         <div class="stat"><b id="pf-tracks">0</b><span>моих треков</span></div>
         <div class="stat"><b id="pf-plays">0</b><span>прослушиваний</span></div>
       </div>
-      <div class="card" style="margin-top:20px">
-        <div class="fgroup"><label>Отображаемое имя</label><input id="pf-in-name" maxlength="40"></div>
-        <div class="fgroup"><label>Ник (латиница)</label><input id="pf-in-user" maxlength="24" autocomplete="off">
-          <div class="hint" id="pf-hint"></div></div>
-        <button class="btn" id="pf-save">Сохранить профиль</button>
-        <button class="btn ghost" id="pf-logout" style="margin-top:10px">Выйти из аккаунта</button>
+      <div class="mine">
+        <button class="minebtn" id="btn-edit"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Редактировать профиль</button>
+        <button class="minebtn" id="btn-liked"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.3C.6 8.5 2.5 5 6 5c2.2 0 3.6 1.1 4.5 2.5C11.4 6.1 12.8 5 15 5c3.5 0 5.4 3.5 4 6.7C19.5 16.4 12 21 12 21z"/></svg>Лайкнутые треки</button>
+        <button class="minebtn" id="btn-logout"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l-5-5 5-5M5 12h11"/></svg>Выйти из аккаунта</button>
       </div>
     </div>
   </section>
@@ -299,18 +303,30 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
   <section class="screen" id="s-user">
     <div class="pf">
       <button class="backbtn" id="uv-back">&larr; Назад</button>
-      <div class="avatar" id="uv-ava">F</div>
+      <div class="banner" id="uv-banner"></div>
+      <div class="avatarwrap"><div class="avatar" id="uv-ava">F</div></div>
       <h2 id="uv-name">Профиль</h2>
       <div class="uname" id="uv-uname">@user</div>
       <div class="stats">
         <div class="stat"><b id="uv-tracks">0</b><span>треков</span></div>
         <div class="stat"><b id="uv-plays">0</b><span>прослушиваний</span></div>
+        <div class="stat"><b id="uv-follows">0</b><span>подписчиков</span></div>
       </div>
-      <div class="tracks" id="uv-list" style="width:100%;max-width:400px;margin-top:20px"></div>
+      <button class="subbtn" id="uv-follow">Подписаться</button>
+      <div class="tracks" id="uv-list" style="width:100%;max-width:400px;margin-top:18px"></div>
     </div>
   </section>
 
-  <div class="fab" id="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+  <!-- ЛАЙКНУТЫЕ ТРЕКИ -->
+  <section class="screen" id="s-liked">
+    <div class="pf">
+      <button class="backbtn" id="lk-back">&larr; Назад</button>
+      <div class="ptitle2" style="align-self:flex-start;margin:6px 0 12px">Лайкнутые треки</div>
+      <div class="tracks" id="lk-list" style="width:100%;max-width:400px"></div>
+    </div>
+  </section>
+
+<div class="fab" id="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
 
   <!-- МИНИ-ПЛЕЕР -->
   <div id="mini">
@@ -320,11 +336,34 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
     <button class="mplay" id="mini-play"><svg id="mini-playicon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
   </div>
 
-  <nav><div class="navrow">
+    <nav><div class="navrow">
     <button class="nbtn on" data-s="s-feed"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Лента</button>
-    <button class="nbtn" data-s="s-player"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9l6 3-6 3V9z"/></svg>Плеер</button>
     <button class="nbtn" data-s="s-profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Профиль</button>
   </div></nav>
+</div>
+
+<!-- ПЛЕЕР-ШТОРКА -->
+<div id="sheetplayer">
+  <button class="psclose" id="ps-close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="ps-inner">
+    <img class="pcover" id="ps-cover" alt="">
+    <div class="ptitle" id="ps-title">Ничего не играет</div>
+    <div class="partist" id="ps-artist"></div>
+    <div class="puser" id="ps-user"></div>
+    <div class="prog">
+      <input type="range" id="ps-bar" value="0" min="0" max="1000" disabled>
+      <div class="times"><span id="ps-cur">0:00</span><span id="ps-dur">0:00</span></div>
+    </div>
+    <div class="ctrls">
+      <button class="cbtn" id="ps-prev"><svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8v16zM7 19V5H5v14h2z"/></svg></button>
+      <button class="cbtn big" id="ps-play"><svg id="ps-playicon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="cbtn" id="ps-next"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM17 5v14h2V5h-2z"/></svg></button>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;margin-top:10px">
+      <button class="likebtn" id="ps-like"><svg viewBox="0 0 24 24"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0l4.2-6.6A2 2 0 0 1 15 5.5V10h4.4a2 2 0 0 1 2 2.3l-.9 5.4a2 2 0 0 1-2 1.7H7"/></svg><span id="ps-likes">0</span></button>
+      <div class="pstats" style="margin-top:0"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="ps-plays">0 прослушиваний</span></div>
+    </div>
+  </div>
 </div>
 
 <!-- МОДАЛКА -->
@@ -342,6 +381,25 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
   <button class="btn" id="up-go">Опубликовать</button>
   <button class="btn ghost" id="up-cancel">Отмена</button>
   <div class="alert" id="a-up"></div>
+</div></div>
+
+
+<!-- РЕДАКТОР ПРОФИЛЯ -->
+<div id="editmodal"><div class="sheet">
+  <h3>Редактировать профиль</h3>
+  <div class="banner" id="ed-banner" style="height:90px"></div>
+  <div class="avatarwrap" style="margin-top:-30px"><div class="avatar" id="ed-ava" style="width:60px;height:60px;font-size:24px">F</div></div>
+  <div style="height:14px"></div>
+  <label class="pick" id="pick-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+    <span>Аватарка<small id="ava-name">Не выбрана</small></span></label>
+  <input type="file" id="in-ava" accept="image/*" hidden>
+  <label class="pick" id="pick-banner"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3"/></svg>
+    <span>Баннер<small id="banner-name">Не выбран</small></span></label>
+  <input type="file" id="in-banner" accept="image/*" hidden>
+  <div class="fgroup"><label>Отображаемое имя</label><input id="ed-name" maxlength="40"></div>
+  <div class="fgroup"><label>Ник (латиница)</label><input id="ed-user" maxlength="24" autocomplete="off"><div class="hint" id="ed-hint"></div></div>
+  <button class="btn" id="ed-save">Сохранить</button>
+  <button class="btn ghost" id="ed-cancel" style="margin-top:10px">Отмена</button>
 </div></div>
 
 <div class="loading" id="loading"><div class="spin"></div><p id="loading-text">Загрузка…</p></div>
@@ -393,8 +451,6 @@ function bindUserCheck(inp,hint,exceptFn){
   });
 }
 bindUserCheck($('su-user'),$('u-hint'));
-bindUserCheck($('pf-in-user'),$('pf-hint'),()=>me&&me.id);
-
 /* ---------- РЕГИСТРАЦИЯ ---------- */
 $('f-signup').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -457,6 +513,7 @@ async function boot(){
     profile=p;
     $('auth').classList.add('hidden');
     $('app').classList.add('show');
+    await loadSocial();
     fillProfile();
     await loadFeed();
   }catch(err){console.error(err)}
@@ -470,51 +527,105 @@ async function loadFeed(){
   if(error){tracks=[];renderFeed();return}
   tracks=data||[];renderFeed();
 }
-function filtered(){
-  const q=$('q').value.trim().toLowerCase();
-  if(!q)return tracks;
-  return tracks.filter(t=>(t.title+' '+t.artist+' '+t.username).toLowerCase().includes(q));
+/* ---------- ЛАЙКИ И ПОДПИСКИ ---------- */
+let likeRows=[],followRows=[],myFollows=new Set();
+async function loadSocial(){
+  const l=await sb.from('likes').select('track_id,user_id');likeRows=(l.data||[]);
+  const f=await sb.from('follows').select('follower_id,following_id');followRows=(f.data||[]);
+  myFollows=new Set(followRows.filter(r=>r.follower_id===me.id).map(r=>r.following_id));
 }
-function renderFeed(){
-  const list=filtered(),box=$('tracklist');
-  $('feed-empty').style.display=list.length?'none':'block';
+const likeCount=id=>likeRows.filter(r=>r.track_id===id).length;
+const isLiked=id=>!!me&&likeRows.some(r=>r.track_id===id&&r.user_id===me.id);
+const isFollow=uid=>!!me&&followRows.some(r=>r.follower_id===me.id&&r.following_id===uid);
+const followCount=uid=>followRows.filter(r=>r.following_id===uid).length;
+async function toggleLike(id){
+  if(!me)return;
+  if(isLiked(id)){
+    await sb.from('likes').delete().eq('track_id',id).eq('user_id',me.id);
+    likeRows=likeRows.filter(r=>!(r.track_id===id&&r.user_id===me.id));
+  }else{
+    const {error}=await sb.from('likes').insert({track_id:id,user_id:me.id});
+    if(error)return;likeRows.push({track_id:id,user_id:me.id});
+  }
+  renderFeed();updateSheetLike();
+  if($('s-liked').classList.contains('active'))renderLiked();
+}
+async function toggleFollow(uid){
+  if(!me||uid===me.id)return;
+  if(isFollow(uid)){
+    await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',uid);
+    followRows=followRows.filter(r=>!(r.follower_id===me.id&&r.following_id===uid));
+  }else{
+    const {error}=await sb.from('follows').insert({follower_id:me.id,following_id:uid});
+    if(error)return;followRows.push({follower_id:me.id,following_id:uid});
+  }
+  myFollows=new Set(followRows.filter(r=>r.follower_id===me.id).map(r=>r.following_id));
+  openUserProfile(uid);
+}
+
+/* ---------- РЕНДЕР СПИСКА ТРЕКОВ ---------- */
+const HEART='<path d="M12 21s-7.5-4.6-10-9.3C.6 8.5 2.5 5 6 5c2.2 0 3.6 1.1 4.5 2.5C11.4 6.1 12.8 5 15 5c3.5 0 5.4 3.5 4 6.7C19.5 16.4 12 21 12 21z"/>';
+function renderTrackList(box,list,withUser){
   box.innerHTML='';
   list.forEach(t=>{
     const row=document.createElement('div');row.className='trow';
     row.innerHTML=`<div class="art">${t.cover_url?`<img src="${t.cover_url}" style="width:100%;height:100%;object-fit:cover;border-radius:13px" alt="">`:`<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>`}</div>
       <div class="tinfo"><div class="tname">${esc(t.title)}</div>
-      <div class="tsub">${esc(t.artist)} <b class="tuser" data-uid="${t.user_id}">@${esc(t.username||'user')}</b></div></div>
-      <div class="plays"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>${t.plays||0}</div>
+      <div class="tsub">${esc(t.artist)}${withUser?` <b class="tuser" data-uid="${t.user_id}">@${esc(t.username||'user')}</b>`:''}</div></div>
+      <button class="heart ${isLiked(t.id)?'on':''}"><svg viewBox="0 0 24 24">${HEART}</svg><span>${likeCount(t.id)}</span></button>
       <button class="playmini"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>`;
     row.querySelector('.playmini').onclick=()=>playTrack(t.id);
-    row.onclick=e=>{if(!e.target.closest('.playmini'))playTrack(t.id)};
+    row.onclick=e=>{if(!e.target.closest('.playmini')&&!e.target.closest('.heart'))playTrack(t.id)};
+    row.querySelector('.heart').onclick=e=>{e.stopPropagation();toggleLike(t.id)};
     const ub=row.querySelector('.tuser');
     if(ub)ub.onclick=e=>{e.stopPropagation();openUserProfile(t.user_id)};
     box.appendChild(row);
   });
 }
-const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-$('q').addEventListener('input',()=>{renderFeed();renderPeople()});
-$('btn-refresh').onclick=loadFeed;
+function filtered(){
+  const q=$('q').value.trim().toLowerCase();
+  let list=tracks;
+  if(q)list=tracks.filter(t=>(t.title+' '+t.artist+' '+t.username).toLowerCase().includes(q));
+  return list.slice().sort((a,b)=>{
+    const fa=myFollows.has(a.user_id)?1:0,fb=myFollows.has(b.user_id)?1:0;
+    if(fa!==fb)return fb-fa;
+    return new Date(b.created_at)-new Date(a.created_at);
+  });
+}
+function renderFeed(){
+  const list=filtered(),box=$('tracklist');
+  $('feed-empty').style.display=list.length?'none':'block';
+  renderTrackList(box,list,true);
+}
 
-/* ---------- ПЛЕЕР ---------- */
+/* ---------- ПЛЕЕР-ШТОРКА ---------- */
 const audio=$('audio');
 function playTrack(id){
   const i=tracks.findIndex(t=>t.id===id);
   if(i<0)return;
   current=i;const t=tracks[i];currentTrack=t;
   audio.src=t.audio_url;
-  $('p-cover').src=t.cover_url||'';
-  $('p-cover').classList.toggle('still',!t.cover_url);
-  if(!t.cover_url)$('p-cover').removeAttribute('src');
-  $('p-title').textContent=t.title;
-  $('p-artist').textContent=t.artist||'';
-  $('p-user').textContent='@'+(t.username||'user');
-  $('p-plays').textContent=(t.plays||0)+' прослушиваний';
+  $('ps-cover').src=t.cover_url||'';
+  $('ps-cover').classList.toggle('still',!t.cover_url);
+  if(!t.cover_url)$('ps-cover').removeAttribute('src');
+  $('ps-title').textContent=t.title;
+  $('ps-artist').textContent=t.artist||'';
+  $('ps-user').textContent='@'+(t.username||'user');
+  $('ps-plays').textContent=(t.plays||0)+' прослушиваний';
+  updateSheetLike();
+  $('mini-info').querySelector('b').textContent=t.title;
+  $('mini-info').querySelector('span').textContent=t.artist||'';
+  $('mini').classList.add('show');
+  $('sheetplayer').classList.add('show');
   audio.play().catch(()=>{});
-  go('s-player');
   playCounted=false;clearTimeout(playTimer);
   playTimer=setTimeout(()=>{if(!audio.paused&&!playCounted){playCounted=true;registerPlay(t.id)}},3000);
+}
+function closeSheet(){$('sheetplayer').classList.remove('show')}
+function updateSheetLike(){
+  if(!currentTrack)return;
+  $('ps-like').classList.toggle('on',isLiked(currentTrack.id));
+  $('ps-likes').textContent=likeCount(currentTrack.id);
 }
 async function registerPlay(id){
   const {data,error}=await sb.rpc('register_play',{tid:id});
@@ -522,7 +633,7 @@ async function registerPlay(id){
     const v=Array.isArray(data)?data[0]:data;
     const t=tracks.find(x=>x.id===id);
     if(t&&v!=null)t.plays=v;
-    if(t)$('p-plays').textContent=(t.plays||0)+' прослушиваний';
+    if(t)$('ps-plays').textContent=(t.plays||0)+' прослушиваний';
     renderFeed();
   }
 }
@@ -530,26 +641,161 @@ audio.addEventListener('play',()=>setIcons(true));
 audio.addEventListener('pause',()=>{setIcons(false);clearTimeout(playTimer)});
 audio.addEventListener('timeupdate',()=>{
   const d=audio.duration||0,c=audio.currentTime||0;
-  $('p-bar').value=d?c/d*1000:0;
-  $('p-cur').textContent=fmt(c);
+  $('ps-bar').value=d?c/d*1000:0;
+  $('ps-cur').textContent=fmt(c);
   $('mini-bar').style.width=(d?c/d*100:0)+'%';
 });
-audio.addEventListener('loadedmetadata',()=>{$('p-dur').textContent=fmt(audio.duration);$('p-bar').disabled=false});
-$('p-bar').addEventListener('input',()=>{if(audio.duration)audio.currentTime=$('p-bar').value/1000*audio.duration});
-$('p-play').onclick=()=>audio.paused?audio.play():audio.pause();
+audio.addEventListener('loadedmetadata',()=>{$('ps-dur').textContent=fmt(audio.duration);$('ps-bar').disabled=false});
+$('ps-bar').addEventListener('input',()=>{if(audio.duration)audio.currentTime=$('ps-bar').value/1000*audio.duration});
+$('ps-play').onclick=()=>audio.paused?audio.play():audio.pause();
 $('mini-play').onclick=()=>audio.paused?audio.play():audio.pause();
-$('p-next').onclick=()=>{if(tracks.length)playTrack(tracks[(current+1)%tracks.length].id)};
-$('p-prev').onclick=()=>{if(tracks.length)playTrack(tracks[(current-1+tracks.length)%tracks.length].id)};
-$('mini-info').onclick=()=>go('s-player');
+$('ps-next').onclick=()=>{if(tracks.length)playTrack(tracks[(current+1)%tracks.length].id)};
+$('ps-prev').onclick=()=>{if(tracks.length)playTrack(tracks[(current-1+tracks.length)%tracks.length].id)};
+$('mini-info').onclick=()=>$('sheetplayer').classList.add('show');
+$('ps-close').onclick=closeSheet;
+$('ps-like').onclick=()=>{if(currentTrack)toggleLike(currentTrack.id)};
+$('ps-user').style.cursor='pointer';
+$('ps-user').onclick=()=>{closeSheet();if(currentTrack&&currentTrack.user_id)openUserProfile(currentTrack.user_id)};
 function setIcons(playing){
   const on='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>',off='<path d="M8 5v14l11-7z"/>';
-  $('p-playicon').innerHTML=playing?on:off;
+  $('ps-playicon').innerHTML=playing?on:off;
   $('mini-playicon').innerHTML=playing?on:off;
-  $('p-cover').classList.toggle('still',!playing);
+  $('ps-cover').classList.toggle('still',!playing);
 }
-$('audio').addEventListener('play',()=>setIcons(true));
-$('audio').addEventListener('pause',()=>setIcons(false));
 
+/* ---------- ЭКРАНЫ ---------- */
+function go(id){
+  if(id!=='s-user'&&id!=='s-liked')returnScreen=id;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  document.querySelectorAll('.nbtn').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
+  if(id==='s-feed')renderFeed();
+  if(id==='s-profile')fillProfile();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('.nbtn').forEach(b=>b.onclick=()=>go(b.dataset.s));
+
+/* ---------- ПРОСМОТР ЧУЖОГО ПРОФИЛЯ ---------- */
+function applyAva(el,url,name){
+  if(url){el.style.backgroundImage='url("'+url+'")';el.textContent=''}
+  else{el.style.backgroundImage='';el.textContent=((name||'F')[0]||'F').toUpperCase()}
+}
+function applyBanner(el,url){el.style.backgroundImage=url?'url("'+url+'")':''}
+async function openUserProfile(userId){
+  if(!userId)return;
+  loading(true,'Открываем профиль…');
+  const {data:p}=await sb.from('profiles').select('*').eq('id',userId).maybeSingle();
+  loading(false);
+  const list=tracks.filter(t=>t.user_id===userId);
+  const name=(p&&p.display_name)||'Пользователь';
+  applyAva($('uv-ava'),p&&p.avatar_url,name);
+  applyBanner($('uv-banner'),p&&p.banner_url);
+  $('uv-name').textContent=name;
+  $('uv-uname').textContent='@'+((p&&p.username)||'user');
+  $('uv-tracks').textContent=list.length;
+  $('uv-plays').textContent=list.reduce((s,t)=>s+(t.plays||0),0);
+  $('uv-follows').textContent=followCount(userId);
+  const fb=$('uv-follow');
+  if(me&&userId!==me.id){
+    fb.style.display='block';
+    const on=isFollow(userId);
+    fb.textContent=on?'Отписаться':'Подписаться';
+    fb.classList.toggle('out',on);
+    fb.onclick=()=>toggleFollow(userId);
+  }else{fb.style.display='none'}
+  const box=$('uv-list');box.innerHTML='';
+  if(!list.length)box.innerHTML='<div class="empty" style="padding:30px 10px"><p><b>Пока нет треков</b></p></div>';
+  renderTrackList(box,list,false);
+  go('s-user');
+}
+$('uv-back').onclick=()=>go(returnScreen||'s-feed');
+
+/* ---------- ПРОФИЛЬ И МОЁ ---------- */
+function fillProfile(){
+  if(!profile)return;
+  applyBanner($('pf-banner'),profile.banner_url);
+  applyAva($('pf-ava'),profile.avatar_url,profile.display_name);
+  $('pf-name').textContent=profile.display_name||'Без имени';
+  $('pf-uname').textContent='@'+(profile.username||'user');
+  const mine=tracks.filter(t=>t.user_id===me.id);
+  $('pf-tracks').textContent=mine.length;
+  $('pf-plays').textContent=mine.reduce((s,t)=>s+(t.plays||0),0);
+}
+$('btn-edit').onclick=openEdit;
+$('btn-liked').onclick=()=>{renderLiked();go('s-liked')};
+$('btn-logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+function renderLiked(){
+  const list=tracks.filter(t=>isLiked(t.id));
+  const box=$('lk-list');box.innerHTML='';
+  if(!list.length)box.innerHTML='<div class="empty" style="padding:40px 10px"><p><b>Пока нет лайков</b><br>Жми на сердечко рядом с треком или в плеере</p></div>';
+  renderTrackList(box,list,true);
+}
+$('lk-back').onclick=()=>go('s-profile');
+
+/* ---------- РЕДАКТОР ПРОФИЛЯ ---------- */
+let avaFile=null,bannerFile=null;
+function openEdit(){
+  avaFile=null;bannerFile=null;
+  $('ava-name').textContent='Не выбрана';$('banner-name').textContent='Не выбран';
+  $('pick-ava').classList.remove('filled');$('pick-banner').classList.remove('filled');
+  $('ed-name').value=profile.display_name||'';
+  $('ed-user').value=profile.username||'';
+  $('ed-hint').className='hint';$('ed-hint').textContent='';
+  applyAva($('ed-ava'),profile.avatar_url,profile.display_name);
+  applyBanner($('ed-banner'),profile.banner_url);
+  $('editmodal').classList.add('show');
+}
+$('ed-cancel').onclick=()=>$('editmodal').classList.remove('show');
+$('pick-ava').onclick=()=>$('in-ava').click();
+$('pick-banner').onclick=()=>$('in-banner').click();
+$('in-ava').addEventListener('change',e=>{
+  avaFile=e.target.files[0];if(!avaFile)return;
+  $('ava-name').textContent=avaFile.name;$('pick-ava').classList.add('filled');
+  applyAva($('ed-ava'),URL.createObjectURL(avaFile),profile.display_name);
+});
+$('in-banner').addEventListener('change',e=>{
+  bannerFile=e.target.files[0];if(!bannerFile)return;
+  $('banner-name').textContent=bannerFile.name;$('pick-banner').classList.add('filled');
+  applyBanner($('ed-banner'),URL.createObjectURL(bannerFile));
+});
+$('ed-save').onclick=async()=>{
+  const name=$('ed-name').value.trim(),u=$('ed-user').value.trim().toLowerCase();
+  const hint=$('ed-hint');
+  if(!/^[a-z0-9_]{3,24}$/.test(u)){hint.className='hint bad';hint.textContent='Ник: латиница, 3–24 символа';return}
+  const free=await userFree(u,me.id);
+  if(!free){hint.className='hint bad';hint.textContent='Ник занят';return}
+  loading(true,'Сохраняем…');
+  try{
+    const upd={username:u,display_name:name};
+    if(avaFile){
+      const ap='u'+me.id.slice(0,8)+'/'+Date.now()+'-ava.'+(avaFile.name.split('.').pop()||'jpg');
+      const up=await sb.storage.from('tracks').upload(ap,avaFile,{upsert:true});
+      if(up.error)throw new Error('Аватар: '+up.error.message);
+      upd.avatar_url=sb.storage.from('tracks').getPublicUrl(ap).data.publicUrl;
+    }
+    if(bannerFile){
+      const bp='u'+me.id.slice(0,8)+'/'+Date.now()+'-banner.'+(bannerFile.name.split('.').pop()||'jpg');
+      const up=await sb.storage.from('tracks').upload(bp,bannerFile,{upsert:true});
+      if(up.error)throw new Error('Баннер: '+up.error.message);
+      upd.banner_url=sb.storage.from('tracks').getPublicUrl(bp).data.publicUrl;
+    }
+    const {error}=await sb.from('profiles').update(upd).eq('id',me.id);
+    if(error)throw error;
+    await sb.from('tracks').update({username:u}).eq('user_id',me.id);
+    profile.username=u;profile.display_name=name;
+    if(upd.avatar_url)profile.avatar_url=upd.avatar_url;
+    if(upd.banner_url)profile.banner_url=upd.banner_url;
+    loading(false);
+    $('editmodal').classList.remove('show');
+    fillProfile();
+  }catch(err){
+    loading(false);
+    hint.className='hint bad';hint.textContent=err.message||'Ошибка сохранения';
+  }
+};
+bindUserCheck($('ed-user'),$('ed-hint'),()=>me&&me.id);
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+$('q').addEventListener('input',()=>{renderFeed();renderPeople()});
+$('btn-refresh').onclick=loadFeed;
 
 /* ---------- ПОИСК ЛЮДЕЙ ---------- */
 function renderPeople(){
@@ -576,82 +822,6 @@ function renderPeople(){
     });
   },250);
 }
-
-/* ---------- ПРОСМОТР ЧУЖОГО ПРОФИЛЯ ---------- */
-async function openUserProfile(userId){
-  if(!userId)return;
-  loading(true,'Открываем профиль…');
-  const {data:p}=await sb.from('profiles').select('*').eq('id',userId).maybeSingle();
-  loading(false);
-  const list=tracks.filter(t=>t.user_id===userId);
-  const name=(p&&p.display_name)||'Пользователь';
-  const uname=(p&&p.username)||'user';
-  $('uv-ava').textContent=(name[0]||'F').toUpperCase();
-  $('uv-name').textContent=name;
-  $('uv-uname').textContent='@'+uname;
-  $('uv-tracks').textContent=list.length;
-  $('uv-plays').textContent=list.reduce((sm,t)=>sm+(t.plays||0),0);
-  const box=$('uv-list');
-  box.innerHTML='';
-  if(!list.length){
-    box.innerHTML='<div class="empty" style="padding:30px 10px"><p><b>Пока нет треков</b></p></div>';
-  }
-  list.forEach(t=>{
-    const row=document.createElement('div');row.className='trow';
-    row.innerHTML=`<div class="art">${t.cover_url?`<img src="${t.cover_url}" style="width:100%;height:100%;object-fit:cover;border-radius:13px" alt="">`:`<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>`}</div>
-      <div class="tinfo"><div class="tname">${esc(t.title)}</div>
-      <div class="tsub">${esc(t.artist)}</div></div>
-      <div class="plays"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>${t.plays||0}</div>
-      <button class="playmini"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>`;
-    row.querySelector('.playmini').onclick=()=>playTrack(t.id);
-    row.onclick=e=>{if(!e.target.closest('.playmini'))playTrack(t.id)};
-    box.appendChild(row);
-  });
-  go('s-user');
-}
-$('uv-back').onclick=()=>go(returnScreen||'s-feed');
-$('p-user').style.cursor='pointer';
-$('p-user').onclick=()=>{if(currentTrack&&currentTrack.user_id)openUserProfile(currentTrack.user_id)};
-
-/* ---------- ЭКРАНЫ ---------- */
-function go(id){
-  if(id!=='s-user')returnScreen=id;
-  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
-  document.querySelectorAll('.nbtn').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
-  if(id==='s-feed')renderFeed();
-  if(id==='s-profile')fillProfile();
-  window.scrollTo({top:0});
-}
-document.querySelectorAll('.nbtn').forEach(b=>b.onclick=()=>go(b.dataset.s));
-
-/* ---------- ПРОФИЛЬ ---------- */
-function fillProfile(){
-  if(!profile)return;
-  $('pf-ava').textContent=(profile.display_name||'F')[0].toUpperCase();
-  $('pf-name').textContent=profile.display_name||'Без имени';
-  $('pf-uname').textContent='@'+(profile.username||'user');
-  $('pf-in-name').value=profile.display_name||'';
-  $('pf-in-user').value=profile.username||'';
-  const mine=tracks.filter(t=>t.user_id===me.id);
-  $('pf-tracks').textContent=mine.length;
-  $('pf-plays').textContent=mine.reduce((s,t)=>s+(t.plays||0),0);
-}
-$('pf-save').onclick=async()=>{
-  const a=$('a-auth');
-  const name=$('pf-in-name').value.trim(),u=$('pf-in-user').value.trim().toLowerCase();
-  if(!/^[a-z0-9_]{3,24}$/.test(u)){show($('pf-hint'),'bad','Ник: латиница, 3–24 символа');return}
-  const free=await userFree(u,me.id);
-  if(!free){show($('pf-hint'),'bad','Ник занят');return}
-  loading(true,'Сохраняем…');
-  const {error}=await sb.from('profiles').update({username:u,display_name:name}).eq('id',me.id);
-  loading(false);
-  if(error){show(a,'bad','Не удалось сохранить: '+error.message);return}
-  await sb.from('tracks').update({username:u}).eq('user_id',me.id);
-  profile.username=u;profile.display_name=name;
-  await loadFeed();fillProfile();
-  show(a,'good','Профиль сохранён');
-};
-$('pf-logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
 
 /* ---------- ЗАГРУЗКА ТРЕКА ---------- */
 let audioFile=null,coverFile=null;
