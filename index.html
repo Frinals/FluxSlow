@@ -4,502 +4,370 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FluxSlow</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{
-  --bg:#0b0b14;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);
-  --line:rgba(255,255,255,.09);--txt:#f2f2f7;--mut:rgba(235,235,245,.55);
-  --acc:#8b5cf6;--acc2:#ec4899;--grad:linear-gradient(120deg,#8b5cf6,#ec4899);
-  --ok:#34d399;--err:#f87171;
-}
-html,body{height:100%}
-body{
-  font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--txt);
-  overflow-x:hidden;-webkit-font-smoothing:antialiased;
-}
-/* фоновые пятна */
-.glow{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none;z-index:0}
-.glow.g1{width:60vw;height:60vw;background:#7c3aed;top:-25vw;right:-25vw;animation:float 14s ease-in-out infinite alternate}
-.glow.g2{width:55vw;height:55vw;background:#db2777;bottom:-25vw;left:-25vw;opacity:.35;animation:float 18s ease-in-out infinite alternate-reverse}
-@keyframes float{from{transform:translate(0,0) scale(1)}to{transform:translate(-6vw,8vh) scale(1.15)}}
-button{font-family:inherit;border:none;cursor:pointer;color:inherit;background:none}
-input,textarea{font-family:inherit}
-::-webkit-scrollbar{width:0}
-
-/* ===== АВТОРИЗАЦИЯ ===== */
-#auth{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:24px 20px;overflow-y:auto;transition:opacity .4s,visibility .4s}
-#auth.hidden{opacity:0;visibility:hidden;pointer-events:none}
-.logo{width:76px;height:76px;border-radius:24px;background:var(--grad);display:flex;align-items:center;justify-content:center;
-  box-shadow:0 12px 40px rgba(139,92,246,.45);margin-bottom:18px}
-.logo svg{width:38px;height:38px;fill:#fff}
-#auth h1{font-size:30px;font-weight:800;letter-spacing:-.5px;text-align:center}
-#auth h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.sub{color:var(--mut);font-size:14.5px;margin-top:6px;margin-bottom:26px;text-align:center}
-.card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:26px;
-  padding:22px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
-.tabs{display:flex;background:rgba(255,255,255,.06);border-radius:14px;padding:4px;margin-bottom:20px;position:relative}
-.tabs button{flex:1;padding:11px;border-radius:11px;font-size:14.5px;font-weight:600;color:var(--mut);transition:.25s;position:relative;z-index:1}
-.tabs button.on{color:#fff}
-.tabs .pill{position:absolute;top:4px;left:4px;width:calc(50% - 4px);height:calc(100% - 8px);
-  background:var(--grad);border-radius:11px;transition:transform .3s cubic-bezier(.4,0,.2,1)}
-.tabs.sign .pill{transform:translateX(100%)}
-.fgroup{margin-bottom:14px}
-.fgroup label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-bottom:7px;letter-spacing:.2px}
-.fgroup input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;
-  padding:14px 16px;color:var(--txt);font-size:15px;outline:none;transition:border .2s}
-.fgroup input:focus{border-color:var(--acc)}
-.fgroup input.err{border-color:var(--err)}
-.hint{font-size:12px;margin-top:6px;min-height:15px}
-.hint.ok{color:var(--ok)}.hint.bad{color:var(--err)}
-.btn{width:100%;padding:15px;border-radius:16px;background:var(--grad);color:#fff;font-size:15.5px;font-weight:700;
-  box-shadow:0 10px 30px rgba(139,92,246,.35);transition:transform .15s,opacity .2s;margin-top:4px}
-.btn:active{transform:scale(.97)}
-.btn:disabled{opacity:.5}
-.btn.ghost{background:rgba(255,255,255,.07);box-shadow:none;border:1px solid var(--line)}
-.alert{width:100%;max-width:400px;border-radius:14px;padding:12px 16px;font-size:13.5px;margin-top:14px;display:none;line-height:1.45}
-.alert.show{display:block;animation:pop .3s}
-.alert.bad{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);color:#fca5a5}
-.alert.good{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);color:#6ee7b7}
-@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-
-/* ===== ПРИЛОЖЕНИЕ ===== */
-#app{display:none;min-height:100dvh;padding-bottom:150px}
-#app.show{display:block;animation:pop .35s}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
-  padding:18px 20px 14px;background:linear-gradient(to bottom,rgba(11,11,20,.92),rgba(11,11,20,.65) 75%,transparent);backdrop-filter:blur(12px)}
-.brand{font-size:22px;font-weight:900;letter-spacing:-.5px}
-.brand span{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.iconbtn{width:40px;height:40px;border-radius:13px;background:var(--card);border:1px solid var(--line);
-  display:flex;align-items:center;justify-content:center;transition:.2s}
-.iconbtn:active{transform:scale(.92)}
-.iconbtn svg{width:19px;height:19px;stroke:var(--txt);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-
-/* экраны */
-.screen{display:none;padding:4px 20px;opacity:0;transform:translateX(24px);transition:opacity .3s,transform .3s}
-.screen.active{display:block;opacity:1;transform:none}
-.search{position:relative;margin-bottom:16px}
-.search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:17px;height:17px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round}
-.search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;
-  padding:13px 16px 13px 44px;color:var(--txt);font-size:14.5px;outline:none;transition:border .2s}
-.search input:focus{border-color:var(--acc)}
-.tracks{display:flex;flex-direction:column;gap:10px}
-.trow{display:flex;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);
-  border-radius:18px;padding:10px;transition:.2s;animation:pop .3s}
-.trow:active{transform:scale(.98)}
-.art{width:56px;height:56px;border-radius:13px;flex-shrink:0;object-fit:cover;background:var(--grad);
-  display:flex;align-items:center;justify-content:center}
-.art svg{width:24px;height:24px;fill:rgba(255,255,255,.85)}
-.tinfo{flex:1;min-width:0}
-.tname{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tsub{font-size:12.5px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tsub b{color:#c4b5fd;font-weight:600}
-.plays{display:flex;align-items:center;gap:4px;color:var(--mut);font-size:12px;flex-shrink:0;padding-right:2px}
-.plays svg{width:14px;height:14px;stroke:var(--mut);fill:none;stroke-width:2}
-.playmini{width:42px;height:42px;border-radius:12px;background:var(--grad);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 18px rgba(139,92,246,.35)}
-.playmini svg{width:17px;height:17px;fill:#fff}
-.empty{text-align:center;padding:60px 20px;color:var(--mut)}
-.empty svg{width:56px;height:56px;stroke:var(--acc);fill:none;stroke-width:1.4;margin-bottom:14px;opacity:.7}
-.empty p{font-size:14.5px}
-.fab{position:fixed;right:20px;bottom:112px;width:58px;height:58px;border-radius:20px;background:var(--grad);
-  display:flex;align-items:center;justify-content:center;box-shadow:0 12px 34px rgba(139,92,246,.5);z-index:6;transition:transform .2s}
-.fab:active{transform:scale(.92)}
-.fab svg{width:26px;height:26px;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
-
-/* плеер */
-.pwrap{display:flex;flex-direction:column;align-items:center;padding-top:8px}
-.pcover{width:min(78vw,320px);height:min(78vw,320px);border-radius:28px;object-fit:cover;background:var(--grad);
-  box-shadow:0 24px 60px rgba(139,92,246,.35);animation:pulse 6s ease-in-out infinite}
-.pcover.still{animation:none}
-@keyframes pulse{0%,100%{box-shadow:0 24px 60px rgba(139,92,246,.35)}50%{box-shadow:0 24px 80px rgba(236,72,153,.45)}}
-.pwrap .ptitle{font-size:20px;font-weight:800;margin-top:22px;text-align:center}
-.pwrap .partist{color:var(--mut);font-size:14px;margin-top:4px}
-.pwrap .puser{font-size:12.5px;color:#c4b5fd;margin-top:4px}
-.prog{width:100%;max-width:400px;margin-top:22px}
-input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.15);outline:none}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.times{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:7px}
-.ctrls{display:flex;align-items:center;justify-content:center;gap:30px;margin-top:14px}
-.cbtn{display:flex;align-items:center;justify-content:center;transition:transform .15s}
-.cbtn:active{transform:scale(.88)}
-.cbtn svg{width:28px;height:28px;fill:var(--txt)}
-.cbtn.big{width:70px;height:70px;border-radius:50%;background:var(--grad);box-shadow:0 12px 34px rgba(139,92,246,.45)}
-.cbtn.big svg{width:28px;height:28px;fill:#fff}
-.pstats{margin-top:14px;color:var(--mut);font-size:12.5px;display:flex;align-items:center;gap:5px}
-.pstats svg{width:14px;height:14px;stroke:var(--mut);fill:none;stroke-width:2}
-
-/* профиль */
-.pf{display:flex;flex-direction:column;align-items:center;padding-top:14px}
-.avatar{width:88px;height:88px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;
-  font-size:34px;font-weight:800;color:#fff;box-shadow:0 12px 40px rgba(139,92,246,.4)}
-.pf h2{margin-top:14px;font-size:21px;font-weight:800}
-.pf .uname{color:#c4b5fd;font-size:14px;margin-top:3px;font-weight:600}
-.stats{display:flex;gap:12px;width:100%;max-width:400px;margin-top:20px}
-.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;text-align:center}
-.stat b{font-size:24px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.stat span{display:block;color:var(--mut);font-size:12px;margin-top:4px}
-
-/* нижняя навигация + мини-плеер */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px + env(safe-area-inset-bottom));
-  background:rgba(15,15,25,.85);backdrop-filter:blur(24px);border-top:1px solid var(--line)}
-.navrow{display:flex;max-width:420px;margin:0 auto}
-.nbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;color:var(--mut);font-size:11px;font-weight:600;transition:.2s}
-.nbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.nbtn.on{color:#fff}
-.nbtn.on svg{stroke:url(#g1)}
-#mini{position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:8;
-  display:none;align-items:center;gap:12px;background:rgba(30,25,50,.85);backdrop-filter:blur(24px);
-  border:1px solid var(--line);border-radius:18px;padding:9px 14px 9px 9px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
-#mini.show{display:flex;animation:up .35s cubic-bezier(.4,0,.2,1)}
-@keyframes up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
-#mini .mart{width:44px;height:44px;border-radius:11px;object-fit:cover;background:var(--grad);flex-shrink:0;display:flex;align-items:center;justify-content:center}
-#mini .mart svg{width:19px;height:19px;fill:rgba(255,255,255,.85)}
-#mini .mt{flex:1;min-width:0;cursor:pointer}
-#mini .mt b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mini .mt span{font-size:11.5px;color:var(--mut)}
-#mini .mprog{height:3px;background:rgba(255,255,255,.15);border-radius:2px;margin-top:5px;overflow:hidden}
-#mini .mprog i{display:block;height:100%;width:0;background:var(--grad);border-radius:2px}
-#mini .mplay{width:38px;height:38px;border-radius:11px;background:var(--grad);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-#mini .mplay svg{width:15px;height:15px;fill:#fff}
-
-/* модалка загрузки */
-#modal{position:fixed;inset:0;z-index:20;background:rgba(5,5,10,.6);backdrop-filter:blur(8px);
-  display:none;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .3s}
-#modal.show{display:flex;opacity:1}
-.sheet{width:100%;max-width:480px;background:#171722;border:1px solid var(--line);border-radius:28px 28px 0 0;
-  padding:24px 22px calc(26px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1)}
-#modal.show .sheet{transform:none}
-.sheet h3{font-size:19px;font-weight:800}
-.sheet .snote{color:var(--mut);font-size:13px;margin-top:4px;margin-bottom:18px}
-.pick{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.05);border:1.5px dashed rgba(255,255,255,.2);
-  border-radius:16px;padding:14px 16px;margin-bottom:12px;font-size:14px;font-weight:600;cursor:pointer}
-.pick svg{width:20px;height:20px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-.pick small{color:var(--mut);font-size:12px;font-weight:500;display:block;margin-top:2px}
-.pick.filled{border-style:solid;border-color:rgba(52,211,153,.4)}
-.pick.filled svg{stroke:var(--ok)}
-.sheet .btn{margin-top:10px}
-.sheet .btn.ghost{margin-top:10px}
-.loading{position:fixed;inset:0;z-index:30;background:rgba(5,5,10,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
-.loading.show{display:flex}
-.spin{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--acc);animation:sp 1s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-.loading p{color:var(--mut);font-size:13.5px}
-
-/* люди в поиске */
-.people{margin-bottom:16px}
-.ptitle2{font-size:12.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut);margin:2px 4px 10px}
-.prow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin-bottom:8px}
-.pava{width:48px;height:48px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:20px;flex-shrink:0}
-.psee{background:var(--grad);color:#fff;border-radius:12px;padding:10px 16px;font-size:13px;font-weight:700;flex-shrink:0;transition:transform .15s}
-.psee:active{transform:scale(.94)}
-.tuser{cursor:pointer}
-/* просмотр чужого профиля */
-.backbtn{align-self:flex-start;margin:10px 0 6px;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600}
-.backbtn:active{transform:scale(.96)}
-.puser{cursor:pointer}
-
-/* ===== НОВОЕ: баннер, подписки, Моё, шторка-плеер, лайки ===== */
-.avatar,.banner{background-size:cover;background-position:center}
-.banner{width:100%;max-width:420px;height:130px;border-radius:22px;margin-top:2px;background:linear-gradient(120deg,#8b5cf6,#ec4899)}
-.avatarwrap{margin-top:-42px;position:relative;z-index:2}
-.subbtn{margin-top:14px;padding:12px 30px;border-radius:14px;background:var(--grad);color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(139,92,246,.35)}
-.subbtn.out{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid var(--line)}
-.mine{width:100%;max-width:400px;margin-top:18px;display:flex;flex-direction:column;gap:10px}
-.minebtn{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;font-size:14.5px;font-weight:600;color:var(--txt);text-align:left}
-#sheetplayer{position:fixed;inset:0;z-index:25;background:rgba(11,11,20,.97);backdrop-filter:blur(20px);display:flex;align-items:flex-end;transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1)}
-#sheetplayer.show{transform:none}
-.ps-inner{width:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:6px 20px calc(30px + env(safe-area-inset-bottom));max-height:100dvh;overflow-y:auto}
-.psclose{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;width:40px;height:40px;border-radius:13px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;z-index:2}
-.psclose svg{width:18px;height:18px;stroke:var(--txt);fill:none;stroke-width:2;stroke-linecap:round}
-.likebtn{display:flex;align-items:center;gap:8px;margin-top:16px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:var(--mut);transition:.2s}
-.likebtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.likebtn.on{color:#fff;background:var(--grad);border-color:transparent}
-.likebtn.on svg{fill:#fff;stroke:#fff}
-.heart{display:flex;align-items:center;gap:4px;color:var(--mut);font-size:12px;flex-shrink:0;background:none}
-.heart svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.heart.on{color:#f472b6}
-.heart.on svg{fill:#f472b6;stroke:#f472b6}
-#editmodal{position:fixed;inset:0;z-index:20;background:rgba(5,5,10,.6);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .3s}
-#editmodal.show{display:flex;opacity:1}
-
-/* ===== ТЕМЫ ===== */
-[data-theme=light]{--bg:#f5f6f8;--card:rgba(17,17,17,.05);--card2:rgba(17,17,17,.08);--line:rgba(0,0,0,.1);--txt:#111;--mut:rgba(17,17,17,.55);--acc:#2563eb;--acc2:#3b82f6;--grad:linear-gradient(120deg,#2563eb,#3b82f6)}
-[data-theme=violet]{--bg:#0b0312;--card:rgba(60,20,100,.35);--card2:rgba(60,20,100,.5);--line:rgba(180,100,255,.25);--txt:#f5eeff;--mut:#b58bff;--acc:#8b5cf6;--acc2:#a855f7;--grad:linear-gradient(120deg,#8b5cf6,#a855f7)}
-[data-theme=cyberpunk]{--bg:#050510;--card:rgba(0,240,255,.06);--card2:rgba(255,0,127,.1);--line:rgba(0,240,255,.25);--txt:#d9fbff;--mut:rgba(0,240,255,.6);--acc:#ff007f;--acc2:#00f0ff;--grad:linear-gradient(120deg,#ff007f,#00f0ff)}
-[data-theme=halloween]{--bg:#0a0505;--card:rgba(255,153,0,.08);--card2:rgba(255,102,0,.14);--line:rgba(255,153,0,.3);--txt:#ffd9a0;--mut:#cc7a2e;--acc:#ff6600;--acc2:#ff9900;--grad:linear-gradient(120deg,#ff5500,#ff9900)}
-[data-theme=new_year]{--bg:#0a192f;--card:rgba(100,255,218,.06);--card2:rgba(100,255,218,.1);--line:rgba(100,255,218,.25);--txt:#eafff9;--mut:#8892b0;--acc:#64ffda;--acc2:#3b82f6;--grad:linear-gradient(120deg,#3b82f6,#64ffda)}
-[data-theme=light] header{background:linear-gradient(to bottom,rgba(245,246,248,.95),rgba(245,246,248,.65) 75%,transparent)}
-[data-theme=light] nav{background:rgba(255,255,255,.9)}
-[data-theme=light] #mini{background:rgba(255,255,255,.92)}
-[data-theme=light] #sheetplayer{background:rgba(245,246,248,.97)}
-[data-theme=light] .nbtn.on{color:#111}
-[data-theme=light] .glow{opacity:.18}
-[data-theme=violet] nav{background:rgba(20,5,35,.85)}
-[data-theme=violet] #mini{background:rgba(35,10,60,.85)}
-[data-theme=violet] #sheetplayer{background:rgba(11,3,18,.97)}
-[data-theme=cyberpunk] nav{background:rgba(8,0,20,.85)}
-[data-theme=cyberpunk] #mini{background:rgba(15,0,30,.85)}
-[data-theme=cyberpunk] #sheetplayer{background:rgba(5,5,16,.97)}
-[data-theme=halloween] nav{background:rgba(25,8,5,.85)}
-[data-theme=halloween] #mini{background:rgba(45,15,8,.85)}
-[data-theme=halloween] #sheetplayer{background:rgba(10,5,5,.97)}
-[data-theme=new_year] nav{background:rgba(10,22,42,.85)}
-[data-theme=new_year] #mini{background:rgba(14,30,55,.85)}
-[data-theme=new_year] #sheetplayer{background:rgba(8,18,35,.97)}
-
-/* снег */
-.snow-container{position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;overflow:hidden}
-.snow-particle{position:absolute;top:-20px;background:#fff;border-radius:50%;opacity:0;animation:realisticSnow linear infinite}
-@keyframes realisticSnow{0%{transform:translateY(-20px) translateX(0);opacity:0}10%{opacity:.9}90%{opacity:.9}100%{transform:translateY(105vh) translateX(var(--dx,20px)) rotate(360deg);opacity:0}}
-
-/* паутина */
-.cobweb-overlay{position:fixed;inset:0;pointer-events:none;z-index:1;display:none}
-[data-theme=halloween] .cobweb-overlay{display:block}
-.cobweb-full{position:absolute;inset:-5%;background-image:url("data:image/svg+xml;utf8,<svg preserveAspectRatio='none' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg' stroke='rgba(255,150,0,0.4)' fill='none' stroke-width='0.3'><path d='M0,0 L100,100 M0,0 L100,0 M0,0 L0,100 M0,0 L75,100 M0,0 L100,75 M0,0 L40,100 M0,0 L100,40 M0,0 L20,100 M0,0 L100,20 M0,0 L60,100 M0,0 L100,60'/><path d='M10,0 Q5,5 0,10 M25,0 Q12.5,12.5 0,25 M45,0 Q22.5,22.5 0,45 M70,0 Q35,35 0,70 M100,10 Q50,50 10,100 M100,25 Q50,62.5 25,100 M100,45 Q55,77.5 45,100 M100,70 Q65,85 70,100'/></svg>");background-size:100% 100%;animation:webSway 8s ease-in-out infinite alternate}
-@keyframes webSway{0%{transform:rotate(0deg) scale(1)}100%{transform:rotate(2deg) scale(1.05)}}
-
-/* ===== ФИКСЫ ВЁРСТКИ ===== */
-.minebtn svg{width:22px;height:22px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-.ptitle{font-size:20px;font-weight:800;margin-top:18px;text-align:center}
-.partist{color:var(--mut);font-size:14px;margin-top:4px;text-align:center}
-.puser{font-size:12.5px;color:var(--acc2);margin-top:4px}
-#sheetplayer{align-items:center}
-.ps-inner{justify-content:center}
-#sheetplayer .pcover{width:min(56vw,230px);height:min(56vw,230px)}
-body.mini-on .fab{bottom:172px}
-body.mini-on #app{padding-bottom:210px}
-
-/* вкладки Треки|Люди */
-.feedtabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:4px;margin-bottom:14px}
-.feedtabs button{flex:1;padding:9px;border-radius:10px;font-size:13.5px;font-weight:700;color:var(--mut);transition:.2s}
-.feedtabs button.on{color:#fff;background:var(--grad)}
-
-/* панель тем */
-#themepanel{display:none;flex-direction:column;gap:10px;margin-top:10px}
-#themepanel.open{display:flex}
-.themeopt{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;color:var(--txt)}
-.themeopt .dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;border:2px solid var(--line)}
-.themeopt.on{border-color:var(--acc)}
-</style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-<stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs></svg>
-<div class="glow g1"></div><div class="glow g2"></div>
+<div id="snowbox"></div>
+<div class="cobweb-overlay"></div>
 
-<!-- АВТОРИЗАЦИЯ -->
+<!-- ЭКРАН ВХОДА -->
 <div id="auth">
-  <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
-  <h1>Flux<span>Slow</span></h1>
-  <p class="sub">Музыка, которую слушают все. Войдите, чтобы продолжить</p>
-  <div class="card">
-    <div class="tabs" id="tabs">
-      <div class="pill"></div>
-      <button class="on" data-f="login">Вход</button>
-      <button data-f="signup">Регистрация</button>
+  <div class="authwrap">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    <h1 class="brand">Flux<span>Slow</span></h1>
+    <p class="sub">Музыка, которую слушают все. Войдите, чтобы продолжить</p>
+    <div class="card">
+      <div id="tabs">
+        <button data-f="login" class="on">Вход</button>
+        <button data-f="signup">Регистрация</button>
+      </div>
+      <form id="f-login">
+        <label>Эл. почта</label>
+        <input id="li-email" type="email" required placeholder="you@mail.ru">
+        <label>Пароль</label>
+        <input id="li-pass" type="password" required placeholder="••••••••">
+        <button class="btn grad" type="submit">Войти</button>
+      </form>
+      <form id="f-signup" style="display:none">
+        <label>Имя</label>
+        <input id="su-name" placeholder="Как тебя зовут">
+        <label>Ник (латиница)</label>
+        <input id="su-user" placeholder="nickname" autocomplete="off">
+        <div id="u-hint" class="hint"></div>
+        <label>Эл. почта</label>
+        <input id="su-email" type="email" required>
+        <label>Пароль</label>
+        <input id="su-pass" type="password" required>
+        <label>Повтори пароль</label>
+        <input id="su-pass2" type="password" required>
+        <button class="btn grad" type="submit">Создать аккаунт</button>
+      </form>
+      <div id="a-auth" class="alert"></div>
     </div>
-    <form id="f-login" autocomplete="on">
-      <div class="fgroup"><label>Эл. почта</label><input type="email" id="li-email" placeholder="you@mail.ru" required></div>
-      <div class="fgroup"><label>Пароль</label><input type="password" id="li-pass" placeholder="••••••••" required></div>
-      <button class="btn" type="submit">Войти</button>
-    </form>
-    <form id="f-signup" style="display:none">
-      <div class="fgroup"><label>Отображаемое имя</label><input type="text" id="su-name" placeholder="Например: Макс" maxlength="40" required></div>
-      <div class="fgroup"><label>Ник (латиница, 3–24 символа)</label><input type="text" id="su-user" placeholder="maks_2026" maxlength="24" required autocomplete="off">
-        <div class="hint" id="u-hint"></div></div>
-      <div class="fgroup"><label>Эл. почта</label><input type="email" id="su-email" placeholder="you@mail.ru" required></div>
-      <div class="fgroup"><label>Пароль (мин. 6 символов)</label><input type="password" id="su-pass" placeholder="••••••••" required minlength="6"></div>
-      <div class="fgroup"><label>Повторите пароль</label><input type="password" id="su-pass2" placeholder="••••••••" required></div>
-      <button class="btn" type="submit">Создать аккаунт</button>
-    </form>
-    <div class="alert" id="a-auth"></div>
   </div>
 </div>
 
 <!-- ПРИЛОЖЕНИЕ -->
 <div id="app">
-  <header>
-    <div class="brand">Flux<span>Slow</span></div>
-    <button class="iconbtn" id="btn-refresh" aria-label="Обновить">
-      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
-    </button>
+  <header class="topbar">
+    <button id="nav-feed" class="on"><svg viewBox="0 0 24 24"><path d="M4 11h16M4 11l8-8 8 8M4 11v9h16v-9"/></svg>Лента</button>
+    <button id="nav-prof"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Моё</button>
   </header>
+  <div id="loading"><div class="spin"></div></div>
 
-  <!-- ЛЕНТА -->
-  <section class="screen active" id="scr-feed">
-    <div class="search">
-      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="fsearch" placeholder="Поиск по трекам, исполнителям, никам">
-    </div>
-    <div class="feedtabs" id="feedtabs">
-      <button class="on" data-ftab="tracks">Треки</button>
+  <section id="scr-feed" class="screen active">
+    <input id="fsearch" placeholder="Поиск треков и людей">
+    <div id="feedtabs">
+      <button data-ftab="tracks" class="on">Треки</button>
       <button data-ftab="people">Люди</button>
     </div>
-    <div class="people" id="peoplebox" style="display:none"></div>
-    <div class="tracks" id="feedtracks"></div>
-    <div class="empty" id="feedempty" style="display:none">
-      <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      <p>Пока пусто</p>
-      <p style="font-size:13px;margin-top:6px">Нажми + и выложи первый трек — его увидят все</p>
+    <div id="peoplebox" style="display:none"></div>
+    <div id="feedtracks"></div>
+    <div id="feedempty" class="empty">Пока тихо... Загрузи первый трек кнопкой внизу</div>
+    <button id="btn-refresh" class="ghost">Обновить ленту</button>
+  </section>
+
+  <section id="scr-prof" class="screen">
+    <div id="p-banner" class="banner"></div>
+    <div id="p-ava" class="ava">F</div>
+    <h2 id="p-name"></h2>
+    <div id="p-user" class="mut"></div>
+    <div class="stats">
+      <div><b id="st-tracks">0</b><span>треков</span></div>
+      <div><b id="st-plays">0</b><span>прослушиваний</span></div>
+    </div>
+    <div class="menu">
+      <button id="mine-edit">Редактировать профиль</button>
+      <button id="mine-likes">Понравившиеся</button>
+      <button id="mine-theme">Тема</button>
+      <div id="themepanel" class="themepanel"></div>
+      <button id="mine-logout" class="danger">Выйти</button>
     </div>
   </section>
 
-  <!-- СВОЙ ПРОФИЛЬ -->
-  <section class="screen" id="scr-prof">
-    <div class="pf">
-      <div class="banner" id="p-banner"></div>
-      <div class="avatarwrap"><div class="avatar" id="p-ava">F</div></div>
-      <h2 id="p-name">Пользователь</h2>
-      <div class="uname" id="p-user">@user</div>
-      <div class="stats">
-        <div class="stat"><b id="st-tracks">0</b><span>моих треков</span></div>
-        <div class="stat"><b id="st-plays">0</b><span>прослушиваний</span></div>
-      </div>
-      <div class="mine">
-        <button class="minebtn" id="mine-edit"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Редактировать профиль</button>
-        <button class="minebtn" id="mine-likes"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg>Лайкнутые треки</button>
-        <button class="minebtn" id="mine-theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-.9 2-2 0-1.5-1-2-1-3.5 0-1 .8-1.5 2-1.5h2.5A6.5 6.5 0 0 0 12 3Z"/></svg>Тема оформления<svg viewBox="0 0 24 24" style="margin-left:auto;stroke:var(--mut)"><path d="m6 9 6 6 6-6"/></svg></button>
-        <div id="themepanel"></div>
-        <button class="minebtn" id="mine-logout"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Выйти из аккаунта</button>
-      </div>
-    </div>
+  <section id="scr-liked" class="screen">
+    <button id="lk-back" class="ghost back">Назад</button>
+    <h2>Понравившиеся</h2>
+    <div id="lk-list" style="margin-top:12px"></div>
+    <div id="lk-empty" class="empty">Пусто. Поставь лайк чему-нибудь в ленте</div>
   </section>
 
-  <!-- ЧУЖОЙ ПРОФИЛЬ -->
-  <section class="screen" id="scr-user">
-    <button class="backbtn" id="ub-back">← Назад</button>
-    <div class="pf">
-      <div class="banner" id="u-banner"></div>
-      <div class="avatarwrap"><div class="avatar" id="u-ava">F</div></div>
-      <h2 id="u-name">Профиль</h2>
-      <div class="uname" id="u-user">@user</div>
-      <div class="stats">
-        <div class="stat"><b id="u-tracks">0</b><span>треков</span></div>
-        <div class="stat"><b id="u-plays">0</b><span>прослушиваний</span></div>
-        <div class="stat"><b id="u-followers">0</b><span>подписчиков</span></div>
-      </div>
-      <button class="subbtn" id="subbtn">Подписаться</button>
-      <div class="tracks" id="u-tracks-list" style="margin-top:18px;width:100%"></div>
+  <section id="scr-user" class="screen">
+    <button id="ub-back" class="ghost back">Назад</button>
+    <div id="u-banner" class="banner"></div>
+    <div id="u-ava" class="ava">?</div>
+    <h2 id="u-name"></h2>
+    <div id="u-user" class="mut"></div>
+    <div class="stats">
+      <div><b id="u-tracks">0</b><span>треков</span></div>
+      <div><b id="u-plays">0</b><span>прослушиваний</span></div>
+      <div><b id="u-followers">0</b><span>подписчиков</span></div>
     </div>
+    <button id="subbtn" class="btn grad">Подписаться</button>
+    <div id="u-tracks-list" style="margin-top:14px"></div>
   </section>
 
-  <!-- ЛАЙКНУТЫЕ -->
-  <section class="screen" id="scr-liked">
-    <button class="backbtn" id="lk-back">← Назад</button>
-    <h2 style="font-size:20px;font-weight:800;margin:6px 0 14px;text-align:center">Лайкнутые треки</h2>
-    <div class="tracks" id="lk-list"></div>
-    <div class="empty" id="lk-empty" style="display:none">
-      <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg>
-      <p>Пока ничего не лайкнуто</p>
-    </div>
-  </section>
-
-  <!-- ШТОРКА-ПЛЕЕР -->
-  <div id="sheetplayer">
-    <button class="psclose" id="ps-close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-    <div class="ps-inner">
-      <img class="pcover" id="p-cover" alt="">
-      <div class="ptitle" id="p-title">Название</div>
-      <div class="partist" id="p-artist">Исполнитель</div>
-      <div class="puser" id="p-user">@user</div>
-      <div class="prog" style="width:100%">
-        <input type="range" id="p-prog" min="0" max="1000" value="0">
-        <div class="times"><span id="p-cur">0:00</span><span id="p-dur">0:00</span></div>
-      </div>
-      <div class="ctrls">
-        <button class="cbtn" id="p-prev"><svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16Z"/><path d="M5 19V5"/></svg></button>
-        <button class="cbtn big" id="p-play"><svg viewBox="0 0 24 24" id="p-playicon"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
-        <button class="cbtn" id="p-next"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4Z"/><path d="M19 5v14"/></svg></button>
-      </div>
-      <div style="display:flex;align-items:center;gap:14px;margin-top:16px">
-        <button class="likebtn" id="p-like"><svg viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg><span id="p-likecount">0</span></button>
-        <div class="pstats"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="p-plays">0 прослушиваний</span></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- МИНИ-ПЛЕЕР -->
-  <div id="mini">
-    <img class="mart" id="mini-art" alt="">
-    <div class="mt" id="mini-mid">
-      <b id="mini-title">Название</b>
-      <span id="mini-artist">Исполнитель</span>
-      <div class="mprog"><i id="mini-prog"></i></div>
-    </div>
-    <button class="mplay" id="mini-play"><svg viewBox="0 0 24 24" id="mini-playicon"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
-  </div>
-
-  <button class="fab" id="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-
-  <nav>
-    <div class="navrow">
-      <button class="nbtn on" id="nav-feed"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Лента</button>
-      <button class="nbtn" id="nav-prof"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Профиль</button>
-    </div>
-  </nav>
-
-  <!-- ЗАГРУЗКА ТРЕКА -->
-  <div id="modal">
-    <div class="sheet">
-      <h3>Выложить трек</h3>
-      <p class="snote">Его увидят все пользователи FluxSlow</p>
-      <label class="pick" id="pick-audio">
-        <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-        <span>Аудиофайл (MP3/WAV)<small id="up-audio-name">Файл не выбран</small></span>
-        <input type="file" id="up-audio" accept="audio/*" hidden>
-      </label>
-      <label class="pick" id="pick-cover">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L7 20"/></svg>
-        <span>Обложка (необязательно)<small id="up-cover-name">Файл не выбран</small></span>
-        <input type="file" id="up-cover" accept="image/*" hidden>
-      </label>
-      <div class="fgroup"><label>Название</label><input type="text" id="up-name" maxlength="60" placeholder="Например: Ночной ветер"></div>
-      <div class="fgroup"><label>Исполнитель</label><input type="text" id="up-artist" maxlength="60" placeholder="Например: Макс"></div>
-      <button class="btn" id="up-publish">Опубликовать</button>
-      <button class="btn ghost" id="up-cancel">Отмена</button>
-    </div>
-  </div>
-
-  <!-- РЕДАКТИРОВАНИЕ ПРОФИЛЯ -->
-  <div id="editmodal">
-    <div class="sheet">
-      <h3>Редактировать профиль</h3>
-      <p class="snote">Аватар и баннер видны всем</p>
-      <label class="pick" id="ed-pick-ava">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
-        <span>Аватарка<small id="ed-ava-name">Не выбрана</small></span>
-        <input type="file" id="ed-ava" accept="image/*" hidden>
-      </label>
-      <label class="pick" id="ed-pick-banner">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m7 15 4-4 3 3 2-2 3 3"/></svg>
-        <span>Баннер<small id="ed-banner-name">Не выбран</small></span>
-        <input type="file" id="ed-banner" accept="image/*" hidden>
-      </label>
-      <div class="fgroup"><label>Отображаемое имя</label><input type="text" id="ed-name" maxlength="40"></div>
-      <div class="fgroup"><label>Ник (латиница)</label><input type="text" id="ed-user" maxlength="24"></div>
-      <button class="btn" id="ed-save">Сохранить</button>
-      <button class="btn ghost" id="ed-cancel">Отмена</button>
-    </div>
-  </div>
-
-  <div class="loading" id="loading"><div class="spin"></div><p>Загрузка…</p></div>
-  <div class="snow-container" id="snowbox"></div>
-  <div class="cobweb-overlay"><div class="cobweb-full"></div></div>
+  <button id="fab">+</button>
 </div>
+
+<!-- МОДАЛКА ЗАГРУЗКИ ТРЕКА -->
+<div id="modal" class="modal">
+  <div class="sheet">
+    <h3>Новый трек</h3>
+    <button id="pick-audio" class="ghost pick">Выбрать аудио</button>
+    <div id="up-audio-name" class="mut small">Файл не выбран</div>
+    <button id="pick-cover" class="ghost pick">Выбрать обложку</button>
+    <div id="up-cover-name" class="mut small">Файл не выбран</div>
+    <input id="up-audio" type="file" accept="audio/*" hidden>
+    <input id="up-cover" type="file" accept="image/*" hidden>
+    <input id="up-name" placeholder="Название">
+    <input id="up-artist" placeholder="Исполнитель (необязательно)">
+    <button id="up-publish" class="btn grad">Опубликовать</button>
+    <button id="up-cancel" class="ghost">Отмена</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА РЕДАКТИРОВАНИЯ ПРОФИЛЯ -->
+<div id="editmodal" class="modal">
+  <div class="sheet">
+    <h3>Профиль</h3>
+    <button id="ed-pick-ava" class="ghost pick">Аватар</button>
+    <div id="ed-ava-name" class="mut small">Не выбрана</div>
+    <button id="ed-pick-banner" class="ghost pick">Обложка профиля</button>
+    <div id="ed-banner-name" class="mut small">Не выбран</div>
+    <input id="ed-ava" type="file" accept="image/*" hidden>
+    <input id="ed-banner" type="file" accept="image/*" hidden>
+    <input id="ed-name" placeholder="Имя">
+    <input id="ed-user" placeholder="Ник" autocomplete="off">
+    <button id="ed-save" class="btn grad">Сохранить</button>
+    <button id="ed-cancel" class="ghost">Отмена</button>
+  </div>
+</div>
+
+<!-- ШТОРКА-ПЛЕЕР -->
+<div id="sheetplayer">
+  <button id="ps-close" class="grab" aria-label="Закрыть"></button>
+  <img id="p-cover" alt="">
+  <div id="p-title"></div>
+  <div id="p-artist" class="mut"></div>
+  <button id="p-suser" class="tuser"></button>
+  <div class="plikeline">
+    <button id="p-like" class="heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>
+    <span id="p-likecount">0</span>
+    <span class="grow"></span>
+    <span id="p-plays" class="mut small"></span>
+  </div>
+  <input id="p-prog" type="range" min="0" max="1000" value="0">
+  <div class="ptime"><span id="p-cur">0:00</span><span id="p-dur">0:00</span></div>
+  <div class="pcontrols">
+    <button id="p-prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5l-11 7 11 7z"/></svg></button>
+    <button id="p-play" class="big"><svg id="p-playicon" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
+    <button id="p-next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+  </div>
+</div>
+
+<!-- МИНИ-ПЛЕЕР -->
+<div id="mini">
+  <img id="mini-art" alt="">
+  <div id="mini-mid">
+    <div id="mini-title"></div>
+    <div id="mini-artist" class="mut small"></div>
+  </div>
+  <button id="mini-play"><svg id="mini-playicon" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
+  <div class="mini-progwrap"><div id="mini-prog"></div></div>
+</div>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0b0710; --card:#17111f; --panel:#221a2e; --text:#f2eef7; --mut:#9a8fb0;
+  --border:rgba(255,255,255,.09); --ac1:#8b5cf6; --ac2:#ec4899;
+}
+[data-theme=light]{--bg:#f4f2f8;--card:#ffffff;--panel:#ecebf3;--text:#1c1428;--mut:#6f6584;--border:rgba(0,0,0,.09)}
+[data-theme=violet]{--ac1:#a855f7;--ac2:#7c3aed;--bg:#0d0618;--card:#150a26;--panel:#221241}
+[data-theme=cyberpunk]{--ac1:#ff007f;--ac2:#00f0ff;--bg:#06080f;--card:#0c1020;--panel:#131a33}
+[data-theme=halloween]{--ac1:#ff5500;--ac2:#ff9900;--bg:#0d0802;--card:#1a1006;--panel:#2a1a08}
+[data-theme=new_year]{--ac1:#3b82f6;--ac2:#64ffda;--bg:#050b14;--card:#0c1626;--panel:#12233a}
+
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;transition:background .3s,color .3s}
+body.mini-on{padding-bottom:86px}
+svg{display:block}
+input,button{font:inherit;color:inherit;background:none;border:none;outline:none}
+button{cursor:pointer}
+h2{font-size:20px;margin-top:6px}
+.mut{color:var(--mut)}
+.small{font-size:12px}
+.grow{flex:1}
+
+#auth{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;
+  background:radial-gradient(80% 60% at 70% -10%,rgba(139,92,246,.25),transparent),radial-gradient(70% 60% at 20% 110%,rgba(236,72,153,.18),transparent),var(--bg)}
+#auth.hidden{display:none}
+.authwrap{width:100%;max-width:420px}
+.logo{width:92px;height:92px;border-radius:26px;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 10px 40px rgba(139,92,246,.45)}
+.logo svg{width:44px;height:44px;fill:#fff;stroke:#fff}
+.brand{text-align:center;font-size:34px}
+.brand span{color:var(--ac2)}
+.sub{text-align:center;color:var(--mut);margin:8px 0 22px;font-size:14.5px;line-height:1.45}
+.card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:20px}
+#tabs{display:flex;background:var(--panel);border-radius:16px;padding:4px;margin-bottom:6px}
+#tabs button{flex:1;padding:11px;border-radius:12px;color:var(--mut);font-weight:600;transition:all .2s}
+#tabs button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
+form label{display:block;font-size:12px;color:var(--mut);margin:14px 0 6px}
+form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--border)}
+.hint{min-height:18px;font-size:12px;margin-top:6px}
+.hint.ok{color:#4ade80}
+.hint.bad{color:#f87171}
+.alert{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:13px}
+.alert.show{display:block}
+.alert.bad{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+.alert.good{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+.btn{display:block;width:100%;padding:15px;border-radius:16px;font-weight:600;margin-top:16px}
+.grad{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
+.ghost{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px}
+
+#app{display:none}
+#app.show{display:block}
+.topbar{position:sticky;top:0;z-index:20;display:flex;background:var(--card);border-bottom:1px solid var(--border);padding-top:env(safe-area-inset-top)}
+.topbar button{flex:1;padding:14px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
+.topbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.topbar button.on{color:var(--text)}
+.screen{display:none;padding:16px 16px 40px}
+.screen.active{display:block}
+#loading{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:60}
+#loading.show{display:flex}
+.spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#fsearch{margin-bottom:12px}
+#feedtabs{display:flex;background:var(--panel);border-radius:14px;padding:4px;margin-bottom:14px}
+#feedtabs button{flex:1;padding:10px;border-radius:11px;color:var(--mut);font-weight:600}
+#feedtabs button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
+#feedtracks{display:flex;flex-direction:column;gap:8px}
+.trow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.art{width:52px;height:52px;border-radius:13px;overflow:hidden;flex-shrink:0;background:var(--panel)}
+.art img{width:100%;height:100%;object-fit:cover}
+.tinfo{flex:1;min-width:0;cursor:pointer}
+.tname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsub{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tuser{color:var(--ac2);font-weight:600;cursor:pointer}
+.heart{display:flex;align-items:center;gap:5px;color:var(--mut);padding:8px;border-radius:12px;font-size:13px}
+.heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.heart.on{color:#ec4899}
+.heart.on svg{fill:#ec4899}
+.playmini{width:38px;height:38px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.playmini svg{width:18px;height:18px;fill:currentColor}
+.prow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:8px}
+.pava{width:44px;height:44px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.psee{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-radius:12px;padding:8px 14px;font-size:13px;font-weight:600}
+.empty{display:none;text-align:center;color:var(--mut);padding:40px 20px}
+.banner{height:110px;border-radius:0 0 20px 20px;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center}
+.ava{width:72px;height:72px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:-36px 0 8px 16px;border:3px solid var(--bg)}
+.stats{display:flex;gap:8px;margin:16px 0}
+.stats>div{flex:1;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+.stats b{display:block;font-size:18px}
+.stats span{font-size:11.5px;color:var(--mut)}
+.menu{display:flex;flex-direction:column;gap:8px}
+.menu button{text-align:left;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.menu button.danger{color:#f87171}
+.themepanel{display:none;flex-direction:column;gap:8px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.themepanel.open{display:flex}
+.themeopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--border);font-size:14px}
+.themeopt.on{border-color:var(--ac2)}
+.dot{width:22px;height:22px;border-radius:50%;flex-shrink:0}
+.ghost.back{margin-bottom:10px}
+
+#fab{position:fixed;right:18px;bottom:96px;z-index:40;width:58px;height:58px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;font-size:28px;font-weight:300;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(139,92,246,.45);transition:transform .2s}
+#fab:active{transform:scale(.92)}
+
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
+.modal.show{display:flex}
+.sheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px;animation:up .3s}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.sheet h3{margin-bottom:14px;font-size:18px}
+.pick{width:100%;text-align:center;margin-top:10px}
+
+#sheetplayer{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-radius:24px 24px 0 0;padding:16px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#sheetplayer.show{transform:translateY(0)}
+.grab{display:block;width:44px;height:4px;border-radius:4px;background:var(--mut);opacity:.5;margin:0 auto 16px}
+#p-cover{width:100%;aspect-ratio:1/1;border-radius:18px;object-fit:cover;background:var(--panel)}
+#p-title{font-size:20px;font-weight:700;margin-top:14px}
+#p-artist{margin-top:2px}
+#p-suser{display:inline-block;color:var(--ac2);font-weight:600;font-size:14px;padding:4px 0}
+.plikeline{display:flex;align-items:center;gap:8px;margin-top:10px}
+#p-plays{font-size:12.5px}
+#p-prog{width:100%;margin-top:14px;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;background:rgba(255,255,255,.15)}
+#p-prog::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff}
+.ptime{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:4px}
+.pcontrols{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:12px}
+.pcontrols svg{width:26px;height:26px;fill:currentColor}
+#p-play.big{width:64px;height:64px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2))}
+#p-play svg{width:30px;height:30px}
+
+#mini{position:fixed;left:10px;right:10px;bottom:10px;z-index:45;display:none;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:8px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#mini.show{display:flex}
+#mini-art{width:44px;height:44px;border-radius:12px;object-fit:cover;background:var(--panel)}
+#mini-mid{flex:1;min-width:0;cursor:pointer}
+#mini-title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mini-play{width:40px;height:40px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#mini-play svg{width:18px;height:18px;fill:#fff}
+.mini-progwrap{position:absolute;left:12px;right:12px;bottom:4px;height:3px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+#mini-prog{height:100%;width:0;background:linear-gradient(90deg,var(--ac1),var(--ac2))}
+
+.snow-particle{position:fixed;top:-8px;border-radius:50%;background:#fff;opacity:.75;z-index:1;pointer-events:none;animation:snowfall linear infinite}
+@keyframes snowfall{to{transform:translate(var(--dx,0px),105vh)}}
+.cobweb-overlay{display:none;position:fixed;inset:0;pointer-events:none;z-index:2;
+  background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cpath d='M0 0L140 0M0 0L0 140M0 0L70 140M0 0L140 70M0 0L140 140M0 0L70 60M0 0L60 70' stroke='%23ff9900' stroke-opacity='.28' stroke-width='1.4' fill='none'/%3E%3C/svg%3E") top left no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cpath d='M140 0L0 0M140 0L140 140M140 0L70 140M140 0L0 70M140 0L0 140M140 0L70 60M140 0L80 70' stroke='%23ff9900' stroke-opacity='.28' stroke-width='1.4' fill='none'/%3E%3C/svg%3E") top right no-repeat;
+}
+</style>
+
 <script>
-/* ===== ИНИЦИАЛИЗАЦИЯ ===== */
+/* ===== ПОДКЛЮЧЕНИЕ К БАЗЕ ===== */
 const sb = window.supabase.createClient(
-  'https://xnxwmwcubytunlojafnl.supabase.co',
+  'https://zftggwvbyhuflhsrzaqy.supabase.co',
   'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q'
 );
+
+/* ===== СОСТОЯНИЕ ===== */
 let me = null, meProfile = null, currentTracks = [], likedIds = new Set();
-let playingId = null, isSeeking = false, lastCounted = null, viewingFollow = null;
-window._playlist = []; window._pidx = -1;
+let playingId = null, isSeeking = false, lastCounted = null, viewingFollow = false;
 let theme = localStorage.getItem('fs_theme') || 'dark';
+window._playlist = []; window._pidx = -1;
 const audio = new Audio();
+audio.preload = 'metadata';
+
+/* ===== ХЕЛПЕРЫ ===== */
+function $id(x){ return document.getElementById(x); }
+function url(path){ return 'https://zftggwvbyhuflhsrzaqy.supabase.co/storage/v1/object/public/' + path; }
+function fmt(s){ s = Math.max(0, Math.floor(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showLoading(v){ $id('loading').classList.toggle('show', v); }
+function plural(n, one, few, many){
+  const m10 = n % 10, m100 = n % 100;
+  if(m10 === 1 && m100 !== 11) return one;
+  if(m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+function playsText(n){ return n + ' ' + plural(n, 'прослушивание', 'прослушивания', 'прослушиваний'); }
+function likeCount(t){ return t._likes !== undefined ? t._likes : (t.likes_count || 0); }
+const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><rect width="100" height="100" fill="url(#gg)"/><path d="M50 28v29a11 11 0 1 1-6-10V24h28v14H50z" fill="rgba(255,255,255,.9)"/></svg>');
+function coverSrc(t){ return t && t.cover_url ? url(t.cover_url) : PLACEHOLDER; }
+function alertAuth(msg, ok){
+  const a = $id('a-auth');
+  a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
+}
+function alertApp(msg, ok){
+  let a = $id('a-app');
+  if(!a){
+    a = document.createElement('div');
+    a.id = 'a-app'; a.className = 'alert';
+    a.style.cssText = 'margin:0 20px 12px;position:relative;z-index:5';
+    $id('app').prepend(a);
+  }
+  a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
+  setTimeout(() => { a.classList.remove('show'); }, 3200);
+}
 
 /* ===== ТЕМЫ, СНЕГ, ПАУТИНА ===== */
 const THEMES = {
@@ -551,39 +419,6 @@ function renderWeb(){
   const overlay = document.querySelector('.cobweb-overlay');
   if(overlay) overlay.style.display = (theme === 'halloween') ? 'block' : 'none';
 }
-
-/* ===== ХЕЛПЕРЫ ===== */
-function $id(x){ return document.getElementById(x); }
-function url(path){ return 'https://xnxwmwcubytunlojafnl.supabase.co/storage/v1/object/public/' + path; }
-function fmt(s){ s = Math.max(0, Math.floor(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
-function showLoading(v){ $id('loading').classList.toggle('show', v); }
-function alertAuth(msg, ok){
-  const a = $id('a-auth');
-  a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
-}
-function alertApp(msg, ok){
-  let a = $id('a-app');
-  if(!a){
-    a = document.createElement('div');
-    a.id = 'a-app'; a.className = 'alert';
-    a.style.cssText = 'margin:0 20px 12px;position:relative;z-index:5';
-    $id('app').prepend(a);
-  }
-  a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
-  setTimeout(() => { a.classList.remove('show'); }, 3200);
-}
-function esc(s){
-  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function plural(n, one, few, many){
-  const m10 = n % 10, m100 = n % 100;
-  if(m10 === 1 && m100 !== 11) return one;
-  if(m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
-}
-function playsText(n){ return n + ' ' + plural(n, 'прослушивание', 'прослушивания', 'прослушиваний'); }
-function likeCount(t){ return t._likes !== undefined ? t._likes : (t.likes_count || 0); }
-function sheetUser(){ return document.querySelector('#sheetplayer .puser'); }
 
 /* ===== ЭКРАНЫ ===== */
 function setScreen(id){
@@ -679,6 +514,14 @@ function paintProfile(){
 }
 
 /* ===== ЛЕНТА ===== */
+async function loadLikeCounts(list){
+  if(!list || !list.length) return;
+  const ids = list.map(t => t.id);
+  const { data } = await sb.from('likes').select('track_id').in('track_id', ids);
+  const counts = {};
+  (data || []).forEach(l => { counts[l.track_id] = (counts[l.track_id] || 0) + 1; });
+  list.forEach(t => { t._likes = counts[t.id] || 0; });
+}
 async function loadFeed(){
   showLoading(true);
   const { data } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at', { ascending:false });
@@ -694,6 +537,7 @@ async function loadFeed(){
     }catch(e){}
   }
   currentTracks = list;
+  await loadLikeCounts(list);
   renderTrackList('feedtracks', list);
   $id('feedempty').style.display = list.length ? 'none' : 'block';
 }
@@ -715,9 +559,7 @@ function renderTrackList(containerId, list){
     const dname = (t.profiles && t.profiles.display_name) || t.artist || 'Пользователь';
     const liked = likedIds.has(t.id);
     row.innerHTML =
-      '<div class="art">' + (t.cover_url
-        ? '<img src="' + url(t.cover_url) + '" style="width:100%;height:100%;object-fit:cover;border-radius:13px">'
-        : '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>') + '</div>' +
+      '<div class="art"><img src="' + coverSrc(t) + '" alt=""></div>' +
       '<div class="tinfo"><div class="tname">' + esc(t.title) + '</div>' +
       '<div class="tsub">' + esc(dname) + ' <b class="tuser">@' + esc(uname) + '</b></div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
@@ -753,20 +595,19 @@ async function toggleLike(t){
 }
 function updateLikeUI(t){
   const btn = $id('p-like'), cnt = $id('p-likecount');
-  if(btn) btn.classList.toggle('on', likedIds.has(t.id));
-  if(cnt) cnt.textContent = likeCount(t);
+  btn.classList.toggle('on', likedIds.has(t.id));
+  cnt.textContent = likeCount(t);
 }
 
 /* ===== ШТОРКА-ПЛЕЕР ===== */
 function applyTrackToSheet(t){
-  const cov = $id('p-cover');
-  if(t.cover_url) cov.src = url(t.cover_url); else cov.removeAttribute('src');
+  $id('p-cover').src = coverSrc(t);
   $id('p-title').textContent = t.title;
   $id('p-artist').textContent = t.artist || '';
   const uname = (t.profiles && t.profiles.username) || 'user';
-  const su = sheetUser();
-  su.textContent = '@' + uname;
-  su.onclick = () => { closeSheetPlayer(); openUserProfile(uname); };
+  const pu = $id('p-suser');
+  pu.textContent = '@' + uname;
+  pu.onclick = () => { closeSheetPlayer(); openUserProfile(uname); };
   updateLikeUI(t);
   $id('p-plays').textContent = playsText(t.plays_count || 0);
 }
@@ -814,6 +655,10 @@ function updateIcons(){
 }
 $id('ps-close').onclick = closeSheetPlayer;
 $id('p-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
+$id('p-like').onclick = async () => {
+  const t = window._playlist[window._pidx];
+  if(t) await toggleLike(t);
+};
 $id('p-prev').onclick = prevTrack;
 $id('p-next').onclick = nextTrack;
 $id('p-prog').addEventListener('input', () => {
@@ -832,11 +677,14 @@ audio.addEventListener('timeupdate', () => {
     $id('mini-prog').style.width = (audio.currentTime / audio.duration * 100) + '%';
   }
 });
-audio.addEventListener('play', () => { updateIcons(); $id('mini').classList.add('show'); document.body.classList.add('mini-on'); });
+audio.addEventListener('play', () => {
+  updateIcons();
+  updateMini();
+  $id('mini').classList.add('show');
+  document.body.classList.add('mini-on');
+});
 audio.addEventListener('pause', updateIcons);
 audio.addEventListener('ended', nextTrack);
-
-/* счётчик прослушиваний: один человек — один учёт на трек */
 audio.addEventListener('play', async () => {
   const t = window._playlist[window._pidx];
   if(!t || lastCounted === t.id) return;
@@ -850,16 +698,13 @@ audio.addEventListener('play', async () => {
 function updateMini(){
   const t = window._playlist[window._pidx];
   if(!t || !audio.src) return;
-  $id('mini').classList.add('show');
   $id('mini-title').textContent = t.title;
   $id('mini-artist').textContent = t.artist || '';
-  const art = $id('mini-art');
-  if(t.cover_url) art.src = url(t.cover_url); else art.removeAttribute('src');
+  $id('mini-art').src = coverSrc(t);
 }
 $id('mini-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
 $id('mini-mid').onclick = () => {
-  const t = window._playlist[window._pidx];
-  if(t) openSheetPlayer(window._pidx, window._playlist);
+  if(window._pidx >= 0) openSheetPlayer(window._pidx, window._playlist);
 };
 
 /* ===== ЛЮДИ: ВКЛАДКА И ПОИСК ===== */
@@ -893,31 +738,48 @@ document.querySelectorAll('#feedtabs button').forEach(b => b.onclick = () => {
   else loadPeople($id('fsearch').value.trim());
 });
 $id('fsearch').addEventListener('input', () => {
+  const q = $id('fsearch').value.trim().toLowerCase();
   const active = document.querySelector('#feedtabs button.on');
-  if(active && active.dataset.ftab === 'people') loadPeople($id('fsearch').value.trim());
+  const mode = active ? active.dataset.ftab : 'tracks';
+  if(mode === 'people'){ loadPeople(q); return; }
+  if(!q){
+    renderTrackList('feedtracks', currentTracks);
+    $id('feedempty').style.display = currentTracks.length ? 'none' : 'block';
+    return;
+  }
+  const list = currentTracks.filter(t => {
+    const u = (t.profiles && t.profiles.username) || '';
+    const d = (t.profiles && t.profiles.display_name) || '';
+    return (t.title || '').toLowerCase().indexOf(q) >= 0 ||
+           (t.artist || '').toLowerCase().indexOf(q) >= 0 ||
+           u.indexOf(q) >= 0 || d.toLowerCase().indexOf(q) >= 0;
+  });
+  renderTrackList('feedtracks', list);
+  $id('feedempty').style.display = list.length ? 'none' : 'block';
 });
 
 /* ===== ЧУЖОЙ ПРОФИЛЬ И ПОДПИСКА ===== */
 async function openUserProfile(uname){
   showLoading(true);
   const { data: p } = await sb.from('profiles').select('*').eq('username', uname).maybeSingle();
+  if(!p){ showLoading(false); alertApp('Профиль не найден', false); return; }
+  const { data: tr } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').eq('user_id', p.user_id).order('created_at', { ascending:false });
   showLoading(false);
-  if(!p){ alertApp('Профиль не найден', false); return; }
   $id('u-name').textContent = p.display_name || 'Профиль';
   $id('u-user').textContent = '@' + p.username;
   paintAvatar($id('u-ava'), p);
   $id('u-banner').style.backgroundImage = p.banner_url ? 'url(' + url(p.banner_url) + ')' : '';
-  const { data: tr } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').eq('user_id', p.user_id).order('created_at', { ascending:false });
-  renderTrackList('u-tracks-list', tr || []);
-  $id('u-tracks').textContent = (tr || []).length;
-  $id('u-plays').textContent = (tr || []).reduce((s, t) => s + (t.plays_count || 0), 0);
+  const tracks = tr || [];
+  await loadLikeCounts(tracks);
+  renderTrackList('u-tracks-list', tracks);
+  $id('u-tracks').textContent = tracks.length;
+  $id('u-plays').textContent = tracks.reduce((s, t) => s + (t.plays_count || 0), 0);
   const { count: fc } = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id);
   $id('u-followers').textContent = fc || 0;
   const { data: myf } = await sb.from('follows').select('*').match({ follower_id:me.id, following_id:p.user_id }).maybeSingle();
   viewingFollow = !!myf;
   const btn = $id('subbtn');
-  const isMe = me.id === p.user_id;
-  btn.style.display = isMe ? 'none' : 'block';
+  btn.style.display = me.id === p.user_id ? 'none' : 'block';
   btn.classList.toggle('out', viewingFollow);
   btn.textContent = viewingFollow ? 'Отписаться' : 'Подписаться';
   btn.onclick = async () => {
@@ -998,6 +860,7 @@ async function loadLiked(){
   const byId = {};
   (data || []).forEach(t => { byId[t.id] = t; });
   const list = ids.map(i => byId[i]).filter(Boolean);
+  await loadLikeCounts(list);
   renderTrackList('lk-list', list);
 }
 $id('mine-likes').onclick = async () => {
