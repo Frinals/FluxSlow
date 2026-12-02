@@ -224,6 +224,65 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
 .heart.on svg{fill:#f472b6;stroke:#f472b6}
 #editmodal{position:fixed;inset:0;z-index:20;background:rgba(5,5,10,.6);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .3s}
 #editmodal.show{display:flex;opacity:1}
+
+/* ===== ТЕМЫ ===== */
+[data-theme=light]{--bg:#f5f6f8;--card:rgba(17,17,17,.05);--card2:rgba(17,17,17,.08);--line:rgba(0,0,0,.1);--txt:#111;--mut:rgba(17,17,17,.55);--acc:#2563eb;--acc2:#3b82f6;--grad:linear-gradient(120deg,#2563eb,#3b82f6)}
+[data-theme=violet]{--bg:#0b0312;--card:rgba(60,20,100,.35);--card2:rgba(60,20,100,.5);--line:rgba(180,100,255,.25);--txt:#f5eeff;--mut:#b58bff;--acc:#8b5cf6;--acc2:#a855f7;--grad:linear-gradient(120deg,#8b5cf6,#a855f7)}
+[data-theme=cyberpunk]{--bg:#050510;--card:rgba(0,240,255,.06);--card2:rgba(255,0,127,.1);--line:rgba(0,240,255,.25);--txt:#d9fbff;--mut:rgba(0,240,255,.6);--acc:#ff007f;--acc2:#00f0ff;--grad:linear-gradient(120deg,#ff007f,#00f0ff)}
+[data-theme=halloween]{--bg:#0a0505;--card:rgba(255,153,0,.08);--card2:rgba(255,102,0,.14);--line:rgba(255,153,0,.3);--txt:#ffd9a0;--mut:#cc7a2e;--acc:#ff6600;--acc2:#ff9900;--grad:linear-gradient(120deg,#ff5500,#ff9900)}
+[data-theme=new_year]{--bg:#0a192f;--card:rgba(100,255,218,.06);--card2:rgba(100,255,218,.1);--line:rgba(100,255,218,.25);--txt:#eafff9;--mut:#8892b0;--acc:#64ffda;--acc2:#3b82f6;--grad:linear-gradient(120deg,#3b82f6,#64ffda)}
+[data-theme=light] header{background:linear-gradient(to bottom,rgba(245,246,248,.95),rgba(245,246,248,.65) 75%,transparent)}
+[data-theme=light] nav{background:rgba(255,255,255,.9)}
+[data-theme=light] #mini{background:rgba(255,255,255,.92)}
+[data-theme=light] #sheetplayer{background:rgba(245,246,248,.97)}
+[data-theme=light] .nbtn.on{color:#111}
+[data-theme=light] .glow{opacity:.18}
+[data-theme=violet] nav{background:rgba(20,5,35,.85)}
+[data-theme=violet] #mini{background:rgba(35,10,60,.85)}
+[data-theme=violet] #sheetplayer{background:rgba(11,3,18,.97)}
+[data-theme=cyberpunk] nav{background:rgba(8,0,20,.85)}
+[data-theme=cyberpunk] #mini{background:rgba(15,0,30,.85)}
+[data-theme=cyberpunk] #sheetplayer{background:rgba(5,5,16,.97)}
+[data-theme=halloween] nav{background:rgba(25,8,5,.85)}
+[data-theme=halloween] #mini{background:rgba(45,15,8,.85)}
+[data-theme=halloween] #sheetplayer{background:rgba(10,5,5,.97)}
+[data-theme=new_year] nav{background:rgba(10,22,42,.85)}
+[data-theme=new_year] #mini{background:rgba(14,30,55,.85)}
+[data-theme=new_year] #sheetplayer{background:rgba(8,18,35,.97)}
+
+/* снег */
+.snow-container{position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;overflow:hidden}
+.snow-particle{position:absolute;top:-20px;background:#fff;border-radius:50%;opacity:0;animation:realisticSnow linear infinite}
+@keyframes realisticSnow{0%{transform:translateY(-20px) translateX(0);opacity:0}10%{opacity:.9}90%{opacity:.9}100%{transform:translateY(105vh) translateX(var(--dx,20px)) rotate(360deg);opacity:0}}
+
+/* паутина */
+.cobweb-overlay{position:fixed;inset:0;pointer-events:none;z-index:1;display:none}
+[data-theme=halloween] .cobweb-overlay{display:block}
+.cobweb-full{position:absolute;inset:-5%;background-image:url("data:image/svg+xml;utf8,<svg preserveAspectRatio='none' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg' stroke='rgba(255,150,0,0.4)' fill='none' stroke-width='0.3'><path d='M0,0 L100,100 M0,0 L100,0 M0,0 L0,100 M0,0 L75,100 M0,0 L100,75 M0,0 L40,100 M0,0 L100,40 M0,0 L20,100 M0,0 L100,20 M0,0 L60,100 M0,0 L100,60'/><path d='M10,0 Q5,5 0,10 M25,0 Q12.5,12.5 0,25 M45,0 Q22.5,22.5 0,45 M70,0 Q35,35 0,70 M100,10 Q50,50 10,100 M100,25 Q50,62.5 25,100 M100,45 Q55,77.5 45,100 M100,70 Q65,85 70,100'/></svg>");background-size:100% 100%;animation:webSway 8s ease-in-out infinite alternate}
+@keyframes webSway{0%{transform:rotate(0deg) scale(1)}100%{transform:rotate(2deg) scale(1.05)}}
+
+/* ===== ФИКСЫ ВЁРСТКИ ===== */
+.minebtn svg{width:22px;height:22px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ptitle{font-size:20px;font-weight:800;margin-top:18px;text-align:center}
+.partist{color:var(--mut);font-size:14px;margin-top:4px;text-align:center}
+.puser{font-size:12.5px;color:var(--acc2);margin-top:4px}
+#sheetplayer{align-items:center}
+.ps-inner{justify-content:center}
+#sheetplayer .pcover{width:min(56vw,230px);height:min(56vw,230px)}
+body.mini-on .fab{bottom:172px}
+body.mini-on #app{padding-bottom:210px}
+
+/* вкладки Треки|Люди */
+.feedtabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:4px;margin-bottom:14px}
+.feedtabs button{flex:1;padding:9px;border-radius:10px;font-size:13.5px;font-weight:700;color:var(--mut);transition:.2s}
+.feedtabs button.on{color:#fff;background:var(--grad)}
+
+/* панель тем */
+#themepanel{display:none;flex-direction:column;gap:10px;margin-top:10px}
+#themepanel.open{display:flex}
+.themeopt{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;color:var(--txt)}
+.themeopt .dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;border:2px solid var(--line)}
+.themeopt.on{border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -264,621 +323,767 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 20px calc(14px
 <div id="app">
   <header>
     <div class="brand">Flux<span>Slow</span></div>
-    <button class="iconbtn" id="btn-refresh" title="Обновить"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg></button>
+    <button class="iconbtn" id="btn-refresh" aria-label="Обновить">
+      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+    </button>
   </header>
 
   <!-- ЛЕНТА -->
-  <section class="screen active" id="s-feed">
-    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="q" placeholder="Поиск по трекам, исполнителям, никам"></div>
-    <div class="people" id="people" style="display:none"></div>
-    <div class="tracks" id="tracklist"></div>
-    <div class="empty" id="feed-empty" style="display:none">
+  <section class="screen active" id="scr-feed">
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="fsearch" placeholder="Поиск по трекам, исполнителям, никам">
+    </div>
+    <div class="feedtabs" id="feedtabs">
+      <button class="on" data-ftab="tracks">Треки</button>
+      <button data-ftab="people">Люди</button>
+    </div>
+    <div class="people" id="peoplebox" style="display:none"></div>
+    <div class="tracks" id="feedtracks"></div>
+    <div class="empty" id="feedempty" style="display:none">
       <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      <p><b>Пока пусто</b><br>Нажми + и выложи первый трек — его увидят все</p>
+      <p>Пока пусто</p>
+      <p style="font-size:13px;margin-top:6px">Нажми + и выложи первый трек — его увидят все</p>
     </div>
   </section>
 
-  
-  <!-- ПРОФИЛЬ -->
-  <section class="screen" id="s-profile">
+  <!-- СВОЙ ПРОФИЛЬ -->
+  <section class="screen" id="scr-prof">
     <div class="pf">
-      <div class="banner" id="pf-banner"></div>
-      <div class="avatarwrap"><div class="avatar" id="pf-ava">F</div></div>
-      <h2 id="pf-name">Профиль</h2>
-      <div class="uname" id="pf-uname">@user</div>
+      <div class="banner" id="p-banner"></div>
+      <div class="avatarwrap"><div class="avatar" id="p-ava">F</div></div>
+      <h2 id="p-name">Пользователь</h2>
+      <div class="uname" id="p-user">@user</div>
       <div class="stats">
-        <div class="stat"><b id="pf-tracks">0</b><span>моих треков</span></div>
-        <div class="stat"><b id="pf-plays">0</b><span>прослушиваний</span></div>
+        <div class="stat"><b id="st-tracks">0</b><span>моих треков</span></div>
+        <div class="stat"><b id="st-plays">0</b><span>прослушиваний</span></div>
       </div>
       <div class="mine">
-        <button class="minebtn" id="btn-edit"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Редактировать профиль</button>
-        <button class="minebtn" id="btn-liked"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.3C.6 8.5 2.5 5 6 5c2.2 0 3.6 1.1 4.5 2.5C11.4 6.1 12.8 5 15 5c3.5 0 5.4 3.5 4 6.7C19.5 16.4 12 21 12 21z"/></svg>Лайкнутые треки</button>
-        <button class="minebtn" id="btn-logout"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l-5-5 5-5M5 12h11"/></svg>Выйти из аккаунта</button>
+        <button class="minebtn" id="mine-edit"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Редактировать профиль</button>
+        <button class="minebtn" id="mine-likes"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg>Лайкнутые треки</button>
+        <button class="minebtn" id="mine-theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-.9 2-2 0-1.5-1-2-1-3.5 0-1 .8-1.5 2-1.5h2.5A6.5 6.5 0 0 0 12 3Z"/></svg>Тема оформления<svg viewBox="0 0 24 24" style="margin-left:auto;stroke:var(--mut)"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div id="themepanel"></div>
+        <button class="minebtn" id="mine-logout"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Выйти из аккаунта</button>
       </div>
     </div>
   </section>
 
-  <!-- ПРОСМОТР ЧУЖОГО ПРОФИЛЯ -->
-  <section class="screen" id="s-user">
+  <!-- ЧУЖОЙ ПРОФИЛЬ -->
+  <section class="screen" id="scr-user">
+    <button class="backbtn" id="ub-back">← Назад</button>
     <div class="pf">
-      <button class="backbtn" id="uv-back">&larr; Назад</button>
-      <div class="banner" id="uv-banner"></div>
-      <div class="avatarwrap"><div class="avatar" id="uv-ava">F</div></div>
-      <h2 id="uv-name">Профиль</h2>
-      <div class="uname" id="uv-uname">@user</div>
+      <div class="banner" id="u-banner"></div>
+      <div class="avatarwrap"><div class="avatar" id="u-ava">F</div></div>
+      <h2 id="u-name">Профиль</h2>
+      <div class="uname" id="u-user">@user</div>
       <div class="stats">
-        <div class="stat"><b id="uv-tracks">0</b><span>треков</span></div>
-        <div class="stat"><b id="uv-plays">0</b><span>прослушиваний</span></div>
-        <div class="stat"><b id="uv-follows">0</b><span>подписчиков</span></div>
+        <div class="stat"><b id="u-tracks">0</b><span>треков</span></div>
+        <div class="stat"><b id="u-plays">0</b><span>прослушиваний</span></div>
+        <div class="stat"><b id="u-followers">0</b><span>подписчиков</span></div>
       </div>
-      <button class="subbtn" id="uv-follow">Подписаться</button>
-      <div class="tracks" id="uv-list" style="width:100%;max-width:400px;margin-top:18px"></div>
+      <button class="subbtn" id="subbtn">Подписаться</button>
+      <div class="tracks" id="u-tracks-list" style="margin-top:18px;width:100%"></div>
     </div>
   </section>
 
-  <!-- ЛАЙКНУТЫЕ ТРЕКИ -->
-  <section class="screen" id="s-liked">
-    <div class="pf">
-      <button class="backbtn" id="lk-back">&larr; Назад</button>
-      <div class="ptitle2" style="align-self:flex-start;margin:6px 0 12px">Лайкнутые треки</div>
-      <div class="tracks" id="lk-list" style="width:100%;max-width:400px"></div>
+  <!-- ЛАЙКНУТЫЕ -->
+  <section class="screen" id="scr-liked">
+    <button class="backbtn" id="lk-back">← Назад</button>
+    <h2 style="font-size:20px;font-weight:800;margin:6px 0 14px;text-align:center">Лайкнутые треки</h2>
+    <div class="tracks" id="lk-list"></div>
+    <div class="empty" id="lk-empty" style="display:none">
+      <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+      <p>Пока ничего не лайкнуто</p>
     </div>
   </section>
 
-<div class="fab" id="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+  <!-- ШТОРКА-ПЛЕЕР -->
+  <div id="sheetplayer">
+    <button class="psclose" id="ps-close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="ps-inner">
+      <img class="pcover" id="p-cover" alt="">
+      <div class="ptitle" id="p-title">Название</div>
+      <div class="partist" id="p-artist">Исполнитель</div>
+      <div class="puser" id="p-user">@user</div>
+      <div class="prog" style="width:100%">
+        <input type="range" id="p-prog" min="0" max="1000" value="0">
+        <div class="times"><span id="p-cur">0:00</span><span id="p-dur">0:00</span></div>
+      </div>
+      <div class="ctrls">
+        <button class="cbtn" id="p-prev"><svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16Z"/><path d="M5 19V5"/></svg></button>
+        <button class="cbtn big" id="p-play"><svg viewBox="0 0 24 24" id="p-playicon"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
+        <button class="cbtn" id="p-next"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4Z"/><path d="M19 5v14"/></svg></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:16px">
+        <button class="likebtn" id="p-like"><svg viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg><span id="p-likecount">0</span></button>
+        <div class="pstats"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="p-plays">0 прослушиваний</span></div>
+      </div>
+    </div>
+  </div>
 
   <!-- МИНИ-ПЛЕЕР -->
   <div id="mini">
-    <div class="mart"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
-    <div class="mt" id="mini-info"><b>Ничего не играет</b><span>—</span>
-      <div class="mprog"><i id="mini-bar"></i></div></div>
-    <button class="mplay" id="mini-play"><svg id="mini-playicon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <img class="mart" id="mini-art" alt="">
+    <div class="mt" id="mini-mid">
+      <b id="mini-title">Название</b>
+      <span id="mini-artist">Исполнитель</span>
+      <div class="mprog"><i id="mini-prog"></i></div>
+    </div>
+    <button class="mplay" id="mini-play"><svg viewBox="0 0 24 24" id="mini-playicon"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
   </div>
 
-    <nav><div class="navrow">
-    <button class="nbtn on" data-s="s-feed"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Лента</button>
-    <button class="nbtn" data-s="s-profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Профиль</button>
-  </div></nav>
-</div>
+  <button class="fab" id="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 
-<!-- ПЛЕЕР-ШТОРКА -->
-<div id="sheetplayer">
-  <button class="psclose" id="ps-close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="ps-inner">
-    <img class="pcover" id="ps-cover" alt="">
-    <div class="ptitle" id="ps-title">Ничего не играет</div>
-    <div class="partist" id="ps-artist"></div>
-    <div class="puser" id="ps-user"></div>
-    <div class="prog">
-      <input type="range" id="ps-bar" value="0" min="0" max="1000" disabled>
-      <div class="times"><span id="ps-cur">0:00</span><span id="ps-dur">0:00</span></div>
+  <nav>
+    <div class="navrow">
+      <button class="nbtn on" id="nav-feed"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Лента</button>
+      <button class="nbtn" id="nav-prof"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Профиль</button>
     </div>
-    <div class="ctrls">
-      <button class="cbtn" id="ps-prev"><svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8v16zM7 19V5H5v14h2z"/></svg></button>
-      <button class="cbtn big" id="ps-play"><svg id="ps-playicon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-      <button class="cbtn" id="ps-next"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4zM17 5v14h2V5h-2z"/></svg></button>
-    </div>
-    <div style="display:flex;align-items:center;gap:14px;margin-top:10px">
-      <button class="likebtn" id="ps-like"><svg viewBox="0 0 24 24"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0l4.2-6.6A2 2 0 0 1 15 5.5V10h4.4a2 2 0 0 1 2 2.3l-.9 5.4a2 2 0 0 1-2 1.7H7"/></svg><span id="ps-likes">0</span></button>
-      <div class="pstats" style="margin-top:0"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span id="ps-plays">0 прослушиваний</span></div>
+  </nav>
+
+  <!-- ЗАГРУЗКА ТРЕКА -->
+  <div id="modal">
+    <div class="sheet">
+      <h3>Выложить трек</h3>
+      <p class="snote">Его увидят все пользователи FluxSlow</p>
+      <label class="pick" id="pick-audio">
+        <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Аудиофайл (MP3/WAV)<small id="up-audio-name">Файл не выбран</small></span>
+        <input type="file" id="up-audio" accept="audio/*" hidden>
+      </label>
+      <label class="pick" id="pick-cover">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L7 20"/></svg>
+        <span>Обложка (необязательно)<small id="up-cover-name">Файл не выбран</small></span>
+        <input type="file" id="up-cover" accept="image/*" hidden>
+      </label>
+      <div class="fgroup"><label>Название</label><input type="text" id="up-name" maxlength="60" placeholder="Например: Ночной ветер"></div>
+      <div class="fgroup"><label>Исполнитель</label><input type="text" id="up-artist" maxlength="60" placeholder="Например: Макс"></div>
+      <button class="btn" id="up-publish">Опубликовать</button>
+      <button class="btn ghost" id="up-cancel">Отмена</button>
     </div>
   </div>
+
+  <!-- РЕДАКТИРОВАНИЕ ПРОФИЛЯ -->
+  <div id="editmodal">
+    <div class="sheet">
+      <h3>Редактировать профиль</h3>
+      <p class="snote">Аватар и баннер видны всем</p>
+      <label class="pick" id="ed-pick-ava">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+        <span>Аватарка<small id="ed-ava-name">Не выбрана</small></span>
+        <input type="file" id="ed-ava" accept="image/*" hidden>
+      </label>
+      <label class="pick" id="ed-pick-banner">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m7 15 4-4 3 3 2-2 3 3"/></svg>
+        <span>Баннер<small id="ed-banner-name">Не выбран</small></span>
+        <input type="file" id="ed-banner" accept="image/*" hidden>
+      </label>
+      <div class="fgroup"><label>Отображаемое имя</label><input type="text" id="ed-name" maxlength="40"></div>
+      <div class="fgroup"><label>Ник (латиница)</label><input type="text" id="ed-user" maxlength="24"></div>
+      <button class="btn" id="ed-save">Сохранить</button>
+      <button class="btn ghost" id="ed-cancel">Отмена</button>
+    </div>
+  </div>
+
+  <div class="loading" id="loading"><div class="spin"></div><p>Загрузка…</p></div>
+  <div class="snow-container" id="snowbox"></div>
+  <div class="cobweb-overlay"><div class="cobweb-full"></div></div>
 </div>
-
-<!-- МОДАЛКА -->
-<div id="modal"><div class="sheet">
-  <h3>Выложить трек</h3>
-  <p class="snote">Его увидят все пользователи FluxSlow</p>
-  <label class="pick" id="pick-audio"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-    <span>Аудиофайл (MP3/WAV)<small id="audio-name">Файл не выбран</small></span></label>
-  <input type="file" id="in-audio" accept="audio/*" hidden>
-  <label class="pick" id="pick-cover"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
-    <span>Обложка (необязательно)<small id="cover-name">Файл не выбран</small></span></label>
-  <input type="file" id="in-cover" accept="image/*" hidden>
-  <div class="fgroup"><label>Название</label><input id="up-title" maxlength="80" placeholder="Название трека"></div>
-  <div class="fgroup"><label>Исполнитель</label><input id="up-artist" maxlength="80" placeholder="Кто исполняет"></div>
-  <button class="btn" id="up-go">Опубликовать</button>
-  <button class="btn ghost" id="up-cancel">Отмена</button>
-  <div class="alert" id="a-up"></div>
-</div></div>
-
-
-<!-- РЕДАКТОР ПРОФИЛЯ -->
-<div id="editmodal"><div class="sheet">
-  <h3>Редактировать профиль</h3>
-  <div class="banner" id="ed-banner" style="height:90px"></div>
-  <div class="avatarwrap" style="margin-top:-30px"><div class="avatar" id="ed-ava" style="width:60px;height:60px;font-size:24px">F</div></div>
-  <div style="height:14px"></div>
-  <label class="pick" id="pick-ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
-    <span>Аватарка<small id="ava-name">Не выбрана</small></span></label>
-  <input type="file" id="in-ava" accept="image/*" hidden>
-  <label class="pick" id="pick-banner"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3"/></svg>
-    <span>Баннер<small id="banner-name">Не выбран</small></span></label>
-  <input type="file" id="in-banner" accept="image/*" hidden>
-  <div class="fgroup"><label>Отображаемое имя</label><input id="ed-name" maxlength="40"></div>
-  <div class="fgroup"><label>Ник (латиница)</label><input id="ed-user" maxlength="24" autocomplete="off"><div class="hint" id="ed-hint"></div></div>
-  <button class="btn" id="ed-save">Сохранить</button>
-  <button class="btn ghost" id="ed-cancel" style="margin-top:10px">Отмена</button>
-</div></div>
-
-<div class="loading" id="loading"><div class="spin"></div><p id="loading-text">Загрузка…</p></div>
-<audio id="audio" preload="metadata"></audio>
-
 <script>
-const SUPA_URL='https://zftggwvbyhuflhsrzaqy.supabase.co';
-const SUPA_KEY='sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q';
-const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
+/* ===== ИНИЦИАЛИЗАЦИЯ ===== */
+const sb = window.supabase.createClient(
+  'https://xnxwmwcubytunlojafnl.supabase.co',
+  'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q'
+);
+let me = null, meProfile = null, currentTracks = [], likedIds = new Set();
+let playingId = null, isSeeking = false, lastCounted = null, viewingFollow = null;
+window._playlist = []; window._pidx = -1;
+let theme = localStorage.getItem('fs_theme') || 'dark';
+const audio = new Audio();
 
-const $=id=>document.getElementById(id);
-const fmt=s=>{if(!isFinite(s))return'0:00';s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const show=(el,cls,txt)=>{el.className='alert show '+cls;el.innerHTML=txt};
-const hideAlert=el=>el.className='alert';
-const loading=(on,txt)=>{$('loading').classList.toggle('show',!!on);if(txt)$('loading-text').textContent=txt};
-
-let me=null,profile=null,tracks=[],current=-1,playTimer=null,playCounted=false;
-let booted=false,currentTrack=null,returnScreen='s-feed',peopleTimer=null;
-
-/* ---------- ВКЛАДКИ АВТОРИЗАЦИИ ---------- */
-const tabs=$('tabs');
-tabs.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-f]');if(!b)return;
-  tabs.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  const sign=b.dataset.f==='signup';
-  tabs.classList.toggle('sign',sign);
-  $('f-login').style.display=sign?'none':'block';
-  $('f-signup').style.display=sign?'block':'none';
-  hideAlert($('a-auth'));
-});
-
-/* ---------- ПРОВЕРКА НИКА ---------- */
-async function userFree(u,exceptId){
-  const {data}=await sb.from('profiles').select('id').eq('username',u);
-  return !data||data.length===0||(exceptId&&data[0].id===exceptId);
+/* ===== ТЕМЫ, СНЕГ, ПАУТИНА ===== */
+const THEMES = {
+  dark:{n:'Глянец (чёрная)',c:'linear-gradient(120deg,#8b5cf6,#ec4899)'},
+  light:{n:'Светлая',c:'linear-gradient(120deg,#2563eb,#3b82f6)'},
+  violet:{n:'Виолет',c:'linear-gradient(120deg,#8b5cf6,#a855f7)'},
+  cyberpunk:{n:'Киберпанк',c:'linear-gradient(120deg,#ff007f,#00f0ff)'},
+  halloween:{n:'Хэллоуин',c:'linear-gradient(120deg,#ff5500,#ff9900)'},
+  new_year:{n:'Новый год',c:'linear-gradient(120deg,#3b82f6,#64ffda)'}
+};
+function applyTheme(t){
+  if(!THEMES[t]) t = 'dark';
+  theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('fs_theme', t);
+  renderSnow(); renderWeb();
+  const panel = $id('themepanel');
+  if(panel && panel.classList.contains('open')) buildThemePanel();
 }
-function bindUserCheck(inp,hint,exceptFn){
-  let t=null;
-  inp.addEventListener('input',()=>{
-    clearTimeout(t);const v=inp.value.trim().toLowerCase();
-    if(!v){hint.textContent='';return}
-    if(!/^[a-z0-9_]{3,24}$/.test(v)){hint.className='hint bad';hint.textContent='Латиница, цифры и _, 3–24 символа';return}
-    hint.className='hint';hint.textContent='Проверяем…';
-    t=setTimeout(async()=>{
-      const free=await userFree(v,exceptFn&&exceptFn());
-      hint.className='hint '+(free?'ok':'bad');
-      hint.textContent=free?'Ник свободен':'Этот ник уже занят';
-    },350);
+function buildThemePanel(){
+  const panel = $id('themepanel');
+  if(!panel) return;
+  panel.innerHTML = '';
+  Object.keys(THEMES).forEach(key => {
+    const btn = document.createElement('button');
+    btn.className = 'themeopt' + (theme === key ? ' on' : '');
+    btn.innerHTML = '<span class="dot" style="background:' + THEMES[key].c + '"></span>' + THEMES[key].n;
+    btn.onclick = () => applyTheme(key);
+    panel.appendChild(btn);
   });
 }
-bindUserCheck($('su-user'),$('u-hint'));
-/* ---------- РЕГИСТРАЦИЯ ---------- */
-$('f-signup').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const a=$('a-auth');hideAlert(a);
-  const name=$('su-name').value.trim(),user=$('su-user').value.trim().toLowerCase(),
-        email=$('su-email').value.trim(),p1=$('su-pass').value,p2=$('su-pass2').value;
-  if(!/^[a-z0-9_]{3,24}$/.test(user)){show(a,'bad','Ник должен быть из латиницы, 3–24 символа');return}
-  if(p1!==p2){show(a,'bad','Пароли не совпадают');return}
-  const free=await userFree(user);
-  if(!free){show(a,'bad','Этот ник уже занят');return}
-  loading(true,'Создаём аккаунт…');
-  const {data,error}=await sb.auth.signUp({email,password:p1},{data:{display_name:name,username:user}});
-  if(error){loading(false);show(a,'bad',ruError(error.message));return}
-  if(data.session){
-    await sb.from('profiles').upsert({id:data.session.user.id,username:user,display_name:name});
-    loading(false);location.reload();
-  }else{
-    loading(false);
-    show(a,'good','Аккаунт создан! Подтверди почту: открой письмо от Supabase и нажми ссылку, потом войди.');
+function renderSnow(){
+  const box = $id('snowbox');
+  if(!box) return;
+  box.innerHTML = '';
+  if(theme !== 'new_year') return;
+  for(let i = 0; i < 46; i++){
+    const flake = document.createElement('div');
+    flake.className = 'snow-particle';
+    const size = (2 + Math.random() * 5).toFixed(1);
+    const dur = (8 + Math.random() * 14).toFixed(1);
+    const delay = (Math.random() * 20).toFixed(1);
+    const dx = Math.round((Math.random() - 0.5) * 160);
+    flake.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + 'vw;width:' + size + 'px;height:' + size + 'px;animation-duration:' + dur + 's;animation-delay:-' + delay + 's;--dx:' + dx + 'px';
+    box.appendChild(flake);
   }
-});
+}
+function renderWeb(){
+  const overlay = document.querySelector('.cobweb-overlay');
+  if(overlay) overlay.style.display = (theme === 'halloween') ? 'block' : 'none';
+}
 
-/* ---------- ВХОД ---------- */
-$('f-login').addEventListener('submit',async e=>{
+/* ===== ХЕЛПЕРЫ ===== */
+function $id(x){ return document.getElementById(x); }
+function url(path){ return 'https://xnxwmwcubytunlojafnl.supabase.co/storage/v1/object/public/' + path; }
+function fmt(s){ s = Math.max(0, Math.floor(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+function showLoading(v){ $id('loading').classList.toggle('show', v); }
+function alertAuth(msg, ok){
+  const a = $id('a-auth');
+  a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
+}
+function alertApp(msg, ok){
+  let a = $id('a-app');
+  if(!a){
+    a = document.createElement('div');
+    a.id = 'a-app'; a.className = 'alert';
+    a.style.cssText = 'margin:0 20px 12px;position:relative;z-index:5';
+    $id('app').prepend(a);
+  }
+  a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
+  setTimeout(() => { a.classList.remove('show'); }, 3200);
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function plural(n, one, few, many){
+  const m10 = n % 10, m100 = n % 100;
+  if(m10 === 1 && m100 !== 11) return one;
+  if(m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+function playsText(n){ return n + ' ' + plural(n, 'прослушивание', 'прослушивания', 'прослушиваний'); }
+function likeCount(t){ return t._likes !== undefined ? t._likes : (t.likes_count || 0); }
+function sheetUser(){ return document.querySelector('#sheetplayer .puser'); }
+
+/* ===== ЭКРАНЫ ===== */
+function setScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $id(id).classList.add('active');
+  $id('nav-feed').classList.toggle('on', id === 'scr-feed');
+  $id('nav-prof').classList.toggle('on', id === 'scr-prof' || id === 'scr-liked');
+  window.scrollTo(0,0);
+}
+
+/* ===== АВТОРИЗАЦИЯ ===== */
+function switchTab(f){
+  document.querySelector('#tabs button[data-f="login"]').classList.toggle('on', f === 'login');
+  document.querySelector('#tabs button[data-f="signup"]').classList.toggle('on', f === 'signup');
+  $id('tabs').classList.toggle('sign', f === 'signup');
+  $id('f-login').style.display = f === 'login' ? 'block' : 'none';
+  $id('f-signup').style.display = f === 'signup' ? 'block' : 'none';
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.f));
+$id('su-user').addEventListener('input', async () => {
+  const v = $id('su-user').value.trim().toLowerCase();
+  const hint = $id('u-hint');
+  if(!/^[a-z0-9_]{3,24}$/.test(v)){
+    hint.textContent = v ? 'Латиница, цифры, подчёркивание, 3–24 симв.' : '';
+    hint.className = 'hint';
+    return;
+  }
+  const { data } = await sb.from('profiles').select('user_id').eq('username', v).maybeSingle();
+  hint.textContent = data ? 'Ник занят' : 'Ник свободен';
+  hint.className = 'hint ' + (data ? 'bad' : 'ok');
+});
+$id('f-login').onsubmit = async e => {
   e.preventDefault();
-  const a=$('a-auth');hideAlert(a);
-  loading(true,'Входим…');
-  const {error}=await sb.auth.signInWithPassword({email:$('li-email').value.trim(),password:$('li-pass').value});
-  if(error){loading(false);show(a,'bad',ruError(error.message));return}
-  loading(false);location.reload();
-});
-function ruError(m){
-  if(/invalid login/i.test(m))return'Неверная почта или пароль';
-  if(/already registered/i.test(m))return'Такая почта уже зарегистрирована. Войди.';
-  if(/password should be/i.test(m))return'Пароль минимум 6 символов';
-  return m;
+  showLoading(true);
+  const { error } = await sb.auth.signInWithPassword({ email: $id('li-email').value.trim(), password: $id('li-pass').value });
+  showLoading(false);
+  if(error) return alertAuth(error.message, false);
+  $id('f-login').reset();
+};
+$id('f-signup').onsubmit = async e => {
+  e.preventDefault();
+  const name = $id('su-name').value.trim();
+  const user = $id('su-user').value.trim().toLowerCase();
+  const email = $id('su-email').value.trim();
+  const pass = $id('su-pass').value;
+  if(pass !== $id('su-pass2').value) return alertAuth('Пароли не совпадают', false);
+  if(!/^[a-z0-9_]{3,24}$/.test(user)) return alertAuth('Ник: латиница, цифры, подчёркивание, 3–24 символа', false);
+  showLoading(true);
+  const { error } = await sb.auth.signUp({ email: email, password: pass, options:{ data:{ display_name:name, username:user } } });
+  showLoading(false);
+  if(error) return alertAuth(error.message, false);
+  alertAuth('Аккаунт создан! Если требуется подтверждение — проверьте почту, затем войдите.', true);
+  switchTab('login');
+};
+
+/* ===== ПРОФИЛЬ ===== */
+async function loadProfile(){
+  const { data } = await sb.from('profiles').select('*').eq('user_id', me.id).maybeSingle();
+  if(data){ meProfile = data; return; }
+  let base = (me.user_metadata && me.user_metadata.username) || ('user' + Date.now().toString(36));
+  let attempt = base;
+  for(let i = 0; i < 5; i++){
+    const { data: taken } = await sb.from('profiles').select('user_id').eq('username', attempt).maybeSingle();
+    if(!taken) break;
+    attempt = base + Math.floor(Math.random() * 90 + 10);
+  }
+  const { data: created } = await sb.from('profiles').insert({
+    user_id: me.id,
+    username: attempt,
+    display_name: (me.user_metadata && me.user_metadata.display_name) || 'Пользователь'
+  }).select().single();
+  meProfile = created;
+}
+function paintAvatar(el, p){
+  if(p && p.avatar_url){
+    el.style.backgroundImage = 'url(' + url(p.avatar_url) + ')';
+    el.textContent = '';
+  } else {
+    el.style.backgroundImage = '';
+    el.textContent = (p && p.display_name ? p.display_name[0] : 'F').toUpperCase();
+  }
+}
+function paintProfile(){
+  if(!meProfile) return;
+  paintAvatar($id('p-ava'), meProfile);
+  $id('p-banner').style.backgroundImage = meProfile.banner_url ? 'url(' + url(meProfile.banner_url) + ')' : '';
+  $id('p-name').textContent = meProfile.display_name || 'Пользователь';
+  $id('p-user').textContent = '@' + meProfile.username;
+  sb.from('tracks').select('plays_count').eq('user_id', me.id).then(({ data }) => {
+    $id('st-tracks').textContent = (data || []).length;
+    $id('st-plays').textContent = (data || []).reduce((s, t) => s + (t.plays_count || 0), 0);
+  });
 }
 
-/* ---------- СЕССИЯ ---------- */
-sb.auth.onAuthStateChange(async(ev,s)=>{
-  if(s&&s.user){me=s.user;await boot()}
-});
-(async()=>{
-  const {data:{session}}=await sb.auth.getSession();
-  if(session&&session.user){me=session.user;await boot()}
-})();
-
-async function boot(){
-  if(booted)return;booted=true;
-  try{
-    let {data:p}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();
-    if(!p){
-      let base=(me.user_metadata&&me.user_metadata.username)||('user'+me.id.slice(0,4));
-      let u=base,n=1;
-      while(!(await userFree(u))){u=base+(n++)}
-      const dn=(me.user_metadata&&me.user_metadata.display_name)||'Пользователь';
-      await sb.from('profiles').insert({id:me.id,username:u,display_name:dn});
-      p={id:me.id,username:u,display_name:dn};
-    }
-    profile=p;
-    $('auth').classList.add('hidden');
-    $('app').classList.add('show');
-    await loadSocial();
-    fillProfile();
-    await loadFeed();
-  }catch(err){console.error(err)}
-}
-
-/* ---------- ЛЕНТА ---------- */
+/* ===== ЛЕНТА ===== */
 async function loadFeed(){
-  loading(true,'Загружаем ленту…');
-  const {data,error}=await sb.from('tracks').select('*').order('created_at',{ascending:false});
-  loading(false);
-  if(error){tracks=[];renderFeed();return}
-  tracks=data||[];renderFeed();
-}
-/* ---------- ЛАЙКИ И ПОДПИСКИ ---------- */
-let likeRows=[],followRows=[],myFollows=new Set();
-async function loadSocial(){
-  const l=await sb.from('likes').select('track_id,user_id');likeRows=(l.data||[]);
-  const f=await sb.from('follows').select('follower_id,following_id');followRows=(f.data||[]);
-  myFollows=new Set(followRows.filter(r=>r.follower_id===me.id).map(r=>r.following_id));
-}
-const likeCount=id=>likeRows.filter(r=>r.track_id===id).length;
-const isLiked=id=>!!me&&likeRows.some(r=>r.track_id===id&&r.user_id===me.id);
-const isFollow=uid=>!!me&&followRows.some(r=>r.follower_id===me.id&&r.following_id===uid);
-const followCount=uid=>followRows.filter(r=>r.following_id===uid).length;
-async function toggleLike(id){
-  if(!me)return;
-  if(isLiked(id)){
-    await sb.from('likes').delete().eq('track_id',id).eq('user_id',me.id);
-    likeRows=likeRows.filter(r=>!(r.track_id===id&&r.user_id===me.id));
-  }else{
-    const {error}=await sb.from('likes').insert({track_id:id,user_id:me.id});
-    if(error)return;likeRows.push({track_id:id,user_id:me.id});
+  showLoading(true);
+  const { data } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at', { ascending:false });
+  showLoading(false);
+  let list = data || [];
+  if(list.length){
+    try{
+      const { data: follows } = await sb.from('follows').select('following_id').eq('follower_id', me.id);
+      if(follows && follows.length){
+        const ids = follows.map(f => f.following_id);
+        list = list.filter(t => ids.includes(t.user_id)).concat(list.filter(t => !ids.includes(t.user_id)));
+      }
+    }catch(e){}
   }
-  renderFeed();updateSheetLike();
-  if($('s-liked').classList.contains('active'))renderLiked();
+  currentTracks = list;
+  renderTrackList('feedtracks', list);
+  $id('feedempty').style.display = list.length ? 'none' : 'block';
 }
-async function toggleFollow(uid){
-  if(!me||uid===me.id)return;
-  if(isFollow(uid)){
-    await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',uid);
-    followRows=followRows.filter(r=>!(r.follower_id===me.id&&r.following_id===uid));
-  }else{
-    const {error}=await sb.from('follows').insert({follower_id:me.id,following_id:uid});
-    if(error)return;followRows.push({follower_id:me.id,following_id:uid});
+async function refreshLikes(){
+  const { data } = await sb.from('likes').select('track_id').eq('user_id', me.id);
+  likedIds = new Set((data || []).map(l => l.track_id));
+}
+function renderTrackList(containerId, list){
+  const box = $id(containerId);
+  if(!box) return;
+  box.innerHTML = '';
+  if(containerId === 'lk-list'){
+    $id('lk-empty').style.display = list.length ? 'none' : 'block';
   }
-  myFollows=new Set(followRows.filter(r=>r.follower_id===me.id).map(r=>r.following_id));
-  openUserProfile(uid);
-}
-
-/* ---------- РЕНДЕР СПИСКА ТРЕКОВ ---------- */
-const HEART='<path d="M12 21s-7.5-4.6-10-9.3C.6 8.5 2.5 5 6 5c2.2 0 3.6 1.1 4.5 2.5C11.4 6.1 12.8 5 15 5c3.5 0 5.4 3.5 4 6.7C19.5 16.4 12 21 12 21z"/>';
-function renderTrackList(box,list,withUser){
-  box.innerHTML='';
-  list.forEach(t=>{
-    const row=document.createElement('div');row.className='trow';
-    row.innerHTML=`<div class="art">${t.cover_url?`<img src="${t.cover_url}" style="width:100%;height:100%;object-fit:cover;border-radius:13px" alt="">`:`<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>`}</div>
-      <div class="tinfo"><div class="tname">${esc(t.title)}</div>
-      <div class="tsub">${esc(t.artist)}${withUser?` <b class="tuser" data-uid="${t.user_id}">@${esc(t.username||'user')}</b>`:''}</div></div>
-      <button class="heart ${isLiked(t.id)?'on':''}"><svg viewBox="0 0 24 24">${HEART}</svg><span>${likeCount(t.id)}</span></button>
-      <button class="playmini"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>`;
-    row.querySelector('.playmini').onclick=()=>playTrack(t.id);
-    row.onclick=e=>{if(!e.target.closest('.playmini')&&!e.target.closest('.heart'))playTrack(t.id)};
-    row.querySelector('.heart').onclick=e=>{e.stopPropagation();toggleLike(t.id)};
-    const ub=row.querySelector('.tuser');
-    if(ub)ub.onclick=e=>{e.stopPropagation();openUserProfile(t.user_id)};
+  list.forEach((t, idx) => {
+    const row = document.createElement('div');
+    row.className = 'trow';
+    const uname = (t.profiles && t.profiles.username) || 'user';
+    const dname = (t.profiles && t.profiles.display_name) || t.artist || 'Пользователь';
+    const liked = likedIds.has(t.id);
+    row.innerHTML =
+      '<div class="art">' + (t.cover_url
+        ? '<img src="' + url(t.cover_url) + '" style="width:100%;height:100%;object-fit:cover;border-radius:13px">'
+        : '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>') + '</div>' +
+      '<div class="tinfo"><div class="tname">' + esc(t.title) + '</div>' +
+      '<div class="tsub">' + esc(dname) + ' <b class="tuser">@' + esc(uname) + '</b></div></div>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
+      '<button class="heart' + (liked ? ' on' : '') + '" data-tid="' + t.id + '"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>' + likeCount(t) + '</span></button>' +
+      '<button class="playmini"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button></div>';
+    row.querySelector('.tinfo').onclick = () => openSheetPlayer(idx, list);
+    row.querySelector('.playmini').onclick = ev => { ev.stopPropagation(); openSheetPlayer(idx, list); };
+    row.querySelector('.tuser').onclick = ev => { ev.stopPropagation(); openUserProfile(uname); };
+    row.querySelector('.heart').onclick = ev => { ev.stopPropagation(); toggleLike(t); };
     box.appendChild(row);
   });
 }
-function filtered(){
-  const q=$('q').value.trim().toLowerCase();
-  let list=tracks;
-  if(q)list=tracks.filter(t=>(t.title+' '+t.artist+' '+t.username).toLowerCase().includes(q));
-  return list.slice().sort((a,b)=>{
-    const fa=myFollows.has(a.user_id)?1:0,fb=myFollows.has(b.user_id)?1:0;
-    if(fa!==fb)return fb-fa;
-    return new Date(b.created_at)-new Date(a.created_at);
+async function toggleLike(t){
+  if(!t) return;
+  if(likedIds.has(t.id)){
+    const { error } = await sb.from('likes').delete().match({ track_id:t.id, user_id:me.id });
+    if(error) return;
+    likedIds.delete(t.id);
+  } else {
+    const { error } = await sb.from('likes').insert({ track_id:t.id, user_id:me.id });
+    if(error) return;
+    likedIds.add(t.id);
+  }
+  const { count } = await sb.from('likes').select('*', { count:'exact', head:true }).eq('track_id', t.id);
+  t._likes = count || 0;
+  document.querySelectorAll('.heart[data-tid="' + t.id + '"]').forEach(h => {
+    h.classList.toggle('on', likedIds.has(t.id));
+    const c = h.querySelector('span');
+    if(c) c.textContent = t._likes;
+  });
+  if(playingId === t.id) updateLikeUI(t);
+  if($id('scr-liked').classList.contains('active')) loadLiked();
+}
+function updateLikeUI(t){
+  const btn = $id('p-like'), cnt = $id('p-likecount');
+  if(btn) btn.classList.toggle('on', likedIds.has(t.id));
+  if(cnt) cnt.textContent = likeCount(t);
+}
+
+/* ===== ШТОРКА-ПЛЕЕР ===== */
+function applyTrackToSheet(t){
+  const cov = $id('p-cover');
+  if(t.cover_url) cov.src = url(t.cover_url); else cov.removeAttribute('src');
+  $id('p-title').textContent = t.title;
+  $id('p-artist').textContent = t.artist || '';
+  const uname = (t.profiles && t.profiles.username) || 'user';
+  const su = sheetUser();
+  su.textContent = '@' + uname;
+  su.onclick = () => { closeSheetPlayer(); openUserProfile(uname); };
+  updateLikeUI(t);
+  $id('p-plays').textContent = playsText(t.plays_count || 0);
+}
+function openSheetPlayer(idx, list){
+  const t = (list || currentTracks)[idx];
+  if(!t) return;
+  window._playlist = list || currentTracks;
+  window._pidx = idx;
+  applyTrackToSheet(t);
+  $id('p-prog').value = 0;
+  $id('p-cur').textContent = '0:00';
+  $id('p-dur').textContent = '0:00';
+  playCurrent();
+  $id('sheetplayer').classList.add('show');
+  document.body.classList.add('mini-on');
+}
+function playCurrent(){
+  const t = window._playlist[window._pidx];
+  if(!t) return;
+  playingId = t.id;
+  audio.src = url(t.file_url);
+  audio.play().catch(() => {});
+}
+function nextTrack(){
+  if(!window._playlist.length) return;
+  window._pidx = (window._pidx + 1) % window._playlist.length;
+  applyTrackToSheet(window._playlist[window._pidx]);
+  playCurrent();
+}
+function prevTrack(){
+  if(!window._playlist.length) return;
+  window._pidx = (window._pidx - 1 + window._playlist.length) % window._playlist.length;
+  applyTrackToSheet(window._playlist[window._pidx]);
+  playCurrent();
+}
+function closeSheetPlayer(){
+  $id('sheetplayer').classList.remove('show');
+  document.body.classList.remove('mini-on');
+}
+const ICON_PLAY = '<path d="M7 4.5v15l13-7.5-13-7.5Z"/>';
+const ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+function updateIcons(){
+  $id('p-playicon').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE;
+  $id('mini-playicon').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE;
+}
+$id('ps-close').onclick = closeSheetPlayer;
+$id('p-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
+$id('p-prev').onclick = prevTrack;
+$id('p-next').onclick = nextTrack;
+$id('p-prog').addEventListener('input', () => {
+  if(!audio.duration) return;
+  isSeeking = true;
+  audio.currentTime = ($id('p-prog').value / 1000) * audio.duration;
+});
+$id('p-prog').addEventListener('change', () => { isSeeking = false; });
+audio.addEventListener('loadedmetadata', () => { if(audio.duration) $id('p-dur').textContent = fmt(audio.duration); });
+audio.addEventListener('timeupdate', () => {
+  if(!isSeeking && audio.duration){
+    $id('p-prog').value = (audio.currentTime / audio.duration) * 1000;
+    $id('p-cur').textContent = fmt(audio.currentTime);
+  }
+  if(audio.duration){
+    $id('mini-prog').style.width = (audio.currentTime / audio.duration * 100) + '%';
+  }
+});
+audio.addEventListener('play', () => { updateIcons(); $id('mini').classList.add('show'); document.body.classList.add('mini-on'); });
+audio.addEventListener('pause', updateIcons);
+audio.addEventListener('ended', nextTrack);
+
+/* счётчик прослушиваний: один человек — один учёт на трек */
+audio.addEventListener('play', async () => {
+  const t = window._playlist[window._pidx];
+  if(!t || lastCounted === t.id) return;
+  lastCounted = t.id;
+  const { data: rpc } = await sb.rpc('register_play', { track_id: t.id });
+  if(rpc !== null && rpc !== undefined) t.plays_count = rpc;
+  $id('p-plays').textContent = playsText(t.plays_count || 0);
+});
+
+/* ===== МИНИ-ПЛЕЕР ===== */
+function updateMini(){
+  const t = window._playlist[window._pidx];
+  if(!t || !audio.src) return;
+  $id('mini').classList.add('show');
+  $id('mini-title').textContent = t.title;
+  $id('mini-artist').textContent = t.artist || '';
+  const art = $id('mini-art');
+  if(t.cover_url) art.src = url(t.cover_url); else art.removeAttribute('src');
+}
+$id('mini-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
+$id('mini-mid').onclick = () => {
+  const t = window._playlist[window._pidx];
+  if(t) openSheetPlayer(window._pidx, window._playlist);
+};
+
+/* ===== ЛЮДИ: ВКЛАДКА И ПОИСК ===== */
+async function loadPeople(q){
+  let query = sb.from('profiles').select('*').order('display_name');
+  if(q) query = query.or('username.ilike.%' + q + '%,display_name.ilike.%' + q + '%');
+  const { data } = await query.limit(20);
+  const box = $id('peoplebox');
+  box.innerHTML = '';
+  const list = (data || []).filter(p => !me || p.user_id !== me.id);
+  if(!list.length){ box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  list.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'prow';
+    row.innerHTML = '<div class="pava">' + esc((p.display_name || 'F')[0].toUpperCase()) + '</div>' +
+      '<div style="flex:1;min-width:0"><b style="font-size:14px;display:block">' + esc(p.display_name) + '</b>' +
+      '<span style="font-size:12px;color:var(--mut)">@' + esc(p.username) + '</span></div>' +
+      '<button class="psee">Смотреть</button>';
+    row.querySelector('.psee').onclick = () => openUserProfile(p.username);
+    box.appendChild(row);
   });
 }
-function renderFeed(){
-  const list=filtered(),box=$('tracklist');
-  $('feed-empty').style.display=list.length?'none':'block';
-  renderTrackList(box,list,true);
-}
-
-/* ---------- ПЛЕЕР-ШТОРКА ---------- */
-const audio=$('audio');
-function playTrack(id){
-  const i=tracks.findIndex(t=>t.id===id);
-  if(i<0)return;
-  current=i;const t=tracks[i];currentTrack=t;
-  audio.src=t.audio_url;
-  $('ps-cover').src=t.cover_url||'';
-  $('ps-cover').classList.toggle('still',!t.cover_url);
-  if(!t.cover_url)$('ps-cover').removeAttribute('src');
-  $('ps-title').textContent=t.title;
-  $('ps-artist').textContent=t.artist||'';
-  $('ps-user').textContent='@'+(t.username||'user');
-  $('ps-plays').textContent=(t.plays||0)+' прослушиваний';
-  updateSheetLike();
-  $('mini-info').querySelector('b').textContent=t.title;
-  $('mini-info').querySelector('span').textContent=t.artist||'';
-  $('mini').classList.add('show');
-  $('sheetplayer').classList.add('show');
-  audio.play().catch(()=>{});
-  playCounted=false;clearTimeout(playTimer);
-  playTimer=setTimeout(()=>{if(!audio.paused&&!playCounted){playCounted=true;registerPlay(t.id)}},3000);
-}
-function closeSheet(){$('sheetplayer').classList.remove('show')}
-function updateSheetLike(){
-  if(!currentTrack)return;
-  $('ps-like').classList.toggle('on',isLiked(currentTrack.id));
-  $('ps-likes').textContent=likeCount(currentTrack.id);
-}
-async function registerPlay(id){
-  const {data,error}=await sb.rpc('register_play',{tid:id});
-  if(!error){
-    const v=Array.isArray(data)?data[0]:data;
-    const t=tracks.find(x=>x.id===id);
-    if(t&&v!=null)t.plays=v;
-    if(t)$('ps-plays').textContent=(t.plays||0)+' прослушиваний';
-    renderFeed();
-  }
-}
-audio.addEventListener('play',()=>setIcons(true));
-audio.addEventListener('pause',()=>{setIcons(false);clearTimeout(playTimer)});
-audio.addEventListener('timeupdate',()=>{
-  const d=audio.duration||0,c=audio.currentTime||0;
-  $('ps-bar').value=d?c/d*1000:0;
-  $('ps-cur').textContent=fmt(c);
-  $('mini-bar').style.width=(d?c/d*100:0)+'%';
+document.querySelectorAll('#feedtabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#feedtabs button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  const mode = b.dataset.ftab;
+  $id('peoplebox').style.display = mode === 'people' ? 'block' : 'none';
+  $id('feedtracks').style.display = mode === 'tracks' ? 'flex' : 'none';
+  if(mode === 'tracks') loadFeed();
+  else loadPeople($id('fsearch').value.trim());
 });
-audio.addEventListener('loadedmetadata',()=>{$('ps-dur').textContent=fmt(audio.duration);$('ps-bar').disabled=false});
-$('ps-bar').addEventListener('input',()=>{if(audio.duration)audio.currentTime=$('ps-bar').value/1000*audio.duration});
-$('ps-play').onclick=()=>audio.paused?audio.play():audio.pause();
-$('mini-play').onclick=()=>audio.paused?audio.play():audio.pause();
-$('ps-next').onclick=()=>{if(tracks.length)playTrack(tracks[(current+1)%tracks.length].id)};
-$('ps-prev').onclick=()=>{if(tracks.length)playTrack(tracks[(current-1+tracks.length)%tracks.length].id)};
-$('mini-info').onclick=()=>$('sheetplayer').classList.add('show');
-$('ps-close').onclick=closeSheet;
-$('ps-like').onclick=()=>{if(currentTrack)toggleLike(currentTrack.id)};
-$('ps-user').style.cursor='pointer';
-$('ps-user').onclick=()=>{closeSheet();if(currentTrack&&currentTrack.user_id)openUserProfile(currentTrack.user_id)};
-function setIcons(playing){
-  const on='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>',off='<path d="M8 5v14l11-7z"/>';
-  $('ps-playicon').innerHTML=playing?on:off;
-  $('mini-playicon').innerHTML=playing?on:off;
-  $('ps-cover').classList.toggle('still',!playing);
-}
-
-/* ---------- ЭКРАНЫ ---------- */
-function go(id){
-  if(id!=='s-user'&&id!=='s-liked')returnScreen=id;
-  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
-  document.querySelectorAll('.nbtn').forEach(b=>b.classList.toggle('on',b.dataset.s===id));
-  if(id==='s-feed')renderFeed();
-  if(id==='s-profile')fillProfile();
-  window.scrollTo({top:0});
-}
-document.querySelectorAll('.nbtn').forEach(b=>b.onclick=()=>go(b.dataset.s));
-
-/* ---------- ПРОСМОТР ЧУЖОГО ПРОФИЛЯ ---------- */
-function applyAva(el,url,name){
-  if(url){el.style.backgroundImage='url("'+url+'")';el.textContent=''}
-  else{el.style.backgroundImage='';el.textContent=((name||'F')[0]||'F').toUpperCase()}
-}
-function applyBanner(el,url){el.style.backgroundImage=url?'url("'+url+'")':''}
-async function openUserProfile(userId){
-  if(!userId)return;
-  loading(true,'Открываем профиль…');
-  const {data:p}=await sb.from('profiles').select('*').eq('id',userId).maybeSingle();
-  loading(false);
-  const list=tracks.filter(t=>t.user_id===userId);
-  const name=(p&&p.display_name)||'Пользователь';
-  applyAva($('uv-ava'),p&&p.avatar_url,name);
-  applyBanner($('uv-banner'),p&&p.banner_url);
-  $('uv-name').textContent=name;
-  $('uv-uname').textContent='@'+((p&&p.username)||'user');
-  $('uv-tracks').textContent=list.length;
-  $('uv-plays').textContent=list.reduce((s,t)=>s+(t.plays||0),0);
-  $('uv-follows').textContent=followCount(userId);
-  const fb=$('uv-follow');
-  if(me&&userId!==me.id){
-    fb.style.display='block';
-    const on=isFollow(userId);
-    fb.textContent=on?'Отписаться':'Подписаться';
-    fb.classList.toggle('out',on);
-    fb.onclick=()=>toggleFollow(userId);
-  }else{fb.style.display='none'}
-  const box=$('uv-list');box.innerHTML='';
-  if(!list.length)box.innerHTML='<div class="empty" style="padding:30px 10px"><p><b>Пока нет треков</b></p></div>';
-  renderTrackList(box,list,false);
-  go('s-user');
-}
-$('uv-back').onclick=()=>go(returnScreen||'s-feed');
-
-/* ---------- ПРОФИЛЬ И МОЁ ---------- */
-function fillProfile(){
-  if(!profile)return;
-  applyBanner($('pf-banner'),profile.banner_url);
-  applyAva($('pf-ava'),profile.avatar_url,profile.display_name);
-  $('pf-name').textContent=profile.display_name||'Без имени';
-  $('pf-uname').textContent='@'+(profile.username||'user');
-  const mine=tracks.filter(t=>t.user_id===me.id);
-  $('pf-tracks').textContent=mine.length;
-  $('pf-plays').textContent=mine.reduce((s,t)=>s+(t.plays||0),0);
-}
-$('btn-edit').onclick=openEdit;
-$('btn-liked').onclick=()=>{renderLiked();go('s-liked')};
-$('btn-logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
-function renderLiked(){
-  const list=tracks.filter(t=>isLiked(t.id));
-  const box=$('lk-list');box.innerHTML='';
-  if(!list.length)box.innerHTML='<div class="empty" style="padding:40px 10px"><p><b>Пока нет лайков</b><br>Жми на сердечко рядом с треком или в плеере</p></div>';
-  renderTrackList(box,list,true);
-}
-$('lk-back').onclick=()=>go('s-profile');
-
-/* ---------- РЕДАКТОР ПРОФИЛЯ ---------- */
-let avaFile=null,bannerFile=null;
-function openEdit(){
-  avaFile=null;bannerFile=null;
-  $('ava-name').textContent='Не выбрана';$('banner-name').textContent='Не выбран';
-  $('pick-ava').classList.remove('filled');$('pick-banner').classList.remove('filled');
-  $('ed-name').value=profile.display_name||'';
-  $('ed-user').value=profile.username||'';
-  $('ed-hint').className='hint';$('ed-hint').textContent='';
-  applyAva($('ed-ava'),profile.avatar_url,profile.display_name);
-  applyBanner($('ed-banner'),profile.banner_url);
-  $('editmodal').classList.add('show');
-}
-$('ed-cancel').onclick=()=>$('editmodal').classList.remove('show');
-$('pick-ava').onclick=()=>$('in-ava').click();
-$('pick-banner').onclick=()=>$('in-banner').click();
-$('in-ava').addEventListener('change',e=>{
-  avaFile=e.target.files[0];if(!avaFile)return;
-  $('ava-name').textContent=avaFile.name;$('pick-ava').classList.add('filled');
-  applyAva($('ed-ava'),URL.createObjectURL(avaFile),profile.display_name);
+$id('fsearch').addEventListener('input', () => {
+  const active = document.querySelector('#feedtabs button.on');
+  if(active && active.dataset.ftab === 'people') loadPeople($id('fsearch').value.trim());
 });
-$('in-banner').addEventListener('change',e=>{
-  bannerFile=e.target.files[0];if(!bannerFile)return;
-  $('banner-name').textContent=bannerFile.name;$('pick-banner').classList.add('filled');
-  applyBanner($('ed-banner'),URL.createObjectURL(bannerFile));
-});
-$('ed-save').onclick=async()=>{
-  const name=$('ed-name').value.trim(),u=$('ed-user').value.trim().toLowerCase();
-  const hint=$('ed-hint');
-  if(!/^[a-z0-9_]{3,24}$/.test(u)){hint.className='hint bad';hint.textContent='Ник: латиница, 3–24 символа';return}
-  const free=await userFree(u,me.id);
-  if(!free){hint.className='hint bad';hint.textContent='Ник занят';return}
-  loading(true,'Сохраняем…');
-  try{
-    const upd={username:u,display_name:name};
-    if(avaFile){
-      const ap='u'+me.id.slice(0,8)+'/'+Date.now()+'-ava.'+(avaFile.name.split('.').pop()||'jpg');
-      const up=await sb.storage.from('tracks').upload(ap,avaFile,{upsert:true});
-      if(up.error)throw new Error('Аватар: '+up.error.message);
-      upd.avatar_url=sb.storage.from('tracks').getPublicUrl(ap).data.publicUrl;
+
+/* ===== ЧУЖОЙ ПРОФИЛЬ И ПОДПИСКА ===== */
+async function openUserProfile(uname){
+  showLoading(true);
+  const { data: p } = await sb.from('profiles').select('*').eq('username', uname).maybeSingle();
+  showLoading(false);
+  if(!p){ alertApp('Профиль не найден', false); return; }
+  $id('u-name').textContent = p.display_name || 'Профиль';
+  $id('u-user').textContent = '@' + p.username;
+  paintAvatar($id('u-ava'), p);
+  $id('u-banner').style.backgroundImage = p.banner_url ? 'url(' + url(p.banner_url) + ')' : '';
+  const { data: tr } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').eq('user_id', p.user_id).order('created_at', { ascending:false });
+  renderTrackList('u-tracks-list', tr || []);
+  $id('u-tracks').textContent = (tr || []).length;
+  $id('u-plays').textContent = (tr || []).reduce((s, t) => s + (t.plays_count || 0), 0);
+  const { count: fc } = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id);
+  $id('u-followers').textContent = fc || 0;
+  const { data: myf } = await sb.from('follows').select('*').match({ follower_id:me.id, following_id:p.user_id }).maybeSingle();
+  viewingFollow = !!myf;
+  const btn = $id('subbtn');
+  const isMe = me.id === p.user_id;
+  btn.style.display = isMe ? 'none' : 'block';
+  btn.classList.toggle('out', viewingFollow);
+  btn.textContent = viewingFollow ? 'Отписаться' : 'Подписаться';
+  btn.onclick = async () => {
+    if(viewingFollow){
+      await sb.from('follows').delete().match({ follower_id:me.id, following_id:p.user_id });
+      viewingFollow = false;
+    } else {
+      await sb.from('follows').insert({ follower_id:me.id, following_id:p.user_id });
+      viewingFollow = true;
     }
-    if(bannerFile){
-      const bp='u'+me.id.slice(0,8)+'/'+Date.now()+'-banner.'+(bannerFile.name.split('.').pop()||'jpg');
-      const up=await sb.storage.from('tracks').upload(bp,bannerFile,{upsert:true});
-      if(up.error)throw new Error('Баннер: '+up.error.message);
-      upd.banner_url=sb.storage.from('tracks').getPublicUrl(bp).data.publicUrl;
-    }
-    const {error}=await sb.from('profiles').update(upd).eq('id',me.id);
-    if(error)throw error;
-    await sb.from('tracks').update({username:u}).eq('user_id',me.id);
-    profile.username=u;profile.display_name=name;
-    if(upd.avatar_url)profile.avatar_url=upd.avatar_url;
-    if(upd.banner_url)profile.banner_url=upd.banner_url;
-    loading(false);
-    $('editmodal').classList.remove('show');
-    fillProfile();
-  }catch(err){
-    loading(false);
-    hint.className='hint bad';hint.textContent=err.message||'Ошибка сохранения';
-  }
+    btn.classList.toggle('out', viewingFollow);
+    btn.textContent = viewingFollow ? 'Отписаться' : 'Подписаться';
+    const { count: fc2 } = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id);
+    $id('u-followers').textContent = fc2 || 0;
+    loadFeed();
+  };
+  setScreen('scr-user');
+}
+$id('ub-back').onclick = () => { setScreen('scr-feed'); loadFeed(); };
+
+/* ===== МОЁ ===== */
+let edAva = null, edBanner = null;
+$id('mine-edit').onclick = () => {
+  $id('ed-name').value = meProfile.display_name || '';
+  $id('ed-user').value = meProfile.username || '';
+  $id('ed-ava-name').textContent = 'Не выбрана';
+  $id('ed-banner-name').textContent = 'Не выбран';
+  edAva = null; edBanner = null;
+  $id('editmodal').classList.add('show');
 };
-bindUserCheck($('ed-user'),$('ed-hint'),()=>me&&me.id);
-const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-$('q').addEventListener('input',()=>{renderFeed();renderPeople()});
-$('btn-refresh').onclick=loadFeed;
-
-/* ---------- ПОИСК ЛЮДЕЙ ---------- */
-function renderPeople(){
-  const q=$('q').value.trim().toLowerCase();
-  const box=$('people');
-  if(!q){box.style.display='none';box.innerHTML='';return}
-  clearTimeout(peopleTimer);
-  peopleTimer=setTimeout(async()=>{
-    const safe=q.replace(/[%,()"]/g,'');
-    if(!safe){box.style.display='none';box.innerHTML='';return}
-    const {data}=await sb.from('profiles').select('*').or('username.ilike.%'+safe+'%,display_name.ilike.%'+safe+'%').limit(8);
-    const ps=(data||[]).filter(p=>p.id!==(me&&me.id));
-    if(!ps.length){box.style.display='none';box.innerHTML='';return}
-    box.style.display='block';
-    box.innerHTML='<div class="ptitle2">Люди</div>';
-    ps.forEach(p=>{
-      const row=document.createElement('div');row.className='prow';
-      row.innerHTML=`<div class="pava">${esc((p.display_name||'F')[0].toUpperCase())}</div>
-        <div class="tinfo"><div class="tname">${esc(p.display_name||'Без имени')}</div>
-        <div class="tsub">@${esc(p.username||'user')}</div></div>
-        <button class="psee">Смотреть</button>`;
-      row.querySelector('.psee').onclick=e=>{e.stopPropagation();openUserProfile(p.id)};
-      box.appendChild(row);
-    });
-  },250);
-}
-
-/* ---------- ЗАГРУЗКА ТРЕКА ---------- */
-let audioFile=null,coverFile=null;
-$('fab').onclick=()=>{$('modal').classList.add('show')};
-$('up-cancel').onclick=()=>{$('modal').classList.remove('show');hideAlert($('a-up'))};
-$('pick-audio').onclick=()=>$('in-audio').click();
-$('pick-cover').onclick=()=>$('in-cover').click();
-$('in-audio').addEventListener('change',e=>{
-  audioFile=e.target.files[0];if(!audioFile)return;
-  $('audio-name').textContent=audioFile.name+' ('+(audioFile.size/1048576).toFixed(1)+' МБ)';
-  $('pick-audio').classList.add('filled');
-  if(!$('up-title').value)$('up-title').value=audioFile.name.replace(/\.(mp3|wav|ogg|m4a|flac)$/i,'').replace(/\s*\(.{0,60}sound|audio|скачать|hosted\).*$/i,'').trim().slice(0,80);
-});
-$('in-cover').addEventListener('change',e=>{
-  coverFile=e.target.files[0];if(!coverFile)return;
-  $('cover-name').textContent=coverFile.name;
-  $('pick-cover').classList.add('filled');
-});
-$('up-go').onclick=async()=>{
-  const a=$('a-up');hideAlert(a);
-  const title=$('up-title').value.trim(),artist=$('up-artist').value.trim();
-  if(!audioFile){show(a,'bad','Выбери аудиофайл');return}
-  if(!title){show(a,'bad','Впиши название трека');return}
-  loading(true,'Загружаем трек…');
-  try{
-    const uid=me.id;
-    const ap='u'+uid.slice(0,8)+'/'+Date.now()+'-audio.'+(audioFile.name.split('.').pop()||'mp3');
-    let up=await sb.storage.from('tracks').upload(ap,audioFile,{upsert:true});
-    if(up.error)throw new Error('Хранилище: '+up.error.message);
-    const aurl=sb.storage.from('tracks').getPublicUrl(ap).data.publicUrl;
-    let curl=null,cp=null;
-    if(coverFile){
-      cp='u'+uid.slice(0,8)+'/'+Date.now()+'-cover.'+(coverFile.name.split('.').pop()||'jpg');
-      let upc=await sb.storage.from('tracks').upload(cp,coverFile,{upsert:true});
-      if(upc.error)throw new Error('Обложка: '+upc.error.message);
-      curl=sb.storage.from('tracks').getPublicUrl(cp).data.publicUrl;
+$id('ed-pick-ava').onclick = () => $id('ed-ava').click();
+$id('ed-pick-banner').onclick = () => $id('ed-banner').click();
+$id('ed-ava').onchange = e => { edAva = e.target.files[0]; $id('ed-ava-name').textContent = edAva ? edAva.name : 'Не выбрана'; };
+$id('ed-banner').onchange = e => { edBanner = e.target.files[0]; $id('ed-banner-name').textContent = edBanner ? edBanner.name : 'Не выбран'; };
+$id('ed-save').onclick = async () => {
+  showLoading(true);
+  const patch = {};
+  const nn = $id('ed-user').value.trim().toLowerCase();
+  if(nn && nn !== meProfile.username){
+    if(!/^[a-z0-9_]{3,24}$/.test(nn)){
+      showLoading(false);
+      return alertApp('Ник: латиница, цифры, подчёркивание, 3–24 символа', false);
     }
-    loading(true,'Публикуем…');
-    const {error:ie}=await sb.from('tracks').insert({
-      user_id:uid,title,artist,username:profile.username||'user',
-      audio_url:aurl,cover_url:curl,storage_path:ap
-    });
-    if(ie)throw new Error('База: '+ie.message);
-    loading(false);
-    $('modal').classList.remove('show');
-    audioFile=null;coverFile=null;
-    $('audio-name').textContent='Файл не выбран';$('cover-name').textContent='Файл не выбран';
-    $('pick-audio').classList.remove('filled');$('pick-cover').classList.remove('filled');
-    $('up-title').value='';$('up-artist').value='';
-    await loadFeed();go('s-feed');
-  }catch(err){
-    loading(false);
-    let m=err.message||'';
-    if(/bucket/i.test(m))m='Хранилище ещё не создано. Открой Supabase → Storage → New bucket → имя tracks → включи Public bucket → Save. Потом жми Опубликовать снова.';
-    show(a,'bad',m);
+    patch.username = nn;
   }
+  const dn = $id('ed-name').value.trim();
+  if(dn) patch.display_name = dn;
+  const upload = async (file, name) => {
+    if(!file) return null;
+    const path = me.id + '/' + name + '_' + Date.now();
+    const { error } = await sb.storage.from('tracks').upload(path, file, { upsert:true });
+    if(error) return null;
+    return path;
+  };
+  const a = await upload(edAva, 'ava');
+  if(a) patch.avatar_url = a;
+  const b = await upload(edBanner, 'banner');
+  if(b) patch.banner_url = b;
+  const { error, data: updated } = await sb.from('profiles').update(patch).eq('user_id', me.id).select().single();
+  showLoading(false);
+  if(error){
+    return alertApp(error.message.indexOf('profiles_username_key') >= 0 ? 'Такой ник уже занят' : 'Не удалось сохранить', false);
+  }
+  meProfile = updated;
+  paintProfile();
+  $id('editmodal').classList.remove('show');
+  alertApp('Профиль сохранён', true);
 };
+$id('ed-cancel').onclick = () => $id('editmodal').classList.remove('show');
+async function loadLiked(){
+  const ids = Array.from(likedIds);
+  if(!ids.length){
+    $id('lk-list').innerHTML = '';
+    $id('lk-empty').style.display = 'block';
+    return;
+  }
+  const { data } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').in('id', ids);
+  const byId = {};
+  (data || []).forEach(t => { byId[t.id] = t; });
+  const list = ids.map(i => byId[i]).filter(Boolean);
+  renderTrackList('lk-list', list);
+}
+$id('mine-likes').onclick = async () => {
+  setScreen('scr-liked');
+  await refreshLikes();
+  loadLiked();
+};
+$id('lk-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
+$id('mine-theme').onclick = () => {
+  const p = $id('themepanel');
+  p.classList.toggle('open');
+  if(p.classList.contains('open')) buildThemePanel();
+};
+$id('mine-logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+/* ===== ЗАГРУЗКА ТРЕКА ===== */
+$id('fab').onclick = () => $id('modal').classList.add('show');
+$id('up-cancel').onclick = () => $id('modal').classList.remove('show');
+$id('pick-audio').onclick = () => $id('up-audio').click();
+$id('pick-cover').onclick = () => $id('up-cover').click();
+$id('up-audio').onchange = e => { const f = e.target.files[0]; $id('up-audio-name').textContent = f ? f.name : 'Файл не выбран'; };
+$id('up-cover').onchange = e => { const f = e.target.files[0]; $id('up-cover-name').textContent = f ? f.name : 'Файл не выбран'; };
+$id('up-publish').onclick = async () => {
+  const audioF = $id('up-audio').files[0];
+  const coverF = $id('up-cover').files[0];
+  const title = $id('up-name').value.trim();
+  const artist = $id('up-artist').value.trim();
+  if(!audioF) return alertApp('Выбери аудиофайл', false);
+  if(!title) return alertApp('Впиши название', false);
+  showLoading(true);
+  const path = me.id + '/' + Date.now() + '_' + audioF.name.replace(/[^\w.\-]/g, '_');
+  const { error: e1 } = await sb.storage.from('tracks').upload(path, audioF, { upsert:true });
+  if(e1){ showLoading(false); return alertApp('Не удалось загрузить аудио: ' + e1.message, false); }
+  let coverPath = null;
+  if(coverF){
+    const cp = me.id + '/cover_' + Date.now() + '_' + coverF.name.replace(/[^\w.\-]/g, '_');
+    const { error: e2 } = await sb.storage.from('tracks').upload(cp, coverF, { upsert:true });
+    if(!e2) coverPath = cp;
+  }
+  const { error: e3 } = await sb.from('tracks').insert({
+    user_id: me.id,
+    title: title,
+    artist: artist || meProfile.display_name,
+    file_url: path,
+    cover_url: coverPath
+  });
+  showLoading(false);
+  if(e3) return alertApp('Не удалось опубликовать: ' + e3.message, false);
+  $id('modal').classList.remove('show');
+  $id('up-name').value = ''; $id('up-artist').value = '';
+  $id('up-audio-name').textContent = 'Файл не выбран';
+  $id('up-cover-name').textContent = 'Файл не выбран';
+  alertApp('Трек опубликован!', true);
+  loadFeed();
+  paintProfile();
+};
+$id('btn-refresh').onclick = () => loadFeed();
+
+/* ===== НАВИГАЦИЯ ===== */
+$id('nav-feed').onclick = () => { setScreen('scr-feed'); loadFeed(); };
+$id('nav-prof').onclick = () => { setScreen('scr-prof'); paintProfile(); };
+
+/* ===== СТАРТ ===== */
+(async function init(){
+  applyTheme(theme);
+  let started = false;
+  const start = async () => {
+    if(started) return;
+    started = true;
+    const { data: s } = await sb.auth.getSession();
+    me = s && s.data && s.data.user;
+    if(me){
+      await loadProfile();
+      await refreshLikes();
+      $id('auth').classList.add('hidden');
+      $id('app').classList.add('show');
+      paintProfile();
+      loadFeed();
+    }
+  };
+  sb.auth.onAuthStateChange((e, session) => {
+    if(e === 'SIGNED_OUT'){ location.reload(); return; }
+    if(session) start();
+  });
+  start();
+})();
 </script>
 </body>
 </html>
