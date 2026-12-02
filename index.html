@@ -166,21 +166,20 @@
   </div>
 </div>
 
-<!-- ШТОРКА-ПЛЕЕР -->
+<!-- КОМПАКТНЫЙ ПЛЕЕР -->
 <div id="sheetplayer">
-  <button id="ps-close" class="grab" aria-label="Закрыть"></button>
-  <img id="p-cover" alt="">
-  <div id="p-title"></div>
-  <div id="p-artist" class="mut"></div>
-  <button id="p-suser" class="tuser"></button>
-  <div class="plikeline">
-    <button id="p-like" class="heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>
-    <span id="p-likecount">0</span>
-    <span class="grow"></span>
-    <span id="p-plays" class="mut small"></span>
+  <div id="sp-grab" class="grabzone">
+    <button id="ps-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
+    <img id="p-cover" alt="">
+    <div id="sp-mid">
+      <div id="p-title"></div>
+      <div id="p-artist" class="mut small"></div>
+      <button id="p-suser" class="tuser"></button>
+    </div>
+    <button id="p-like" class="heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span id="p-likecount">0</span></button>
   </div>
   <input id="p-prog" type="range" min="0" max="1000" value="0">
-  <div class="ptime"><span id="p-cur">0:00</span><span id="p-dur">0:00</span></div>
+  <div class="ptime"><span id="p-cur">0:00</span><span id="p-plays" class="mut small"></span><span id="p-dur">0:00</span></div>
   <div class="pcontrols">
     <button id="p-prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5l-11 7 11 7z"/></svg></button>
     <button id="p-play" class="big"><svg id="p-playicon" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
@@ -319,22 +318,30 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .sheet h3{margin-bottom:14px;font-size:18px}
 .pick{width:100%;text-align:center;margin-top:10px}
 
-#sheetplayer{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-radius:24px 24px 0 0;padding:16px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+/* ===== КОМПАКТНЫЙ ПЛЕЕР ===== */
+#sheetplayer{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-radius:22px 22px 0 0;
+  padding:10px 16px calc(14px + env(safe-area-inset-bottom));
+  transform:translateY(110%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+  box-shadow:0 -8px 30px rgba(0,0,0,.5)}
 #sheetplayer.show{transform:translateY(0)}
-.grab{display:block;width:44px;height:4px;border-radius:4px;background:var(--mut);opacity:.5;margin:0 auto 16px}
-#p-cover{width:100%;aspect-ratio:1/1;border-radius:18px;object-fit:cover;background:var(--panel)}
-#p-title{font-size:20px;font-weight:700;margin-top:14px}
-#p-artist{margin-top:2px}
-#p-suser{display:inline-block;color:var(--ac2);font-weight:600;font-size:14px;padding:4px 0}
-.plikeline{display:flex;align-items:center;gap:8px;margin-top:10px}
-#p-plays{font-size:12.5px}
-#p-prog{width:100%;margin-top:14px;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;background:rgba(255,255,255,.15)}
-#p-prog::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff}
-.ptime{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:4px}
-.pcontrols{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:12px}
-.pcontrols svg{width:26px;height:26px;fill:currentColor}
-#p-play.big{width:64px;height:64px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2))}
-#p-play svg{width:30px;height:30px}
+.grabzone{display:flex;align-items:center;gap:12px;padding-top:2px;position:relative;touch-action:none}
+.grabzone::before{content:'';position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:40px;height:4px;border-radius:4px;background:var(--mut);opacity:.4}
+.xbtn{width:34px;height:34px;border-radius:50%;background:var(--panel);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0;align-self:flex-start}
+.xbtn svg{width:16px;height:16px}
+#p-cover{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--panel);flex-shrink:0}
+#sp-mid{flex:1;min-width:0}
+#p-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p-artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#p-suser{display:block;color:var(--ac2);font-weight:600;font-size:12.5px;padding:2px 0 0}
+#p-like{flex-shrink:0}
+#p-likecount{font-size:13px}
+#p-prog{width:100%;margin-top:10px;-webkit-appearance:none;appearance:none;height:4px;border-radius:3px;background:rgba(255,255,255,.15)}
+#p-prog::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff}
+.ptime{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);margin-top:2px}
+.pcontrols{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:8px}
+.pcontrols svg{width:24px;height:24px;fill:currentColor}
+#p-play.big{width:54px;height:54px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2))}
+#p-play svg{width:26px;height:26px}
 
 #mini{position:fixed;left:10px;right:10px;bottom:10px;z-index:45;display:none;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:8px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #mini.show{display:flex}
@@ -821,7 +828,7 @@ function renderTrackList(containerId, list){
       '<div class="art"><img src="' + PLACEHOLDER + '" data-path="' + (t.cover_url ? esc(t.cover_url) : '') + '" alt=""></div>' +
       '<div class="tinfo"><div class="tname">' + esc(t.title) + '</div>' +
       '<div class="tsub">' + esc(dname) + ' <b class="tuser">@' + esc(uname) + '</b></div></div>' +
-      '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
+      '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
       '<button class="heart' + (liked ? ' on' : '') + '" data-tid="' + t.id + '"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>' + likeCount(t) + '</span></button>' +
       del +
       '<button class="playmini"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button></div>';
@@ -880,7 +887,7 @@ function updateLikeUI(t){
   cnt.textContent = likeCount(t);
 }
 
-/* ===== ШТОРКА-ПЛЕЕР ===== */
+/* ===== КОМПАКТНЫЙ ПЛЕЕР ===== */
 function applyTrackToSheet(t){
   const cov = $id('p-cover');
   cov.src = PLACEHOLDER;
@@ -904,7 +911,9 @@ function openSheetPlayer(idx, list){
   $id('p-cur').textContent = '0:00';
   $id('p-dur').textContent = '0:00';
   playCurrent();
-  $id('sheetplayer').classList.add('show');
+  const sp = $id('sheetplayer');
+  sp.style.transform = '';
+  sp.classList.add('show');
   document.body.classList.add('mini-on');
 }
 async function playCurrent(){
@@ -936,9 +945,50 @@ function prevTrack(){
   playCurrent();
 }
 function closeSheetPlayer(){
-  $id('sheetplayer').classList.remove('show');
+  const sp = $id('sheetplayer');
+  sp.classList.remove('show');
+  sp.style.transform = '';
   document.body.classList.remove('mini-on');
 }
+/* свайп вниз по шапке плеера — закрыть */
+(function(){
+  const zone = $id('sp-grab'), sp = $id('sheetplayer');
+  let startY = null, dy = 0;
+  zone.addEventListener('touchstart', e => {
+    if(e.target.closest('.xbtn') || e.target.closest('.tuser') || e.target.closest('.heart')) return;
+    startY = e.touches[0].clientY; dy = 0;
+    sp.style.transition = 'none';
+  }, { passive:true });
+  zone.addEventListener('touchmove', e => {
+    if(startY === null) return;
+    dy = Math.max(0, e.touches[0].clientY - startY);
+    sp.style.transform = 'translateY(' + dy + 'px)';
+  }, { passive:true });
+  zone.addEventListener('touchend', () => {
+    if(startY === null) return;
+    sp.style.transition = '';
+    if(dy > 70){ closeSheetPlayer(); }
+    else { sp.style.transform = ''; }
+    startY = null; dy = 0;
+  });
+  /* мышь для отладки на компе */
+  let mDown = false;
+  zone.addEventListener('mousedown', e => {
+    if(e.target.closest('.xbtn') || e.target.closest('.tuser') || e.target.closest('.heart')) return;
+    mDown = true; startY = e.clientY; dy = 0; sp.style.transition = 'none';
+  });
+  window.addEventListener('mousemove', e => {
+    if(!mDown || startY === null) return;
+    dy = Math.max(0, e.clientY - startY);
+    sp.style.transform = 'translateY(' + dy + 'px)';
+  });
+  window.addEventListener('mouseup', () => {
+    if(!mDown) return;
+    mDown = false; sp.style.transition = '';
+    if(dy > 70) closeSheetPlayer(); else sp.style.transform = '';
+    startY = null; dy = 0;
+  });
+})();
 const ICON_PLAY = '<path d="M7 4.5v15l13-7.5-13-7.5Z"/>';
 const ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
 function updateIcons(){
