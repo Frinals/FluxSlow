@@ -50,8 +50,9 @@
 <!-- ПРИЛОЖЕНИЕ -->
 <div id="app">
   <header class="topbar">
-    <button id="nav-feed" class="on"><svg viewBox="0 0 24 24"><path d="M4 11h16M4 11l8-8 8 8M4 11v9h16v-9"/></svg>Лента</button>
-    <button id="nav-prof"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Моё</button>
+    <button id="burger" class="burgerbtn" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
+    <div class="topbrand">Flux<span>Slow</span></div>
+    <div class="topspacer"></div>
   </header>
   <div id="offbar"></div>
   <div id="loading"><div class="spin"></div></div>
@@ -64,7 +65,7 @@
     </div>
     <div id="peoplebox" style="display:none"></div>
     <div id="feedtracks"></div>
-    <div id="feedempty" class="empty">Пока тихо... Загрузи первый трек кнопкой внизу</div>
+    <div id="feedempty" class="empty">Пока тихо... Загрузи первый трек в разделе «Моё»</div>
     <button id="btn-refresh" class="ghost">Обновить ленту</button>
   </section>
 
@@ -72,12 +73,13 @@
     <div id="p-banner" class="banner"></div>
     <div id="p-ava" class="ava">F</div>
     <h2 id="p-name"></h2>
-    <div id="p-user" class="mut"></div>
+    <div class="userrow"><div id="p-user" class="mut"></div><button id="p-badge" class="cbadge" style="display:none" aria-label="Карта"></button></div>
     <div class="stats">
       <div><b id="st-tracks">0</b><span>треков</span></div>
       <div><b id="st-plays">0</b><span>прослушиваний</span></div>
     </div>
     <div class="menu">
+      <button id="mine-upload">Загрузить трек<span id="uplim" class="mut small" style="float:right"></span></button>
       <button id="mine-stats">Статистика</button>
       <button id="mine-notif">Уведомления<span id="notifbadge" class="nbadge"></span></button>
       <button id="mine-edit">Редактировать профиль</button>
@@ -107,6 +109,38 @@
     <div id="nt-empty" class="empty">Пока нет уведомлений</div>
   </section>
 
+  <section id="scr-wallet" class="screen">
+    <button id="wt-back" class="ghost back">Назад</button>
+    <h2>Валюта FS</h2>
+    <div class="wallbox">
+      <div class="wlab">Баланс</div>
+      <div class="wbal"><b id="w-bal">0</b> FS</div>
+      <div class="mut small">Пополнение — только через Supabase SQL, подделать нельзя</div>
+    </div>
+    <div id="w-cards"></div>
+    <button id="w-newcard" class="btn grad">Создать карту</button>
+    <div class="mut small" style="margin-top:8px">Первая карта бесплатна. Каждая следующая — если на балансе есть 8 FS. Максимум 3.</div>
+  </section>
+
+  <section id="scr-sub" class="screen">
+    <button id="sb-back" class="ghost back">Назад</button>
+    <h2>Подписка</h2>
+    <div id="sb-current" class="subcur"></div>
+    <div class="plancard">
+      <div class="pl-title">Змей</div>
+      <div class="pl-desc">Навсегда. 10 публикаций в месяц. Открывает карту «Змей».</div>
+      <div class="pl-price">35 FS</div>
+      <button id="sb-buy-snake" class="btn grad">Купить</button>
+    </div>
+    <div class="plancard">
+      <div class="pl-title">Slowman</div>
+      <div class="pl-desc">30 дней. 18 публикаций в месяц. Открывает темы карт: Хэллоуин, Горыныч, Новый год.</div>
+      <div class="pl-price">100 FS</div>
+      <button id="sb-buy-slowman" class="btn grad">Купить</button>
+    </div>
+    <button id="sb-cancel" class="ghost" style="margin-top:10px;color:#f87171">Отменить подписку</button>
+  </section>
+
   <section id="scr-liked" class="screen">
     <button id="lk-back" class="ghost back">Назад</button>
     <h2>Понравившиеся</h2>
@@ -119,7 +153,7 @@
     <div id="u-banner" class="banner"></div>
     <div id="u-ava" class="ava">?</div>
     <h2 id="u-name"></h2>
-    <div id="u-user" class="mut"></div>
+    <div class="userrow"><div id="u-user" class="mut"></div><button id="u-badge" class="cbadge" style="display:none" aria-label="Карта"></button></div>
     <div class="stats">
       <div><b id="u-tracks">0</b><span>треков</span></div>
       <div><b id="u-plays">0</b><span>прослушиваний</span></div>
@@ -128,9 +162,17 @@
     <button id="subbtn" class="btn grad">Подписаться</button>
     <div id="u-tracks-list" style="margin-top:14px"></div>
   </section>
-
-  <button id="fab">+</button>
 </div>
+
+<!-- БОКОВОЕ МЕНЮ -->
+<div id="drawer-overlay"></div>
+<nav id="drawer">
+  <div class="dbrand">Flux<span>Slow</span></div>
+  <button data-nav="scr-feed">Лента</button>
+  <button data-nav="scr-prof">Моё</button>
+  <button data-nav="scr-sub">Подписка</button>
+  <button data-nav="scr-wallet">Валюта</button>
+</nav>
 
 <!-- МОДАЛКА ЗАГРУЗКИ ТРЕКА -->
 <div id="modal" class="modal">
@@ -171,6 +213,24 @@
   <div class="sheet tsheet">
     <div class="thead"><h3>Текст песни</h3><button id="t-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
     <div id="t-body"></div>
+  </div>
+</div>
+
+<!-- КАРТА FS -->
+<div id="cardmodal" class="cmodal">
+  <div class="csheet">
+    <div class="thead"><h3 id="cm-title">Карта</h3><button id="cm-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
+    <div id="cstage">
+      <div id="c3d"><div id="cface" class="cardface cf-basic">
+        <div class="cchip"></div>
+        <div class="cbrand">FS</div>
+        <div class="cbal"><span id="cm-bal">0</span><span>FS</span></div>
+        <div class="cname" id="cm-name"></div>
+        <div class="cnick" id="cm-nick"></div>
+      </div></div>
+    </div>
+    <div class="mut small" style="text-align:center;margin-top:10px">Покрути карту пальцем</div>
+    <div id="cm-actions"></div>
   </div>
 </div>
 
@@ -256,7 +316,6 @@ button{cursor:pointer}
 h2{font-size:20px;margin-top:6px}
 .mut{color:var(--mut)}
 .small{font-size:12px}
-.grow{flex:1}
 
 #auth{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;
   background:radial-gradient(80% 60% at 70% -10%,rgba(139,92,246,.25),transparent),radial-gradient(70% 60% at 20% 110%,rgba(236,72,153,.18),transparent),var(--bg)}
@@ -287,10 +346,20 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 
 #app{display:none}
 #app.show{display:block}
-.topbar{position:sticky;top:0;z-index:20;display:flex;background:var(--card);border-bottom:1px solid var(--border);padding-top:env(safe-area-inset-top)}
-.topbar button{flex:1;padding:14px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
-.topbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
-.topbar button.on{color:var(--text)}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--border);padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top))}
+.burgerbtn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.burgerbtn svg{width:22px;height:22px}
+.topbrand{flex:1;text-align:center;font-weight:800;font-size:18px}
+.topbrand span{color:var(--ac2)}
+.topspacer{width:40px}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(74vw,300px);z-index:70;background:var(--card);border-right:1px solid var(--border);transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:18px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#drawer.open{transform:translateX(0)}
+#drawer .dbrand{font-weight:800;font-size:22px;margin:6px 0 14px}
+#drawer .dbrand span{color:var(--ac2)}
+#drawer button{text-align:left;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:16px;font-weight:600}
+#drawer button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-color:transparent}
+#drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:65;display:none}
+#drawer-overlay.show{display:block}
 #offbar{display:none;background:rgba(245,158,11,.2);color:var(--text);border-bottom:1px solid var(--border);font-size:12.5px;text-align:center;padding:6px 10px;font-weight:600}
 #offbar.show{display:block}
 .screen{display:none;padding:16px 16px 40px}
@@ -326,6 +395,8 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .empty{display:none;text-align:center;color:var(--mut);padding:40px 20px}
 .banner{height:110px;border-radius:0 0 20px 20px;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center}
 .ava{width:72px;height:72px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:-36px 0 8px 16px;border:3px solid var(--bg)}
+.userrow{display:flex;align-items:center;gap:8px}
+.cbadge{width:18px;height:18px;border-radius:50%;border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.4);flex-shrink:0;padding:0}
 .stats{display:flex;gap:8px;margin:16px 0}
 .stats>div{flex:1;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
 .stats b{display:block;font-size:18px}
@@ -346,22 +417,41 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .dot{width:22px;height:22px;border-radius:50%;flex-shrink:0}
 .ghost.back{margin-bottom:10px}
 
-#fab{position:fixed;right:18px;bottom:96px;z-index:40;width:58px;height:58px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;font-size:28px;font-weight:300;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(139,92,246,.45);transition:transform .2s}
-#fab:active{transform:scale(.92)}
-
-.modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
-.modal.show{display:flex}
-.sheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px;animation:up .3s}
-@keyframes up{from{transform:translateY(60px);opacity:0}}
-.sheet h3{margin-bottom:14px;font-size:18px}
-.pick{width:100%;text-align:center;margin-top:10px}
-.tsheet{max-height:70vh;display:flex;flex-direction:column}
-.thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.thead h3{margin:0}
-#t-body{overflow:auto;font-size:14px;line-height:1.6;white-space:pre-wrap;padding-right:4px}
+.wallbox{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;margin:12px 0}
+.wlab{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.wbal{font-size:34px;font-weight:800;margin:6px 0 4px}
+.subcur{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px}
+.plancard{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:12px}
+.pl-title{font-weight:800;font-size:17px}
+.pl-desc{color:var(--mut);font-size:13px;margin:6px 0 4px;line-height:1.45}
+.pl-price{font-weight:800;font-size:16px;margin-bottom:4px}
 
 .xbtn{width:34px;height:34px;border-radius:50%;background:var(--panel);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .xbtn svg{width:16px;height:16px}
+
+/* ===== КАРТА FS ===== */
+.cmodal{position:fixed;inset:0;z-index:52;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
+.cmodal.show{display:flex}
+.csheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px;animation:up .3s}
+#cstage{display:flex;justify-content:center;padding:18px 0;perspective:1000px}
+#c3d{transform-style:preserve-3d;animation:cardpop .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes cardpop{from{transform:scale(.22) translateY(40px);opacity:.4}}
+.cardface{position:relative;width:min(78vw,320px);aspect-ratio:1.586/1;border-radius:18px;padding:16px;display:flex;flex-direction:column;color:#fff;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.55);cursor:grab;touch-action:none;will-change:transform}
+.cardface::before{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 47%,rgba(255,255,255,.05) 53%,transparent 66%);pointer-events:none}
+.cchip{width:44px;height:32px;border-radius:7px;background:linear-gradient(135deg,#f7d774,#c9a13b);box-shadow:inset 0 0 0 1px rgba(0,0,0,.3);margin-bottom:auto}
+.cbrand{position:absolute;top:14px;right:16px;font-weight:800;letter-spacing:1.5px;font-size:15px;opacity:.9}
+.cbal{font-size:28px;font-weight:800;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.cbal span:last-child{font-size:13px;font-weight:600;opacity:.75;margin-left:5px}
+.cname{margin-top:10px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnick{font-size:12px;opacity:.8}
+.cf-basic{background:linear-gradient(130deg,#2b2b34 0%,#101014 55%,#000 100%)}
+.cf-snake{background:radial-gradient(circle at 8px 8px,rgba(210,255,170,.12) 2.5px,transparent 3.6px),radial-gradient(circle at 16px 16px,rgba(210,255,170,.08) 2.5px,transparent 3.6px),linear-gradient(130deg,#0f5236,#052a1b);background-size:16px 16px,16px 16px,auto}
+.cf-halloween{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M0 0L120 0M0 0L0 120M0 0L60 120M0 0L120 60M0 0L120 120' stroke='%23ff9900' stroke-opacity='.3' stroke-width='1.3' fill='none'/%3E%3C/svg%3E"),radial-gradient(circle at 85% 15%,rgba(255,120,20,.5),transparent 40%),radial-gradient(circle at 10% 90%,rgba(120,20,160,.5),transparent 45%),linear-gradient(130deg,#2b0a2e,#9a3412)}
+.cf-gorynych{background:radial-gradient(circle at 15% 88%,rgba(255,150,0,.55),transparent 38%),radial-gradient(circle at 50% 96%,rgba(255,60,0,.6),transparent 42%),radial-gradient(circle at 85% 84%,rgba(255,210,0,.4),transparent 38%),linear-gradient(135deg,#3a0c0c,#100303)}
+.cf-new_year{background:radial-gradient(circle at 80% 18%,rgba(255,255,255,.3),transparent 32%),radial-gradient(circle at 18% 72%,rgba(160,220,255,.22),transparent 36%),linear-gradient(130deg,#14416e,#081d34)}
+.cf-new_year::after{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.95) 1px,transparent 1.7px),radial-gradient(circle,rgba(170,230,255,.85) 1px,transparent 1.7px);background-size:74px 74px,118px 118px;opacity:.4;animation:twk 2.6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes twk{from{opacity:.18}to{opacity:.55}}
+#cm-actions{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 
 /* ===== КОМПАКТНЫЙ ПЛЕЕР ===== */
 #sheetplayer{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-radius:22px 22px 0 0;
@@ -440,11 +530,34 @@ const sb = window.supabase.createClient(
 let me = null, meProfile = null, currentTracks = [], likedIds = new Set();
 let playingId = null, isSeeking = false, viewingFollow = false;
 let playTimer = null;
+let playedLocal = {};
 let explicitLogout = false;
 let theme = localStorage.getItem('fs_theme') || 'dark';
+let myCards = [], myPlan = 'none', myPlanUntil = null;
 window._playlist = []; window._pidx = -1;
 const audio = new Audio();
 audio.preload = 'metadata';
+
+/* ===== КАРТЫ И ПОДПИСКИ ===== */
+const PLANNAME = { none:'Без подписки', snake:'Змей', slowman:'Slowman' };
+const THEMENAME = { basic:'Глянец', snake:'Змей', halloween:'Хэллоуин', gorynych:'Горыныч', new_year:'Новый год' };
+const THEME_GRAD = {
+  basic:'linear-gradient(130deg,#2b2b34,#000)',
+  snake:'linear-gradient(130deg,#0f5236,#052a1b)',
+  halloween:'linear-gradient(130deg,#2b0a2e,#9a3412)',
+  gorynych:'linear-gradient(130deg,#3a0c0c,#ff7a18)',
+  new_year:'linear-gradient(130deg,#14416e,#8fd0ff)'
+};
+function planLevel(plan, until){
+  if(plan === 'slowman' && (!until || new Date(until) > new Date())) return 2;
+  if(plan === 'snake') return 1;
+  return 0;
+}
+function themeAllowed(t, lvl){
+  if(t === 'basic') return true;
+  if(t === 'snake') return lvl >= 1;
+  return lvl >= 2;
+}
 
 /* ===== ХЕЛПЕРЫ ===== */
 function $id(x){ return document.getElementById(x); }
@@ -463,7 +576,6 @@ function likesText(n){ return n + ' ' + plural(n, 'лайк', 'лайка', 'л�
 function likeCount(t){ return t._likes !== undefined ? t._likes : (likeCountsMap[t.id] || 0); }
 function numFmt(n){ return (n || 0).toLocaleString('ru-RU'); }
 const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><rect width="100" height="100" fill="url(#gg)"/><path d="M50 28v29a11 11 0 1 1-6-10V24h28v14H50z" fill="rgba(255,255,255,.9)"/></svg>');
-function coverSrc(t){ return t && t.cover_url ? url(t.cover_url) : PLACEHOLDER; }
 function isMod(){ return !!(meProfile && meProfile.is_mod); }
 function canDelete(t){ return !!(t && me && (t.user_id === me.id || isMod())); }
 function alertAuth(msg, ok){
@@ -486,14 +598,21 @@ window.onerror = function(msg, src, line){
   try{ alertApp('Ошибка кода: ' + msg + ' (строка ' + line + ')', false); }catch(e){}
 };
 
-/* ===== СЕССИЯ: СТРАХОВОЧНАЯ КОПИЯ ===== */
+function loadPlayedLocal(){
+  try{ playedLocal = JSON.parse(localStorage.getItem('fs_played_' + (me ? me.id : '')) || '{}'); }
+  catch(e){ playedLocal = {}; }
+}
+function savePlayedLocal(){
+  try{ localStorage.setItem('fs_played_' + (me ? me.id : ''), JSON.stringify(playedLocal)); }catch(e){}
+}
+
+/* ===== СЕССИЯ ===== */
 function saveSess(s){ try{ localStorage.setItem('fs_sess', JSON.stringify(s)); }catch(e){} }
 function loadSess(){ try{ const r = localStorage.getItem('fs_sess'); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
 function clearSess(){ try{ localStorage.removeItem('fs_sess'); }catch(e){} }
 
 /* ===== СЕТЬ ===== */
 let NET = navigator.onLine;
-function ONLINE(){ return NET; }
 async function netProbe(){
   try{
     const ctrl = new AbortController();
@@ -539,7 +658,7 @@ function offLabel(){
 }
 window.addEventListener('online', async () => {
   await netProbe();
-  if(me && NET){ loadFeed(); paintProfile(); loadNotifs(false); }
+  if(me && NET){ loadFeed(); paintProfile(); loadNotifs(false); refreshLimits(); }
 });
 window.addEventListener('offline', () => { NET = false; syncOffbar(); });
 
@@ -604,7 +723,6 @@ function cacheAllAudio(list){
     _cacheBusy = false;
   })();
 }
-/* картинка ставится фоном только если реально загрузилась — иначе остаётся заглушка */
 function bgFromPath(el, path, then){
   if(!path){ el.style.backgroundImage = ''; return; }
   mediaFor('img', path).then(src => {
@@ -615,9 +733,7 @@ function bgFromPath(el, path, then){
     im.src = src;
   });
 }
-function setImgBg(el, path){
-  bgFromPath(el, path, null);
-}
+function setImgBg(el, path){ bgFromPath(el, path, null); }
 function hydrateArt(box){
   if(!box) return;
   box.querySelectorAll('img[data-path]').forEach(img => {
@@ -679,15 +795,26 @@ function renderWeb(){
   if(overlay) overlay.style.display = (theme === 'halloween') ? 'block' : 'none';
 }
 
-/* ===== ЭКРАНЫ ===== */
+/* ===== ЭКРАНЫ И МЕНЮ ===== */
 function setScreen(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $id(id).classList.add('active');
-  const mine = (id === 'scr-prof' || id === 'scr-liked' || id === 'scr-stats' || id === 'scr-notif');
-  $id('nav-feed').classList.toggle('on', id === 'scr-feed');
-  $id('nav-prof').classList.toggle('on', mine);
+  document.querySelectorAll('#drawer button').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
+  closeDrawer();
   window.scrollTo(0,0);
 }
+function openDrawer(){ $id('drawer').classList.add('open'); $id('drawer-overlay').classList.add('show'); }
+function closeDrawer(){ $id('drawer').classList.remove('open'); $id('drawer-overlay').classList.remove('show'); }
+$id('burger').onclick = openDrawer;
+$id('drawer-overlay').onclick = closeDrawer;
+document.querySelectorAll('#drawer button').forEach(b => b.onclick = () => {
+  const id = b.dataset.nav;
+  if(id === 'scr-feed') loadFeed();
+  if(id === 'scr-prof') paintProfile();
+  if(id === 'scr-wallet') loadWallet();
+  if(id === 'scr-sub') loadSub();
+  setScreen(id);
+});
 function revealApp(){
   $id('auth').classList.add('hidden');
   $id('app').classList.add('show');
@@ -695,6 +822,7 @@ function revealApp(){
   paintProfile();
   loadFeed();
   loadNotifs(false);
+  refreshLimits();
 }
 
 /* ===== АВТОРИЗАЦИЯ ===== */
@@ -809,12 +937,21 @@ function paintAvatar(el, p){
     bgFromPath(el, p.avatar_url, () => { el.textContent = ''; });
   }
 }
+function setBadge(el, p, cards){
+  if(!el) return;
+  if(cards && cards.length){
+    el.style.display = 'inline-block';
+    el.style.background = THEME_GRAD[cards[0].theme] || THEME_GRAD.basic;
+    el.onclick = () => openCardModal(p, cards, p && me && p.user_id === me.id, cards[0]);
+  } else el.style.display = 'none';
+}
 function paintProfile(){
   if(!meProfile) return;
   paintAvatar($id('p-ava'), meProfile);
   setImgBg($id('p-banner'), meProfile.banner_url);
   $id('p-name').textContent = meProfile.display_name || 'Пользователь';
   $id('p-user').textContent = '@' + meProfile.username;
+  setBadge($id('p-badge'), meProfile, myCards);
   if(NET){
     sb.from('tracks').select('plays_count').eq('user_id', me.id).then(({ data }) => {
       $id('st-tracks').textContent = (data || []).length;
@@ -826,6 +963,14 @@ function paintProfile(){
     $id('st-tracks').textContent = mine.length;
     $id('st-plays').textContent = mine.reduce((s, t) => s + (t.plays_count || 0), 0);
   }
+}
+async function refreshLimits(){
+  if(!me || !NET) return;
+  try{
+    const { data } = await sb.rpc('can_publish');
+    const span = $id('uplim');
+    if(span) span.textContent = data === false ? 'лимит исчерпан' : '';
+  }catch(e){}
 }
 
 /* ===== ЛЕНТА ===== */
@@ -1035,10 +1180,8 @@ function closeSheetPlayer(){
   document.body.classList.remove('mini-on');
   closeFull();
 }
-function closeAllPlayer(){
-  closeFull();
-  closeSheetPlayer();
-}
+function closeAllPlayer(){ closeFull(); closeSheetPlayer(); }
+
 /* ===== РАСКРЫТЫЙ ПЛЕЕР ===== */
 function syncFullFromCompact(){
   const t = window._playlist[window._pidx];
@@ -1063,7 +1206,6 @@ function openFull(){
 function closeFull(){
   $id('fullplayer').classList.remove('show');
 }
-/* двойной тап по обложке: право +10с, лево -10с */
 function bindTapZone(el, dir){
   let last = 0;
   el.addEventListener('click', () => {
@@ -1078,7 +1220,6 @@ function bindTapZone(el, dir){
 }
 bindTapZone($id('fp-zleft'), -1);
 bindTapZone($id('fp-zright'), 1);
-/* свайп: вверх на компактном — раскрыть, вниз на раскрытом — свернуть */
 (function(){
   const zone = $id('sp-grab'), sp = $id('sheetplayer');
   let startY = null, dy = 0;
@@ -1118,12 +1259,10 @@ bindTapZone($id('fp-zright'), 1);
     else sp.style.transform = '';
     startY = null; dy = 0;
   });
-  /* тап по строке названия тоже раскрывает */
   $id('sp-mid').addEventListener('click', e => {
     if(e.target.closest('.tuser')) return;
     openFull();
   });
-  /* свайп вниз по шапке раскрытого — свернуть до компактного */
   const fz = $id('fp-grab'), fp = $id('fullplayer');
   let fy = null, fdy = 0;
   fz.addEventListener('touchstart', e => {
@@ -1223,8 +1362,10 @@ audio.addEventListener('play', () => {
   document.body.classList.add('mini-on');
   const t = window._playlist[window._pidx];
   if(!t || !NET) return;
+  if(playedLocal[t.id]) return;
   clearTimeout(playTimer);
   playTimer = setTimeout(async () => {
+    if(!t || playedLocal[t.id]) return;
     try{
       const { data: rpc } = await sb.rpc('register_play', { p_track_id: t.id });
       if(rpc === 1){
@@ -1232,6 +1373,8 @@ audio.addEventListener('play', () => {
         $id('p-plays').textContent = playsText(t.plays_count);
         $id('fp-plays').textContent = playsText(t.plays_count);
       }
+      playedLocal[t.id] = true;
+      savePlayedLocal();
     }catch(e){}
   }, 3000);
 });
@@ -1356,7 +1499,7 @@ $id('fsearch').addEventListener('input', () => {
 /* ===== ЧУЖОЙ ПРОФИЛЬ И ПОДПИСКА ===== */
 async function openUserProfile(uname){
   showLoading(true);
-  let p = null, tracks = [], followers = 0;
+  let p = null, tracks = [], followers = 0, uCards = [];
   if(NET){
     const { data: pp } = await sb.from('profiles').select('*').eq('username', uname).maybeSingle();
     if(pp){
@@ -1368,6 +1511,8 @@ async function openUserProfile(uname){
       tracks = r.data || [];
       const { count: fc } = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id);
       followers = fc || 0;
+      const { data: uc } = await sb.from('cards').select('*').eq('user_id', p.user_id).order('created_at');
+      uCards = uc || [];
       saveCache('uprof_' + uname, { p: p, tracks: tracks, followers: followers });
     }
   }
@@ -1384,6 +1529,7 @@ async function openUserProfile(uname){
   $id('u-user').textContent = '@' + p.username;
   paintAvatar($id('u-ava'), p);
   setImgBg($id('u-banner'), p.banner_url);
+  setBadge($id('u-badge'), p, uCards);
   await loadLikeCounts(tracks);
   renderTrackList('u-tracks-list', tracks);
   $id('u-tracks').textContent = tracks.length;
@@ -1397,7 +1543,6 @@ async function openUserProfile(uname){
   viewingFollow = !!myf;
   const btn = $id('subbtn');
   btn.style.display = me.id === p.user_id ? 'none' : 'block';
-  btn.classList.toggle('out', viewingFollow);
   btn.textContent = viewingFollow ? 'Отписаться' : 'Подписаться';
   btn.onclick = async () => {
     if(!NET) return alertApp('Нет сети — подписка недоступна офлайн', false);
@@ -1408,7 +1553,6 @@ async function openUserProfile(uname){
       await sb.from('follows').insert({ follower_id:me.id, following_id:p.user_id });
       viewingFollow = true;
     }
-    btn.classList.toggle('out', viewingFollow);
     btn.textContent = viewingFollow ? 'Отписаться' : 'Подписаться';
     const { count: fc2 } = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id);
     $id('u-followers').textContent = fc2 || 0;
@@ -1622,8 +1766,177 @@ $id('mine-logout').onclick = async () => {
   location.reload();
 };
 
-/* ===== ЗАГРУЗКА ТРЕКА ===== */
-$id('fab').onclick = () => {
+/* ===== ВАЛЮТА, КАРТЫ, ПОДПИСКА ===== */
+async function refreshMyCards(){
+  if(!me || !NET) return;
+  try{
+    const { data } = await sb.from('cards').select('*').eq('user_id', me.id).order('created_at');
+    myCards = data || [];
+    setBadge($id('p-badge'), meProfile, myCards);
+  }catch(e){}
+}
+async function loadWallet(){
+  setScreen('scr-wallet');
+  if(meProfile) $id('w-bal').textContent = numFmt(meProfile.balance || 0);
+  if(!NET){ syncOffbar(); renderCards(); return; }
+  showLoading(true);
+  await refreshMyCards();
+  if(meProfile){
+    const { data } = await sb.from('profiles').select('balance, sub_plan, sub_until').eq('user_id', me.id).maybeSingle();
+    if(data){
+      meProfile.balance = data.balance;
+      meProfile.sub_plan = data.sub_plan;
+      meProfile.sub_until = data.sub_until;
+      saveCache('profile', meProfile);
+    }
+  }
+  showLoading(false);
+  $id('w-bal').textContent = numFmt(meProfile ? (meProfile.balance || 0) : 0);
+  renderCards();
+}
+function renderCards(){
+  const box = $id('w-cards');
+  box.innerHTML = '';
+  if(!myCards.length){
+    box.innerHTML = '<div class="mut small" style="margin:10px 0">Карт пока нет — создай первую бесплатно</div>';
+    return;
+  }
+  myCards.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'trow';
+    row.innerHTML =
+      '<button class="cbadge" style="width:26px;height:26px;background:' + (THEME_GRAD[c.theme] || THEME_GRAD.basic) + '"></button>' +
+      '<div class="tinfo"><div class="tname">' + (THEMENAME[c.theme] || c.theme) + '</div>' +
+      '<div class="tsub">Баланс: ' + numFmt(meProfile ? (meProfile.balance || 0) : 0) + ' FS</div></div>' +
+      '<button class="psee">Открыть</button>';
+    const open = () => openCardModal(meProfile, myCards, true, c);
+    row.querySelector('.psee').onclick = open;
+    row.querySelector('.cbadge').onclick = open;
+    box.appendChild(row);
+  });
+}
+let cmCards = [], cmOwn = false, cmCurrent = null;
+function openCardModal(p, cards, own, selected){
+  if(!p) return;
+  cmCards = cards || []; cmOwn = !!own;
+  cmCurrent = selected || cmCards[0] || null;
+  $id('cm-title').textContent = p.display_name || 'Карта';
+  $id('cm-bal').textContent = numFmt(p.balance || 0);
+  $id('cm-name').textContent = p.display_name || '';
+  $id('cm-nick').textContent = '@' + (p.username || '');
+  const face = $id('cface');
+  face.className = 'cardface cf-' + (cmCurrent ? cmCurrent.theme : 'basic');
+  face.style.transform = '';
+  const acts = $id('cm-actions');
+  acts.innerHTML = '';
+  if(cmOwn){
+    const lvl = planLevel(meProfile.sub_plan, meProfile.sub_until);
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:6px';
+    Object.keys(THEMENAME).forEach(t => {
+      const b = document.createElement('button');
+      const ok = themeAllowed(t, lvl);
+      b.className = 'themeopt' + (cmCurrent && cmCurrent.theme === t ? ' on' : '');
+      b.style.cssText = 'flex:1 1 45%' + (ok ? '' : ';opacity:.45');
+      b.innerHTML = '<span class="dot" style="background:' + THEME_GRAD[t] + '"></span>' + THEMENAME[t] + (ok ? '' : ' 🔒');
+      b.onclick = async () => {
+        if(!ok) return alertApp('Эта тема открывается подпиской Slowman', false);
+        if(!cmCurrent) return;
+        const r = await sb.rpc('set_card_theme', { p_card_id: cmCurrent.id, p_theme: t });
+        if(r.data === 'ok'){
+          cmCurrent.theme = t;
+          face.className = 'cardface cf-' + t;
+          setBadge($id('p-badge'), meProfile, myCards);
+          renderCards();
+          alertApp('Тема карты обновлена', true);
+        } else alertApp('Не удалось сменить тему: ' + (r.data || ''), false);
+      };
+      grid.appendChild(b);
+    });
+    acts.appendChild(grid);
+  } else {
+    const note = document.createElement('div');
+    note.className = 'mut small';
+    note.style.textAlign = 'center';
+    note.textContent = 'Карта этого пользователя';
+    acts.appendChild(note);
+  }
+  $id('cardmodal').classList.add('show');
+}
+$id('cm-close').onclick = () => $id('cardmodal').classList.remove('show');
+(function(){
+  const el = $id('cface');
+  let down = false, sx = 0, sy = 0;
+  const start = (x, y) => { down = true; sx = x; sy = y; el.style.transition = 'none'; };
+  const move = (x, y) => {
+    if(!down) return;
+    const ry = (x - sx) * 0.5, rx = -(y - sy) * 0.3;
+    el.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+  };
+  const end = () => {
+    if(!down) return;
+    down = false;
+    el.style.transition = 'transform .5s';
+    el.style.transform = 'rotateX(0deg) rotateY(0deg)';
+  };
+  el.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), { passive:true });
+  el.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY), { passive:true });
+  el.addEventListener('touchend', end);
+  el.addEventListener('mousedown', e => start(e.clientX, e.clientY));
+  window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+  window.addEventListener('mouseup', end);
+})();
+$id('w-newcard').onclick = async () => {
+  if(!NET) return alertApp('Нет сети — создание карты недоступно офлайн', false);
+  showLoading(true);
+  const r = await sb.rpc('create_card', { p_theme: 'basic' });
+  showLoading(false);
+  const res = r.data;
+  if(res === 'ok'){ alertApp('Карта создана!', true); loadWallet(); }
+  else if(res === 'funds') alertApp('Для второй карты нужно минимум 8 FS на балансе', false);
+  else if(res === 'count') alertApp('Максимум 3 карты', false);
+  else alertApp('Не удалось создать карту' + (res ? (': ' + res) : ''), false);
+};
+async function loadSub(){
+  setScreen('scr-sub');
+  const lvl = planLevel(meProfile && meProfile.sub_plan, meProfile && meProfile.sub_until);
+  let txt = 'Подписка: ' + PLANNAME[meProfile ? meProfile.sub_plan : 'none'];
+  if(lvl === 2 && meProfile.sub_until){
+    const d = new Date(meProfile.sub_until);
+    txt += ' — до ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
+  }
+  $id('sb-current').textContent = txt;
+}
+async function buyPlan(plan){
+  if(!NET) return alertApp('Нет сети — покупка недоступна офлайн', false);
+  if(!confirm('Купить подписку? Сумма спишется с баланса FS.')) return;
+  showLoading(true);
+  const r = await sb.rpc('buy_subscription', { p_plan: plan });
+  showLoading(false);
+  if(r.data === 'ok'){
+    await loadProfile();
+    loadSub();
+    alertApp('Подписка активирована!', true);
+  } else if(r.data === 'funds') alertApp('Не хватает FS на балансе', false);
+  else alertApp('Не удалось оформить' + (r.data ? (': ' + r.data) : ''), false);
+}
+$id('sb-buy-snake').onclick = () => buyPlan('snake');
+$id('sb-buy-slowman').onclick = () => buyPlan('slowman');
+$id('sb-cancel').onclick = async () => {
+  if(!NET) return alertApp('Нет сети', false);
+  if(!confirm('Отменить подписку?')) return;
+  showLoading(true);
+  await sb.rpc('cancel_subscription');
+  showLoading(false);
+  await loadProfile();
+  loadSub();
+  alertApp('Подписка отменена', true);
+};
+$id('wt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
+$id('sb-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
+
+/* ===== ЗАГРУЗКА ТРЕКА (из «Моё») ===== */
+$id('mine-upload').onclick = () => {
   if(!NET) return alertApp('Нет сети — загрузка трека недоступна офлайн', false);
   $id('modal').classList.add('show');
 };
@@ -1657,7 +1970,10 @@ $id('up-publish').onclick = async () => {
     cover_url: coverPath
   });
   showLoading(false);
-  if(e3) return alertApp('Не удалось опубликовать: ' + e3.message, false);
+  if(e3){
+    if(/can_publish|quota/i.test(e3.message || '')) return alertApp('Лимит публикаций исчерпан — нужна подписка', false);
+    return alertApp('Не удалось опубликовать: ' + e3.message, false);
+  }
   const newTrack = { user_id: me.id, title: title, artist: artist || meProfile.display_name, file_url: path, cover_url: coverPath, plays_count: 0, profiles: { username: meProfile.username, display_name: meProfile.display_name, avatar_url: meProfile.avatar_url } };
   const cached = loadCache('feed') || [];
   cached.unshift(newTrack);
@@ -1671,12 +1987,9 @@ $id('up-publish').onclick = async () => {
   alertApp('Трек опубликован!', true);
   loadFeed();
   paintProfile();
+  refreshLimits();
 };
 $id('btn-refresh').onclick = () => loadFeed();
-
-/* ===== НАВИГАЦИЯ ===== */
-$id('nav-feed').onclick = () => { setScreen('scr-feed'); loadFeed(); };
-$id('nav-prof').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 
 /* ===== СТАРТ ===== */
 (async function init(){
@@ -1701,9 +2014,11 @@ $id('nav-prof').onclick = () => { setScreen('scr-prof'); paintProfile(); };
       }
       if(!user) return;
       me = user;
+      loadPlayedLocal();
       try{
         await loadProfile();
         await refreshLikes();
+        await refreshMyCards();
       }catch(e){
         alertApp('Профиль: ' + e.message, false);
       }
