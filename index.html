@@ -40,7 +40,7 @@
         <input id="su-pass" type="password" required>
         <label>Повтори пароль</label>
         <input id="su-pass2" type="password" required>
-        <button class="btn grad" type="submit">Создать аккаунт</button>
+        <button class="btn grad" type="submit">Создать аккаунt</button>
       </form>
       <div id="a-auth" class="alert"></div>
     </div>
@@ -455,7 +455,7 @@ $id('f-login').onsubmit = async e => {
   showLoading(true);
   const { error } = await sb.auth.signInWithPassword({ email: $id('li-email').value.trim(), password: $id('li-pass').value });
   showLoading(false);
-  if(error) return alertAuth(error.message, false);
+  if(error) return alertAuth('Неверная почта или пароль', false);
   $id('f-login').reset();
 };
 $id('f-signup').onsubmit = async e => {
@@ -926,15 +926,18 @@ $id('nav-prof').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 /* ===== СТАРТ ===== */
 (async function init(){
   applyTheme(theme);
-  let started = false;
-  const start = async () => {
-    if(started) return;
-    started = true;
+  let shown = false;
+  const enter = async () => {
     const { data: s } = await sb.auth.getSession();
-    me = s && s.data && s.data.user;
-    if(me){
+    const user = s && s.data && s.data.user;
+    if(!user) return;
+    me = user;
+    try{
       await loadProfile();
       await refreshLikes();
+    }catch(e){}
+    if(!shown){
+      shown = true;
       $id('auth').classList.add('hidden');
       $id('app').classList.add('show');
       paintProfile();
@@ -943,9 +946,9 @@ $id('nav-prof').onclick = () => { setScreen('scr-prof'); paintProfile(); };
   };
   sb.auth.onAuthStateChange((e, session) => {
     if(e === 'SIGNED_OUT'){ location.reload(); return; }
-    if(session) start();
+    if(session) enter();
   });
-  start();
+  enter();
 })();
 </script>
 </body>
