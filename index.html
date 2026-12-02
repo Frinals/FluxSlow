@@ -26,7 +26,7 @@
         <input id="li-email" type="email" required placeholder="you@mail.ru">
         <label>Пароль</label>
         <input id="li-pass" type="password" required placeholder="••••••••">
-        <button class="btn grad" type="submit">Войти</button>
+        <button id="li-btn" class="btn grad" type="submit">Войти</button>
       </form>
       <form id="f-signup" style="display:none">
         <label>Имя</label>
@@ -40,7 +40,7 @@
         <input id="su-pass" type="password" required>
         <label>Повтори пароль</label>
         <input id="su-pass2" type="password" required>
-        <button class="btn grad" type="submit">Создать аккаунt</button>
+        <button id="su-btn" class="btn grad" type="submit">Создать аккаунт</button>
       </form>
       <div id="a-auth" class="alert"></div>
     </div>
@@ -53,6 +53,7 @@
     <button id="nav-feed" class="on"><svg viewBox="0 0 24 24"><path d="M4 11h16M4 11l8-8 8 8M4 11v9h16v-9"/></svg>Лента</button>
     <button id="nav-prof"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>Моё</button>
   </header>
+  <div id="offbar"></div>
   <div id="loading"><div class="spin"></div></div>
 
   <section id="scr-feed" class="screen active">
@@ -222,6 +223,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .alert.bad{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.35)}
 .alert.good{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
 .btn{display:block;width:100%;padding:15px;border-radius:16px;font-weight:600;margin-top:16px}
+.btn:disabled{opacity:.6}
 .grad{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
 .ghost{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px}
 
@@ -231,6 +233,8 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .topbar button{flex:1;padding:14px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
 .topbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .topbar button.on{color:var(--text)}
+#offbar{display:none;background:rgba(245,158,11,.2);color:var(--text);border-bottom:1px solid var(--border);font-size:12.5px;text-align:center;padding:6px 10px;font-weight:600}
+#offbar.show{display:block}
 .screen{display:none;padding:16px 16px 40px}
 .screen.active{display:block}
 #loading{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:60}
@@ -366,7 +370,108 @@ function alertApp(msg, ok){
     $id('app').prepend(a);
   }
   a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
-  setTimeout(() => { a.classList.remove('show'); }, 3200);
+  clearTimeout(alertApp._t);
+  alertApp._t = setTimeout(() => { a.classList.remove('show'); }, 5000);
+}
+/* ловушка невидимых ошибок: любая ошибка JS покажется на экране */
+window.onerror = function(msg, src, line){
+  try{ alertAuth('Ошибка кода: ' + msg + ' (строка ' + line + ')', false); }catch(e){}
+};
+
+/* ===== ОФЛАЙН-КЭШ: ДАННЫЕ ===== */
+function ONLINE(){ return navigator.onLine; }
+function saveCache(key, data){
+  try{
+    localStorage.setItem('fs_c_' + key, JSON.stringify({ t: Date.now(), d: data }));
+    localStorage.setItem('fs_c_ts', String(Date.now()));
+  }catch(e){}
+}
+function loadCache(key){
+  try{
+    const raw = localStorage.getItem('fs_c_' + key);
+    if(!raw) return null;
+    return JSON.parse(raw).d;
+  }catch(e){ return null; }
+}
+function showOfflineBar(msg){
+  const b = $id('offbar');
+  if(!b) return;
+  if(msg){ b.textContent = msg; b.classList.add('show'); }
+  else b.classList.remove('show');
+}
+function offLabel(){
+  const ts = parseInt(localStorage.getItem('fs_c_ts') || '0', 10);
+  if(!ts) return 'Нет сети и нет сохранённых данных';
+  const d = new Date(ts);
+  return 'Офлайн: данные на ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+window.addEventListener('online', () => {
+  if(me){ showOfflineBar(''); loadFeed(); paintProfile(); }
+});
+window.addEventListener('offline', () => {
+  if(me) showOfflineBar(offLabel());
+});
+
+/* ===== ОФЛАЙН-КЭШ: МЕДИА (аудио и картинки в браузере) ===== */
+let _dbP = null;
+function mediaDb(){
+  if(_dbP) return _dbP;
+  _dbP = new Promise(res => {
+    try{
+      const r = indexedDB.open('fsmedia', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('files'); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+    }catch(e){ res(null); }
+  });
+  return _dbP;
+}
+async function mediaGet(key){
+  const d = await mediaDb();
+  if(!d) return null;
+  return new Promise(res => {
+    try{
+      const tx = d.transaction('files', 'readonly');
+      const rq = tx.objectStore('files').get(key);
+      rq.onsuccess = () => res(rq.result || null);
+      rq.onerror = () => res(null);
+    }catch(e){ res(null); }
+  });
+}
+async function mediaPut(key, blob){
+  const d = await mediaDb();
+  if(!d || !blob) return;
+  try{
+    const tx = d.transaction('files', 'readwrite');
+    tx.objectStore('files').put(blob, key);
+  }catch(e){}
+}
+const _objmap = {};
+async function mediaFor(kind, path){
+  if(!path) return null;
+  const key = kind + '_' + path;
+  if(_objmap[key]) return _objmap[key];
+  const blob = await mediaGet(key);
+  if(blob){
+    _objmap[key] = URL.createObjectURL(blob);
+    return _objmap[key];
+  }
+  if(ONLINE()){
+    fetch(url(path)).then(r => r.ok ? r.blob() : null).then(b => b && mediaPut(key, b)).catch(() => {});
+  }
+  return url(path);
+}
+function setImgBg(el, path){
+  if(!path){ el.style.backgroundImage = ''; return; }
+  mediaFor('img', path).then(src => { if(src) el.style.backgroundImage = 'url(' + src + ')'; });
+}
+function hydrateArt(box){
+  if(!box) return;
+  box.querySelectorAll('img[data-path]').forEach(img => {
+    const p = img.getAttribute('data-path');
+    if(!p) return;
+    mediaFor('img', p).then(src => { if(src) img.src = src; });
+  });
 }
 
 /* ===== ТЕМЫ, СНЕГ, ПАУТИНА ===== */
@@ -428,12 +533,18 @@ function setScreen(id){
   $id('nav-prof').classList.toggle('on', id === 'scr-prof' || id === 'scr-liked');
   window.scrollTo(0,0);
 }
+function revealApp(){
+  $id('auth').classList.add('hidden');
+  $id('app').classList.add('show');
+  if(!ONLINE()) showOfflineBar(offLabel());
+  paintProfile();
+  loadFeed();
+}
 
 /* ===== АВТОРИЗАЦИЯ ===== */
 function switchTab(f){
   document.querySelector('#tabs button[data-f="login"]').classList.toggle('on', f === 'login');
   document.querySelector('#tabs button[data-f="signup"]').classList.toggle('on', f === 'signup');
-  $id('tabs').classList.toggle('sign', f === 'signup');
   $id('f-login').style.display = f === 'login' ? 'block' : 'none';
   $id('f-signup').style.display = f === 'signup' ? 'block' : 'none';
 }
@@ -446,38 +557,74 @@ $id('su-user').addEventListener('input', async () => {
     hint.className = 'hint';
     return;
   }
+  if(!ONLINE()){ hint.textContent = 'Нет сети — проверка ника недоступна'; hint.className = 'hint bad'; return; }
   const { data } = await sb.from('profiles').select('user_id').eq('username', v).maybeSingle();
   hint.textContent = data ? 'Ник занят' : 'Ник свободен';
   hint.className = 'hint ' + (data ? 'bad' : 'ok');
 });
 $id('f-login').onsubmit = async e => {
   e.preventDefault();
+  const btn = $id('li-btn');
+  if(btn.disabled) return;
+  if(!ONLINE()) return alertAuth('Нет сети. Войти офлайн нельзя, но если вы уже входили ранее — просто перезагрузите страницу.', false);
+  btn.disabled = true;
   showLoading(true);
-  const { error } = await sb.auth.signInWithPassword({ email: $id('li-email').value.trim(), password: $id('li-pass').value });
-  showLoading(false);
-  if(error) return alertAuth('Неверная почта или пароль', false);
-  $id('f-login').reset();
+  try{
+    const { data, error } = await sb.auth.signInWithPassword({ email: $id('li-email').value.trim(), password: $id('li-pass').value });
+    showLoading(false);
+    btn.disabled = false;
+    if(error) return alertAuth('Неверная почта или пароль', false);
+    $id('f-login').reset();
+    /* открываем приложение сразу, не дожидаясь события */
+    me = data && data.user;
+    if(me){
+      try{ await loadProfile(); await refreshLikes(); }catch(err){}
+      revealApp();
+    }
+  }catch(err){
+    showLoading(false);
+    btn.disabled = false;
+    alertAuth('Не удалось войти: ' + err.message, false);
+  }
 };
 $id('f-signup').onsubmit = async e => {
   e.preventDefault();
-  const name = $id('su-name').value.trim();
+  const btn = $id('su-btn');
+  if(btn.disabled) return;
+  if(!ONLINE()) return alertAuth('Нет сети — регистрация недоступна офлайн', false);
   const user = $id('su-user').value.trim().toLowerCase();
-  const email = $id('su-email').value.trim();
   const pass = $id('su-pass').value;
   if(pass !== $id('su-pass2').value) return alertAuth('Пароли не совпадают', false);
   if(!/^[a-z0-9_]{3,24}$/.test(user)) return alertAuth('Ник: латиница, цифры, подчёркивание, 3–24 символа', false);
+  btn.disabled = true;
   showLoading(true);
-  const { error } = await sb.auth.signUp({ email: email, password: pass, options:{ data:{ display_name:name, username:user } } });
-  showLoading(false);
-  if(error) return alertAuth(error.message, false);
-  alertAuth('Аккаунт создан! Если требуется подтверждение — проверьте почту, затем войдите.', true);
-  switchTab('login');
+  try{
+    const { error } = await sb.auth.signUp({
+      email: $id('su-email').value.trim(),
+      password: pass,
+      options:{ data:{ display_name: $id('su-name').value.trim(), username: user } }
+    });
+    showLoading(false);
+    btn.disabled = false;
+    if(error) return alertAuth(error.message, false);
+    alertAuth('Аккаунт создан! Если требуется подтверждение — проверьте почту, затем войдите.', true);
+    switchTab('login');
+  }catch(err){
+    showLoading(false);
+    btn.disabled = false;
+    alertAuth('Не удалось создать аккаунт: ' + err.message, false);
+  }
 };
 
 /* ===== ПРОФИЛЬ ===== */
 async function loadProfile(){
-  const { data } = await sb.from('profiles').select('*').eq('user_id', me.id).maybeSingle();
-  if(data){ meProfile = data; return; }
+  let data = null;
+  if(ONLINE()){
+    const { data: d, error } = await sb.from('profiles').select('*').eq('user_id', me.id).maybeSingle();
+    if(!error) data = d;
+  }
+  if(!data) data = loadCache('profile');
+  if(data){ meProfile = data; if(ONLINE()) saveCache('profile', data); return; }
   let base = (me.user_metadata && me.user_metadata.username) || ('user' + Date.now().toString(36));
   let attempt = base;
   for(let i = 0; i < 5; i++){
@@ -491,11 +638,13 @@ async function loadProfile(){
     display_name: (me.user_metadata && me.user_metadata.display_name) || 'Пользователь'
   }).select().single();
   meProfile = created;
+  if(created) saveCache('profile', created);
 }
 function paintAvatar(el, p){
   if(p && p.avatar_url){
-    el.style.backgroundImage = 'url(' + url(p.avatar_url) + ')';
     el.textContent = '';
+    el.style.backgroundImage = '';
+    setImgBg(el, p.avatar_url);
   } else {
     el.style.backgroundImage = '';
     el.textContent = (p && p.display_name ? p.display_name[0] : 'F').toUpperCase();
@@ -504,30 +653,56 @@ function paintAvatar(el, p){
 function paintProfile(){
   if(!meProfile) return;
   paintAvatar($id('p-ava'), meProfile);
-  $id('p-banner').style.backgroundImage = meProfile.banner_url ? 'url(' + url(meProfile.banner_url) + ')' : '';
+  setImgBg($id('p-banner'), meProfile.banner_url);
   $id('p-name').textContent = meProfile.display_name || 'Пользователь';
   $id('p-user').textContent = '@' + meProfile.username;
-  sb.from('tracks').select('plays_count').eq('user_id', me.id).then(({ data }) => {
-    $id('st-tracks').textContent = (data || []).length;
-    $id('st-plays').textContent = (data || []).reduce((s, t) => s + (t.plays_count || 0), 0);
-  });
+  if(ONLINE()){
+    sb.from('tracks').select('plays_count').eq('user_id', me.id).then(({ data }) => {
+      $id('st-tracks').textContent = (data || []).length;
+      $id('st-plays').textContent = (data || []).reduce((s, t) => s + (t.plays_count || 0), 0);
+    });
+  } else {
+    const cached = loadCache('feed') || [];
+    const mine = cached.filter(t => t.user_id === me.id);
+    $id('st-tracks').textContent = mine.length;
+    $id('st-plays').textContent = mine.reduce((s, t) => s + (t.plays_count || 0), 0);
+  }
 }
 
 /* ===== ЛЕНТА ===== */
+let likeCountsMap = {};
+try{ likeCountsMap = JSON.parse(localStorage.getItem('fs_lc') || '{}'); }catch(e){ likeCountsMap = {}; }
+function saveLikeCounts(){
+  try{ localStorage.setItem('fs_lc', JSON.stringify(likeCountsMap)); }catch(e){}
+}
 async function loadLikeCounts(list){
   if(!list || !list.length) return;
-  const ids = list.map(t => t.id);
-  const { data } = await sb.from('likes').select('track_id').in('track_id', ids);
-  const counts = {};
-  (data || []).forEach(l => { counts[l.track_id] = (counts[l.track_id] || 0) + 1; });
-  list.forEach(t => { t._likes = counts[t.id] || 0; });
+  if(ONLINE()){
+    const ids = list.map(t => t.id);
+    const { data } = await sb.from('likes').select('track_id').in('track_id', ids);
+    const counts = {};
+    (data || []).forEach(l => { counts[l.track_id] = (counts[l.track_id] || 0) + 1; });
+    list.forEach(t => { t._likes = counts[t.id] || 0; likeCountsMap[t.id] = counts[t.id] || 0; });
+    saveLikeCounts();
+  } else {
+    list.forEach(t => { t._likes = likeCountsMap[t.id] || 0; });
+  }
 }
 async function loadFeed(){
   showLoading(true);
-  const { data } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at', { ascending:false });
+  let list = null;
+  if(ONLINE()){
+    const { data, error } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at', { ascending:false });
+    if(!error){ list = data || []; saveCache('feed', list); }
+  }
+  if(!list){
+    list = loadCache('feed') || [];
+    showOfflineBar(offLabel());
+  } else {
+    showOfflineBar('');
+  }
   showLoading(false);
-  let list = data || [];
-  if(list.length){
+  if(ONLINE() && list.length){
     try{
       const { data: follows } = await sb.from('follows').select('following_id').eq('follower_id', me.id);
       if(follows && follows.length){
@@ -542,8 +717,13 @@ async function loadFeed(){
   $id('feedempty').style.display = list.length ? 'none' : 'block';
 }
 async function refreshLikes(){
-  const { data } = await sb.from('likes').select('track_id').eq('user_id', me.id);
-  likedIds = new Set((data || []).map(l => l.track_id));
+  let arr = null;
+  if(ONLINE()){
+    const { data, error } = await sb.from('likes').select('track_id').eq('user_id', me.id);
+    if(!error){ arr = data || []; saveCache('mylikes', arr); }
+  }
+  if(!arr) arr = loadCache('mylikes') || [];
+  likedIds = new Set(arr.map(l => l.track_id));
 }
 function renderTrackList(containerId, list){
   const box = $id(containerId);
@@ -559,7 +739,7 @@ function renderTrackList(containerId, list){
     const dname = (t.profiles && t.profiles.display_name) || t.artist || 'Пользователь';
     const liked = likedIds.has(t.id);
     row.innerHTML =
-      '<div class="art"><img src="' + coverSrc(t) + '" alt=""></div>' +
+      '<div class="art"><img src="' + PLACEHOLDER + '" data-path="' + (t.cover_url ? esc(t.cover_url) : '') + '" alt=""></div>' +
       '<div class="tinfo"><div class="tname">' + esc(t.title) + '</div>' +
       '<div class="tsub">' + esc(dname) + ' <b class="tuser">@' + esc(uname) + '</b></div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
@@ -571,9 +751,11 @@ function renderTrackList(containerId, list){
     row.querySelector('.heart').onclick = ev => { ev.stopPropagation(); toggleLike(t); };
     box.appendChild(row);
   });
+  hydrateArt(box);
 }
 async function toggleLike(t){
   if(!t) return;
+  if(!ONLINE()) return alertApp('Нет сети — лайк сохранится, когда появится интернет', false);
   if(likedIds.has(t.id)){
     const { error } = await sb.from('likes').delete().match({ track_id:t.id, user_id:me.id });
     if(error) return;
@@ -583,8 +765,11 @@ async function toggleLike(t){
     if(error) return;
     likedIds.add(t.id);
   }
+  saveCache('mylikes', Array.from(likedIds).map(id => ({ track_id:id })));
   const { count } = await sb.from('likes').select('*', { count:'exact', head:true }).eq('track_id', t.id);
   t._likes = count || 0;
+  likeCountsMap[t.id] = t._likes;
+  saveLikeCounts();
   document.querySelectorAll('.heart[data-tid="' + t.id + '"]').forEach(h => {
     h.classList.toggle('on', likedIds.has(t.id));
     const c = h.querySelector('span');
@@ -601,7 +786,9 @@ function updateLikeUI(t){
 
 /* ===== ШТОРКА-ПЛЕЕР ===== */
 function applyTrackToSheet(t){
-  $id('p-cover').src = coverSrc(t);
+  const cov = $id('p-cover');
+  cov.src = PLACEHOLDER;
+  if(t.cover_url) mediaFor('img', t.cover_url).then(s => { if(s) cov.src = s; });
   $id('p-title').textContent = t.title;
   $id('p-artist').textContent = t.artist || '';
   const uname = (t.profiles && t.profiles.username) || 'user';
@@ -624,11 +811,20 @@ function openSheetPlayer(idx, list){
   $id('sheetplayer').classList.add('show');
   document.body.classList.add('mini-on');
 }
-function playCurrent(){
+async function playCurrent(){
   const t = window._playlist[window._pidx];
   if(!t) return;
   playingId = t.id;
-  audio.src = url(t.file_url);
+  const key = 'aud_' + t.file_url;
+  const blob = await mediaGet(key);
+  if(blob){
+    audio.src = URL.createObjectURL(blob);
+  } else {
+    audio.src = url(t.file_url);
+    if(ONLINE()){
+      fetch(url(t.file_url)).then(r => r.ok ? r.blob() : null).then(b => b && mediaPut(key, b)).catch(() => {});
+    }
+  }
   audio.play().catch(() => {});
 }
 function nextTrack(){
@@ -667,6 +863,9 @@ $id('p-prog').addEventListener('input', () => {
   audio.currentTime = ($id('p-prog').value / 1000) * audio.duration;
 });
 $id('p-prog').addEventListener('change', () => { isSeeking = false; });
+audio.addEventListener('error', () => {
+  if(!ONLINE()) alertApp('Этот трек ещё не сохранён офлайн. Включите сеть и включите его один раз — он запомнится', false);
+});
 audio.addEventListener('loadedmetadata', () => { if(audio.duration) $id('p-dur').textContent = fmt(audio.duration); });
 audio.addEventListener('timeupdate', () => {
   if(!isSeeking && audio.duration){
@@ -689,9 +888,12 @@ audio.addEventListener('play', async () => {
   const t = window._playlist[window._pidx];
   if(!t || lastCounted === t.id) return;
   lastCounted = t.id;
+  if(!ONLINE()) return;
   const { data: rpc } = await sb.rpc('register_play', { track_id: t.id });
-  if(rpc !== null && rpc !== undefined) t.plays_count = rpc;
-  $id('p-plays').textContent = playsText(t.plays_count || 0);
+  if(rpc !== null && rpc !== undefined){
+    t.plays_count = rpc;
+    $id('p-plays').textContent = playsText(t.plays_count || 0);
+  }
 });
 
 /* ===== МИНИ-ПЛЕЕР ===== */
@@ -700,7 +902,9 @@ function updateMini(){
   if(!t || !audio.src) return;
   $id('mini-title').textContent = t.title;
   $id('mini-artist').textContent = t.artist || '';
-  $id('mini-art').src = coverSrc(t);
+  const art = $id('mini-art');
+  art.src = PLACEHOLDER;
+  if(t.cover_url) mediaFor('img', t.cover_url).then(s => { if(s) art.src = s; });
 }
 $id('mini-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
 $id('mini-mid').onclick = () => {
@@ -709,12 +913,26 @@ $id('mini-mid').onclick = () => {
 
 /* ===== ЛЮДИ: ВКЛАДКА И ПОИСК ===== */
 async function loadPeople(q){
-  let query = sb.from('profiles').select('*').order('display_name');
-  if(q) query = query.or('username.ilike.%' + q + '%,display_name.ilike.%' + q + '%');
-  const { data } = await query.limit(20);
+  let list = null;
+  if(ONLINE()){
+    let query = sb.from('profiles').select('*').order('display_name');
+    if(q) query = query.or('username.ilike.%' + q + '%,display_name.ilike.%' + q + '%');
+    const { data, error } = await query.limit(20);
+    if(!error){ list = data || []; if(!q) saveCache('people', list); }
+  }
+  if(!list){
+    list = loadCache('people') || [];
+    if(q){
+      list = list.filter(p =>
+        (p.username || '').toLowerCase().indexOf(q) >= 0 ||
+        (p.display_name || '').toLowerCase().indexOf(q) >= 0
+      );
+    }
+    showOfflineBar(offLabel());
+  }
   const box = $id('peoplebox');
   box.innerHTML = '';
-  const list = (data || []).filter(p => !me || p.user_id !== me.id);
+  list = list.filter(p => !me || p.user_id !== me.id);
   if(!list.length){ box.style.display = 'none'; return; }
   box.style.display = 'block';
   list.forEach(p => {
@@ -761,28 +979,48 @@ $id('fsearch').addEventListener('input', () => {
 /* ===== ЧУЖОЙ ПРОФИЛЬ И ПОДПИСКА ===== */
 async function openUserProfile(uname){
   showLoading(true);
-  const { data: p } = await sb.from('profiles').select('*').eq('username', uname).maybeSingle();
-  if(!p){ showLoading(false); alertApp('Профиль не найден', false); return; }
-  const { data: tr } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').eq('user_id', p.user_id).order('created_at', { ascending:false });
+  let p = null, tracks = [], followers = 0;
+  if(ONLINE()){
+    const { data: pp } = await sb.from('profiles').select('*').eq('username', uname).maybeSingle();
+    if(pp){
+      p = pp;
+      const { data: tr } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').eq('user_id', p.user_id).order('created_at', { ascending:false });
+      tracks = tr || [];
+      const { count: fc } = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id);
+      followers = fc || 0;
+      saveCache('uprof_' + uname, { p: p, tracks: tracks, followers: followers });
+    }
+  }
+  if(!p){
+    const c = loadCache('uprof_' + uname);
+    if(c){ p = c.p; tracks = c.tracks || []; followers = c.followers || 0; showOfflineBar(offLabel()); }
+  }
   showLoading(false);
+  if(!p){
+    alertApp(ONLINE() ? 'Профиль не найден' : 'Нет сети и нет сохранённого профиля', false);
+    return;
+  }
   $id('u-name').textContent = p.display_name || 'Профиль';
   $id('u-user').textContent = '@' + p.username;
   paintAvatar($id('u-ava'), p);
-  $id('u-banner').style.backgroundImage = p.banner_url ? 'url(' + url(p.banner_url) + ')' : '';
-  const tracks = tr || [];
+  setImgBg($id('u-banner'), p.banner_url);
   await loadLikeCounts(tracks);
   renderTrackList('u-tracks-list', tracks);
   $id('u-tracks').textContent = tracks.length;
   $id('u-plays').textContent = tracks.reduce((s, t) => s + (t.plays_count || 0), 0);
-  const { count: fc } = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id);
-  $id('u-followers').textContent = fc || 0;
-  const { data: myf } = await sb.from('follows').select('*').match({ follower_id:me.id, following_id:p.user_id }).maybeSingle();
+  $id('u-followers').textContent = followers;
+  let myf = null;
+  if(ONLINE()){
+    const { data } = await sb.from('follows').select('*').match({ follower_id:me.id, following_id:p.user_id }).maybeSingle();
+    myf = data;
+  }
   viewingFollow = !!myf;
   const btn = $id('subbtn');
   btn.style.display = me.id === p.user_id ? 'none' : 'block';
   btn.classList.toggle('out', viewingFollow);
   btn.textContent = viewingFollow ? 'Отписаться' : 'Подписаться';
   btn.onclick = async () => {
+    if(!ONLINE()) return alertApp('Нет сети — подписка недоступна офлайн', false);
     if(viewingFollow){
       await sb.from('follows').delete().match({ follower_id:me.id, following_id:p.user_id });
       viewingFollow = false;
@@ -815,6 +1053,7 @@ $id('ed-pick-banner').onclick = () => $id('ed-banner').click();
 $id('ed-ava').onchange = e => { edAva = e.target.files[0]; $id('ed-ava-name').textContent = edAva ? edAva.name : 'Не выбрана'; };
 $id('ed-banner').onchange = e => { edBanner = e.target.files[0]; $id('ed-banner-name').textContent = edBanner ? edBanner.name : 'Не выбран'; };
 $id('ed-save').onclick = async () => {
+  if(!ONLINE()) return alertApp('Нет сети — сохранение профиля недоступно офлайн', false);
   showLoading(true);
   const patch = {};
   const nn = $id('ed-user').value.trim().toLowerCase();
@@ -844,22 +1083,26 @@ $id('ed-save').onclick = async () => {
     return alertApp(error.message.indexOf('profiles_username_key') >= 0 ? 'Такой ник уже занят' : 'Не удалось сохранить', false);
   }
   meProfile = updated;
+  saveCache('profile', updated);
   paintProfile();
   $id('editmodal').classList.remove('show');
   alertApp('Профиль сохранён', true);
 };
 $id('ed-cancel').onclick = () => $id('editmodal').classList.remove('show');
 async function loadLiked(){
-  const ids = Array.from(likedIds);
-  if(!ids.length){
-    $id('lk-list').innerHTML = '';
-    $id('lk-empty').style.display = 'block';
-    return;
+  let list = [];
+  if(ONLINE()){
+    const ids = Array.from(likedIds);
+    if(ids.length){
+      const { data } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').in('id', ids);
+      const byId = {};
+      (data || []).forEach(t => { byId[t.id] = t; });
+      list = ids.map(i => byId[i]).filter(Boolean);
+      saveCache('likedlist', list);
+    }
+  } else {
+    list = loadCache('likedlist') || [];
   }
-  const { data } = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').in('id', ids);
-  const byId = {};
-  (data || []).forEach(t => { byId[t.id] = t; });
-  const list = ids.map(i => byId[i]).filter(Boolean);
   await loadLikeCounts(list);
   renderTrackList('lk-list', list);
 }
@@ -877,7 +1120,10 @@ $id('mine-theme').onclick = () => {
 $id('mine-logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 /* ===== ЗАГРУЗКА ТРЕКА ===== */
-$id('fab').onclick = () => $id('modal').classList.add('show');
+$id('fab').onclick = () => {
+  if(!ONLINE()) return alertApp('Нет сети — загрузка трека недоступна офлайн', false);
+  $id('modal').classList.add('show');
+};
 $id('up-cancel').onclick = () => $id('modal').classList.remove('show');
 $id('pick-audio').onclick = () => $id('up-audio').click();
 $id('pick-cover').onclick = () => $id('up-cover').click();
@@ -909,6 +1155,12 @@ $id('up-publish').onclick = async () => {
   });
   showLoading(false);
   if(e3) return alertApp('Не удалось опубликовать: ' + e3.message, false);
+  const newTrack = { user_id: me.id, title: title, artist: artist || meProfile.display_name, file_url: path, cover_url: coverPath, plays_count: 0, profiles: { username: meProfile.username, display_name: meProfile.display_name, avatar_url: meProfile.avatar_url } };
+  const cached = loadCache('feed') || [];
+  cached.unshift(newTrack);
+  saveCache('feed', cached);
+  mediaPut('aud_' + path, audioF);
+  if(coverF) mediaPut('img_' + coverPath, coverF);
   $id('modal').classList.remove('show');
   $id('up-name').value = ''; $id('up-artist').value = '';
   $id('up-audio-name').textContent = 'Файл не выбран';
@@ -928,21 +1180,20 @@ $id('nav-prof').onclick = () => { setScreen('scr-prof'); paintProfile(); };
   applyTheme(theme);
   let shown = false;
   const enter = async () => {
-    const { data: s } = await sb.auth.getSession();
-    const user = s && s.data && s.data.user;
-    if(!user) return;
-    me = user;
     try{
-      await loadProfile();
-      await refreshLikes();
+      const { data: s } = await sb.auth.getSession();
+      const user = s && s.data && s.data.user;
+      if(!user) return;
+      me = user;
+      try{
+        await loadProfile();
+        await refreshLikes();
+      }catch(e){}
+      if(!shown){
+        shown = true;
+        revealApp();
+      }
     }catch(e){}
-    if(!shown){
-      shown = true;
-      $id('auth').classList.add('hidden');
-      $id('app').classList.add('show');
-      paintProfile();
-      loadFeed();
-    }
   };
   sb.auth.onAuthStateChange((e, session) => {
     if(e === 'SIGNED_OUT'){ location.reload(); return; }
