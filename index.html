@@ -166,6 +166,14 @@
   </div>
 </div>
 
+<!-- ТЕКСТ ПЕСНИ -->
+<div id="t-modal" class="modal">
+  <div class="sheet tsheet">
+    <div class="thead"><h3>Текст песни</h3><button id="t-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
+    <div id="t-body"></div>
+  </div>
+</div>
+
 <!-- КОМПАКТНЫЙ ПЛЕЕР -->
 <div id="sheetplayer">
   <div id="sp-grab" class="grabzone">
@@ -182,9 +190,39 @@
   <div class="ptime"><span id="p-cur">0:00</span><span id="p-plays" class="mut small"></span><span id="p-dur">0:00</span></div>
   <div class="pcontrols">
     <button id="p-prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5l-11 7 11 7z"/></svg></button>
-    <button id="p-play" class="big"><svg id="p-playicon" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
+    <button id="p-play" class="big"><svg id="p-playicon" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg></button>
     <button id="p-next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
   </div>
+</div>
+
+<!-- РАСКРЫТЫЙ ПЛЕЕР -->
+<div id="fullplayer">
+  <div id="fp-grab" class="fphead">
+    <button id="fp-collapse" class="xbtn" aria-label="Свернуть"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
+    <span class="fpheadtitle">Играет сейчас</span>
+    <button id="fp-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
+  </div>
+  <div class="fpcoverwrap">
+    <img id="fp-cover" alt="">
+    <div id="fp-zleft" class="fpzone"></div>
+    <div id="fp-zright" class="fpzone"></div>
+  </div>
+  <div class="fpinfo">
+    <div class="fpmeta">
+      <div id="fp-title"></div>
+      <div id="fp-artist" class="mut small"></div>
+      <button id="fp-suser" class="tuser"></button>
+    </div>
+    <button id="fp-like" class="heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span id="fp-likecount">0</span></button>
+  </div>
+  <input id="fp-prog" type="range" min="0" max="1000" value="0">
+  <div class="ptime"><span id="fp-cur">0:00</span><span id="fp-plays" class="mut small"></span><span id="fp-dur">0:00</span></div>
+  <div class="pcontrols">
+    <button id="fp-prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5l-11 7 11 7z"/></svg></button>
+    <button id="fp-play" class="big"><svg id="fp-playicon" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg></button>
+    <button id="fp-next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+  </div>
+  <button id="fp-text" class="ghost fp-textbtn">Текст песни</button>
 </div>
 
 <!-- МИНИ-ПЛЕЕР -->
@@ -194,7 +232,7 @@
     <div id="mini-title"></div>
     <div id="mini-artist" class="mut small"></div>
   </div>
-  <button id="mini-play"><svg id="mini-playicon" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button>
+  <button id="mini-play"><svg id="mini-playicon" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg></button>
   <div class="mini-progwrap"><div id="mini-prog"></div></div>
 </div>
 
@@ -317,6 +355,13 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 @keyframes up{from{transform:translateY(60px);opacity:0}}
 .sheet h3{margin-bottom:14px;font-size:18px}
 .pick{width:100%;text-align:center;margin-top:10px}
+.tsheet{max-height:70vh;display:flex;flex-direction:column}
+.thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.thead h3{margin:0}
+#t-body{overflow:auto;font-size:14px;line-height:1.6;white-space:pre-wrap;padding-right:4px}
+
+.xbtn{width:34px;height:34px;border-radius:50%;background:var(--panel);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.xbtn svg{width:16px;height:16px}
 
 /* ===== КОМПАКТНЫЙ ПЛЕЕР ===== */
 #sheetplayer{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-radius:22px 22px 0 0;
@@ -326,10 +371,8 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 #sheetplayer.show{transform:translateY(0)}
 .grabzone{display:flex;align-items:center;gap:12px;padding-top:2px;position:relative;touch-action:none}
 .grabzone::before{content:'';position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:40px;height:4px;border-radius:4px;background:var(--mut);opacity:.4}
-.xbtn{width:34px;height:34px;border-radius:50%;background:var(--panel);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0;align-self:flex-start}
-.xbtn svg{width:16px;height:16px}
 #p-cover{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--panel);flex-shrink:0}
-#sp-mid{flex:1;min-width:0}
+#sp-mid{flex:1;min-width:0;cursor:pointer}
 #p-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #p-artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #p-suser{display:block;color:var(--ac2);font-weight:600;font-size:12.5px;padding:2px 0 0}
@@ -340,8 +383,31 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .ptime{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);margin-top:2px}
 .pcontrols{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:8px}
 .pcontrols svg{width:24px;height:24px;fill:currentColor}
-#p-play.big{width:54px;height:54px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2))}
-#p-play svg{width:26px;height:26px}
+#p-play.big,#fp-play.big{width:56px;height:56px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(139,92,246,.4)}
+#p-play svg,#fp-play svg{width:24px;height:24px;fill:#fff;margin-left:1px}
+
+/* ===== РАСКРЫТЫЙ ПЛЕЕР ===== */
+#fullplayer{position:fixed;left:0;right:0;bottom:0;z-index:56;height:68vh;background:var(--card);
+  border-radius:24px 24px 0 0;padding:12px 20px calc(16px + env(safe-area-inset-bottom));
+  transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);
+  box-shadow:0 -12px 44px rgba(0,0,0,.55);display:flex;flex-direction:column;overflow:auto}
+#fullplayer.show{transform:translateY(0)}
+.fphead{display:flex;align-items:center;justify-content:space-between;touch-action:none}
+.fpheadtitle{font-size:12px;color:var(--mut);font-weight:600;letter-spacing:.4px}
+.fpcoverwrap{position:relative;width:min(64vw,260px);margin:14px auto 0;flex-shrink:0}
+#fp-cover{width:100%;aspect-ratio:1/1;border-radius:20px;object-fit:cover;background:var(--panel)}
+.fpzone{position:absolute;top:0;bottom:0;width:50%;z-index:2}
+#fp-zleft{left:0}
+#fp-zright{right:0}
+.fpinfo{display:flex;align-items:flex-start;gap:10px;margin-top:14px}
+.fpmeta{flex:1;min-width:0}
+#fp-title{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fp-artist{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fp-suser{display:block;color:var(--ac2);font-weight:600;font-size:13px;padding:3px 0 0}
+#fp-like{flex-shrink:0;margin-top:4px}
+#fp-prog{width:100%;margin-top:12px;-webkit-appearance:none;appearance:none;height:4px;border-radius:3px;background:rgba(255,255,255,.15)}
+#fp-prog::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff}
+.fp-textbtn{margin-top:12px;text-align:center}
 
 #mini{position:fixed;left:10px;right:10px;bottom:10px;z-index:45;display:none;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:8px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #mini.show{display:flex}
@@ -349,7 +415,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 #mini-mid{flex:1;min-width:0;cursor:pointer}
 #mini-title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mini-play{width:40px;height:40px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;flex-shrink:0}
-#mini-play svg{width:18px;height:18px;fill:#fff}
+#mini-play svg{width:18px;height:18px;fill:#fff;margin-left:1px}
 .mini-progwrap{position:absolute;left:12px;right:12px;bottom:4px;height:3px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 #mini-prog{height:100%;width:0;background:linear-gradient(90deg,var(--ac1),var(--ac2))}
 
@@ -372,7 +438,8 @@ const sb = window.supabase.createClient(
 
 /* ===== СОСТОЯНИЕ ===== */
 let me = null, meProfile = null, currentTracks = [], likedIds = new Set();
-let playingId = null, isSeeking = false, lastCounted = null, viewingFollow = false;
+let playingId = null, isSeeking = false, viewingFollow = false;
+let playTimer = null;
 let explicitLogout = false;
 let theme = localStorage.getItem('fs_theme') || 'dark';
 window._playlist = []; window._pidx = -1;
@@ -424,7 +491,7 @@ function saveSess(s){ try{ localStorage.setItem('fs_sess', JSON.stringify(s)); }
 function loadSess(){ try{ const r = localStorage.getItem('fs_sess'); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
 function clearSess(){ try{ localStorage.removeItem('fs_sess'); }catch(e){} }
 
-/* ===== СЕТЬ: НАСТОЯЩАЯ ПРОВЕРКА ===== */
+/* ===== СЕТЬ ===== */
 let NET = navigator.onLine;
 function ONLINE(){ return NET; }
 async function netProbe(){
@@ -537,9 +604,19 @@ function cacheAllAudio(list){
     _cacheBusy = false;
   })();
 }
-function setImgBg(el, path){
+/* картинка ставится фоном только если реально загрузилась — иначе остаётся заглушка */
+function bgFromPath(el, path, then){
   if(!path){ el.style.backgroundImage = ''; return; }
-  mediaFor('img', path).then(src => { if(src) el.style.backgroundImage = 'url(' + src + ')'; });
+  mediaFor('img', path).then(src => {
+    if(!src) return;
+    const im = new Image();
+    im.onload = () => { el.style.backgroundImage = 'url(' + src + ')'; if(then) then(); };
+    im.onerror = () => { el.style.backgroundImage = ''; };
+    im.src = src;
+  });
+}
+function setImgBg(el, path){
+  bgFromPath(el, path, null);
 }
 function hydrateArt(box){
   if(!box) return;
@@ -547,6 +624,7 @@ function hydrateArt(box){
     const p = img.getAttribute('data-path');
     if(!p) return;
     mediaFor('img', p).then(src => { if(src) img.src = src; });
+    img.onerror = () => { img.src = PLACEHOLDER; };
   });
 }
 
@@ -724,13 +802,11 @@ async function loadProfile(){
   if(created) saveCache('profile', created);
 }
 function paintAvatar(el, p){
+  const initial = (p && p.display_name ? p.display_name[0] : 'F').toUpperCase();
+  el.textContent = initial;
+  el.style.backgroundImage = '';
   if(p && p.avatar_url){
-    el.textContent = '';
-    el.style.backgroundImage = '';
-    setImgBg(el, p.avatar_url);
-  } else {
-    el.style.backgroundImage = '';
-    el.textContent = (p && p.display_name ? p.display_name[0] : 'F').toUpperCase();
+    bgFromPath(el, p.avatar_url, () => { el.textContent = ''; });
   }
 }
 function paintProfile(){
@@ -878,11 +954,16 @@ async function toggleLike(t){
     const c = h.querySelector('span');
     if(c) c.textContent = t._likes;
   });
-  if(playingId === t.id) updateLikeUI(t);
+  if(playingId === t.id){ updateLikeUI(t); syncFullLike(t); }
   if($id('scr-liked').classList.contains('active')) loadLiked();
 }
 function updateLikeUI(t){
   const btn = $id('p-like'), cnt = $id('p-likecount');
+  btn.classList.toggle('on', likedIds.has(t.id));
+  cnt.textContent = likeCount(t);
+}
+function syncFullLike(t){
+  const btn = $id('fp-like'), cnt = $id('fp-likecount');
   btn.classList.toggle('on', likedIds.has(t.id));
   cnt.textContent = likeCount(t);
 }
@@ -892,12 +973,13 @@ function applyTrackToSheet(t){
   const cov = $id('p-cover');
   cov.src = PLACEHOLDER;
   if(t.cover_url) mediaFor('img', t.cover_url).then(s => { if(s) cov.src = s; });
+  cov.onerror = () => { cov.src = PLACEHOLDER; };
   $id('p-title').textContent = t.title;
   $id('p-artist').textContent = t.artist || '';
   const uname = (t.profiles && t.profiles.username) || 'user';
   const pu = $id('p-suser');
   pu.textContent = '@' + uname;
-  pu.onclick = () => { closeSheetPlayer(); openUserProfile(uname); };
+  pu.onclick = e => { e.stopPropagation(); closeAllPlayer(); openUserProfile(uname); };
   updateLikeUI(t);
   $id('p-plays').textContent = playsText(t.plays_count || 0);
 }
@@ -936,12 +1018,14 @@ function nextTrack(){
   if(!window._playlist.length) return;
   window._pidx = (window._pidx + 1) % window._playlist.length;
   applyTrackToSheet(window._playlist[window._pidx]);
+  if($id('fullplayer').classList.contains('show')) syncFullFromCompact();
   playCurrent();
 }
 function prevTrack(){
   if(!window._playlist.length) return;
   window._pidx = (window._pidx - 1 + window._playlist.length) % window._playlist.length;
   applyTrackToSheet(window._playlist[window._pidx]);
+  if($id('fullplayer').classList.contains('show')) syncFullFromCompact();
   playCurrent();
 }
 function closeSheetPlayer(){
@@ -949,8 +1033,52 @@ function closeSheetPlayer(){
   sp.classList.remove('show');
   sp.style.transform = '';
   document.body.classList.remove('mini-on');
+  closeFull();
 }
-/* свайп вниз по шапке плеера — закрыть */
+function closeAllPlayer(){
+  closeFull();
+  closeSheetPlayer();
+}
+/* ===== РАСКРЫТЫЙ ПЛЕЕР ===== */
+function syncFullFromCompact(){
+  const t = window._playlist[window._pidx];
+  if(!t) return;
+  const cov = $id('fp-cover');
+  cov.src = PLACEHOLDER;
+  if(t.cover_url) mediaFor('img', t.cover_url).then(s => { if(s) cov.src = s; });
+  cov.onerror = () => { cov.src = PLACEHOLDER; };
+  $id('fp-title').textContent = t.title;
+  $id('fp-artist').textContent = t.artist || '';
+  const uname = (t.profiles && t.profiles.username) || 'user';
+  const pu = $id('fp-suser');
+  pu.textContent = '@' + uname;
+  pu.onclick = () => { closeAllPlayer(); openUserProfile(uname); };
+  $id('fp-plays').textContent = playsText(t.plays_count || 0);
+  syncFullLike(t);
+}
+function openFull(){
+  syncFullFromCompact();
+  $id('fullplayer').classList.add('show');
+}
+function closeFull(){
+  $id('fullplayer').classList.remove('show');
+}
+/* двойной тап по обложке: право +10с, лево -10с */
+function bindTapZone(el, dir){
+  let last = 0;
+  el.addEventListener('click', () => {
+    const now = Date.now();
+    if(now - last < 400){
+      if(audio.duration){
+        audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + dir * 10));
+      }
+      last = 0;
+    } else last = now;
+  });
+}
+bindTapZone($id('fp-zleft'), -1);
+bindTapZone($id('fp-zright'), 1);
+/* свайп: вверх на компактном — раскрыть, вниз на раскрытом — свернуть */
 (function(){
   const zone = $id('sp-grab'), sp = $id('sheetplayer');
   let startY = null, dy = 0;
@@ -961,17 +1089,17 @@ function closeSheetPlayer(){
   }, { passive:true });
   zone.addEventListener('touchmove', e => {
     if(startY === null) return;
-    dy = Math.max(0, e.touches[0].clientY - startY);
-    sp.style.transform = 'translateY(' + dy + 'px)';
+    dy = e.touches[0].clientY - startY;
+    if(dy > 0) sp.style.transform = 'translateY(' + dy + 'px)';
   }, { passive:true });
   zone.addEventListener('touchend', () => {
     if(startY === null) return;
     sp.style.transition = '';
-    if(dy > 70){ closeSheetPlayer(); }
+    if(dy > 70){ closeAllPlayer(); }
+    else if(dy < -60){ sp.style.transform = ''; openFull(); }
     else { sp.style.transform = ''; }
     startY = null; dy = 0;
   });
-  /* мышь для отладки на компе */
   let mDown = false;
   zone.addEventListener('mousedown', e => {
     if(e.target.closest('.xbtn') || e.target.closest('.tuser') || e.target.closest('.heart')) return;
@@ -979,44 +1107,110 @@ function closeSheetPlayer(){
   });
   window.addEventListener('mousemove', e => {
     if(!mDown || startY === null) return;
-    dy = Math.max(0, e.clientY - startY);
-    sp.style.transform = 'translateY(' + dy + 'px)';
+    dy = e.clientY - startY;
+    if(dy > 0) sp.style.transform = 'translateY(' + dy + 'px)';
   });
   window.addEventListener('mouseup', () => {
     if(!mDown) return;
     mDown = false; sp.style.transition = '';
-    if(dy > 70) closeSheetPlayer(); else sp.style.transform = '';
+    if(dy > 70) closeAllPlayer();
+    else if(dy < -60){ sp.style.transform = ''; openFull(); }
+    else sp.style.transform = '';
     startY = null; dy = 0;
   });
+  /* тап по строке названия тоже раскрывает */
+  $id('sp-mid').addEventListener('click', e => {
+    if(e.target.closest('.tuser')) return;
+    openFull();
+  });
+  /* свайп вниз по шапке раскрытого — свернуть до компактного */
+  const fz = $id('fp-grab'), fp = $id('fullplayer');
+  let fy = null, fdy = 0;
+  fz.addEventListener('touchstart', e => {
+    if(e.target.closest('.xbtn')) return;
+    fy = e.touches[0].clientY; fdy = 0;
+    fp.style.transition = 'none';
+  }, { passive:true });
+  fz.addEventListener('touchmove', e => {
+    if(fy === null) return;
+    fdy = Math.max(0, e.touches[0].clientY - fy);
+    fp.style.transform = 'translateY(' + fdy + 'px)';
+  }, { passive:true });
+  fz.addEventListener('touchend', () => {
+    if(fy === null) return;
+    fp.style.transition = '';
+    if(fdy > 90){ closeFull(); }
+    else { fp.style.transform = ''; }
+    fy = null; fdy = 0;
+  });
+  let fmDown = false;
+  fz.addEventListener('mousedown', e => {
+    if(e.target.closest('.xbtn')) return;
+    fmDown = true; fy = e.clientY; fdy = 0; fp.style.transition = 'none';
+  });
+  window.addEventListener('mousemove', e => {
+    if(!fmDown || fy === null) return;
+    fdy = Math.max(0, e.clientY - fy);
+    fp.style.transform = 'translateY(' + fdy + 'px)';
+  });
+  window.addEventListener('mouseup', () => {
+    if(!fmDown) return;
+    fmDown = false; fp.style.transition = '';
+    if(fdy > 90) closeFull(); else fp.style.transform = '';
+    fy = null; fdy = 0;
+  });
 })();
-const ICON_PLAY = '<path d="M7 4.5v15l13-7.5-13-7.5Z"/>';
-const ICON_PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+const ICON_PLAY = '<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/>';
+const ICON_PAUSE = '<rect x="6" y="5" width="4.5" height="14" rx="1.6"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.6"/>';
 function updateIcons(){
-  $id('p-playicon').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE;
-  $id('mini-playicon').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE;
+  const ico = audio.paused ? ICON_PLAY : ICON_PAUSE;
+  $id('p-playicon').innerHTML = ico;
+  $id('fp-playicon').innerHTML = ico;
+  $id('mini-playicon').innerHTML = ico;
 }
-$id('ps-close').onclick = closeSheetPlayer;
+$id('ps-close').onclick = closeAllPlayer;
+$id('fp-close').onclick = closeAllPlayer;
+$id('fp-collapse').onclick = closeFull;
 $id('p-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
+$id('fp-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
 $id('p-like').onclick = async () => {
+  const t = window._playlist[window._pidx];
+  if(t) await toggleLike(t);
+};
+$id('fp-like').onclick = async () => {
   const t = window._playlist[window._pidx];
   if(t) await toggleLike(t);
 };
 $id('p-prev').onclick = prevTrack;
 $id('p-next').onclick = nextTrack;
-$id('p-prog').addEventListener('input', () => {
-  if(!audio.duration) return;
-  isSeeking = true;
-  audio.currentTime = ($id('p-prog').value / 1000) * audio.duration;
-});
-$id('p-prog').addEventListener('change', () => { isSeeking = false; });
+$id('fp-prev').onclick = prevTrack;
+$id('fp-next').onclick = nextTrack;
+function bindSeek(inputId, apply){
+  const el = $id(inputId);
+  el.addEventListener('input', () => {
+    if(!audio.duration) return;
+    isSeeking = true;
+    apply((el.value / 1000) * audio.duration);
+  });
+  el.addEventListener('change', () => { isSeeking = false; });
+}
+bindSeek('p-prog', v => audio.currentTime = v);
+bindSeek('fp-prog', v => audio.currentTime = v);
 audio.addEventListener('error', () => {
   if(!NET) alertApp('Этот трек ещё не докачался офлайн. Включите сеть — приложение скачает его само', false);
 });
-audio.addEventListener('loadedmetadata', () => { if(audio.duration) $id('p-dur').textContent = fmt(audio.duration); });
+audio.addEventListener('loadedmetadata', () => {
+  if(audio.duration){
+    $id('p-dur').textContent = fmt(audio.duration);
+    $id('fp-dur').textContent = fmt(audio.duration);
+  }
+});
 audio.addEventListener('timeupdate', () => {
   if(!isSeeking && audio.duration){
     $id('p-prog').value = (audio.currentTime / audio.duration) * 1000;
+    $id('fp-prog').value = (audio.currentTime / audio.duration) * 1000;
     $id('p-cur').textContent = fmt(audio.currentTime);
+    $id('fp-cur').textContent = fmt(audio.currentTime);
   }
   if(audio.duration){
     $id('mini-prog').style.width = (audio.currentTime / audio.duration * 100) + '%';
@@ -1027,20 +1221,54 @@ audio.addEventListener('play', () => {
   updateMini();
   $id('mini').classList.add('show');
   document.body.classList.add('mini-on');
-});
-audio.addEventListener('pause', updateIcons);
-audio.addEventListener('ended', nextTrack);
-audio.addEventListener('play', async () => {
   const t = window._playlist[window._pidx];
-  if(!t || lastCounted === t.id) return;
-  lastCounted = t.id;
-  if(!NET) return;
-  const { data: rpc } = await sb.rpc('register_play', { track_id: t.id });
-  if(rpc !== null && rpc !== undefined){
-    t.plays_count = rpc;
-    $id('p-plays').textContent = playsText(t.plays_count || 0);
-  }
+  if(!t || !NET) return;
+  clearTimeout(playTimer);
+  playTimer = setTimeout(async () => {
+    try{
+      const { data: rpc } = await sb.rpc('register_play', { p_track_id: t.id });
+      if(rpc === 1){
+        t.plays_count = (t.plays_count || 0) + 1;
+        $id('p-plays').textContent = playsText(t.plays_count);
+        $id('fp-plays').textContent = playsText(t.plays_count);
+      }
+    }catch(e){}
+  }, 3000);
 });
+audio.addEventListener('pause', () => {
+  clearTimeout(playTimer);
+  updateIcons();
+});
+audio.addEventListener('ended', nextTrack);
+
+/* ===== ТЕКСТ ПЕСНИ ===== */
+$id('fp-text').onclick = async () => {
+  const t = window._playlist[window._pidx];
+  if(!t) return;
+  $id('t-modal').classList.add('show');
+  const box = $id('t-body');
+  const key = 'fs_lyr_' + t.id;
+  const cached = localStorage.getItem(key);
+  if(cached){ box.textContent = cached; return; }
+  if(!NET){ box.textContent = 'Нет сети — текст недоступен офлайн'; return; }
+  box.textContent = 'Ищу текст песни...';
+  try{
+    const artist = encodeURIComponent((t.artist || '').trim());
+    const title = encodeURIComponent((t.title || '').trim());
+    const r = await fetch('https://api.lyrics.ovh/v1/' + artist + '/' + title);
+    if(!r.ok) throw new Error('no');
+    const j = await r.json();
+    if(j.lyrics){
+      localStorage.setItem(key, j.lyrics);
+      box.textContent = j.lyrics;
+    } else {
+      box.textContent = 'Текст для этой песни не найден. Убедись, что у трека верно указан исполнитель.';
+    }
+  }catch(e){
+    box.textContent = 'Не удалось найти текст. Проверь интернет или название трека и исполнителя.';
+  }
+};
+$id('t-close').onclick = () => $id('t-modal').classList.remove('show');
 
 /* ===== МИНИ-ПЛЕЕР ===== */
 function updateMini(){
@@ -1051,10 +1279,14 @@ function updateMini(){
   const art = $id('mini-art');
   art.src = PLACEHOLDER;
   if(t.cover_url) mediaFor('img', t.cover_url).then(s => { if(s) art.src = s; });
+  art.onerror = () => { art.src = PLACEHOLDER; };
 }
 $id('mini-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
 $id('mini-mid').onclick = () => {
-  if(window._pidx >= 0) openSheetPlayer(window._pidx, window._playlist);
+  if(window._pidx >= 0){
+    openSheetPlayer(window._pidx, window._playlist);
+    openFull();
+  }
 };
 
 /* ===== ЛЮДИ: ВКЛАДКА И ПОИСК ===== */
@@ -1330,7 +1562,10 @@ $id('ed-save').onclick = async () => {
     if(!file) return null;
     const path = me.id + '/' + name + '_' + Date.now();
     const { error } = await sb.storage.from('tracks').upload(path, file, { upsert:true });
-    if(error) return null;
+    if(error){
+      alertApp('Ошибка загрузки файла: ' + error.message, false);
+      return null;
+    }
     return path;
   };
   const a = await upload(edAva, 'ava');
