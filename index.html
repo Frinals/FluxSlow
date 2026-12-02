@@ -78,12 +78,33 @@
       <div><b id="st-plays">0</b><span>прослушиваний</span></div>
     </div>
     <div class="menu">
+      <button id="mine-stats">Статистика</button>
+      <button id="mine-notif">Уведомления<span id="notifbadge" class="nbadge"></span></button>
       <button id="mine-edit">Редактировать профиль</button>
       <button id="mine-likes">Понравившиеся</button>
       <button id="mine-theme">Тема</button>
       <div id="themepanel" class="themepanel"></div>
       <button id="mine-logout" class="danger">Выйти</button>
     </div>
+  </section>
+
+  <section id="scr-stats" class="screen">
+    <button id="stx-back" class="ghost back">Назад</button>
+    <h2>Статистика</h2>
+    <div class="stats">
+      <div><b id="sx-tracks">0</b><span>треков</span></div>
+      <div><b id="sx-plays">0</b><span>прослушиваний</span></div>
+      <div><b id="sx-followers">0</b><span>подписчиков</span></div>
+    </div>
+    <div id="sx-list"></div>
+    <div id="sx-empty" class="empty">Нет треков для статистики</div>
+  </section>
+
+  <section id="scr-notif" class="screen">
+    <button id="nt-back" class="ghost back">Назад</button>
+    <h2>Уведомления</h2>
+    <div id="nt-list" style="margin-top:12px"></div>
+    <div id="nt-empty" class="empty">Пока нет уведомлений</div>
   </section>
 
   <section id="scr-liked" class="screen">
@@ -258,6 +279,8 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 .heart.on{color:#ec4899}
 .heart.on svg{fill:#ec4899}
+.delbtn{color:var(--mut);padding:8px;border-radius:12px}
+.delbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .playmini{width:38px;height:38px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .playmini svg{width:18px;height:18px;fill:currentColor}
 .prow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:8px}
@@ -273,6 +296,12 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .menu{display:flex;flex-direction:column;gap:8px}
 .menu button{text-align:left;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:16px}
 .menu button.danger{color:#f87171}
+.nbadge{display:none;min-width:20px;height:20px;border-radius:10px;background:var(--ac2);color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;padding:0 5px;margin-left:6px}
+.nrow{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:8px}
+.nico{width:38px;height:38px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nico svg{width:18px;height:18px;fill:#fff}
+.ntext{font-size:14px;line-height:1.4;word-break:break-word}
+.ndate{font-size:11.5px;color:var(--mut);margin-top:3px}
 .themepanel{display:none;flex-direction:column;gap:8px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:16px}
 .themepanel.open{display:flex}
 .themeopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--border);font-size:14px}
@@ -356,9 +385,13 @@ function plural(n, one, few, many){
   return many;
 }
 function playsText(n){ return n + ' ' + plural(n, 'прослушивание', 'прослушивания', 'прослушиваний'); }
-function likeCount(t){ return t._likes !== undefined ? t._likes : (t.likes_count || 0); }
+function likesText(n){ return n + ' ' + plural(n, 'лайк', 'лайка', 'лайков'); }
+function likeCount(t){ return t._likes !== undefined ? t._likes : (likeCountsMap[t.id] || 0); }
+function numFmt(n){ return (n || 0).toLocaleString('ru-RU'); }
 const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><rect width="100" height="100" fill="url(#gg)"/><path d="M50 28v29a11 11 0 1 1-6-10V24h28v14H50z" fill="rgba(255,255,255,.9)"/></svg>');
 function coverSrc(t){ return t && t.cover_url ? url(t.cover_url) : PLACEHOLDER; }
+function isMod(){ return !!(meProfile && meProfile.is_mod); }
+function canDelete(t){ return !!(t && me && (t.user_id === me.id || isMod())); }
 function alertAuth(msg, ok){
   const a = $id('a-auth');
   a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
@@ -379,7 +412,7 @@ window.onerror = function(msg, src, line){
   try{ alertApp('Ошибка кода: ' + msg + ' (строка ' + line + ')', false); }catch(e){}
 };
 
-/* ===== СЕССИЯ: СВОЯ СТРАХОВОЧНАЯ КОПИЯ ===== */
+/* ===== СЕССИЯ: СТРАХОВОЧНАЯ КОПИЯ ===== */
 function saveSess(s){ try{ localStorage.setItem('fs_sess', JSON.stringify(s)); }catch(e){} }
 function loadSess(){ try{ const r = localStorage.getItem('fs_sess'); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
 function clearSess(){ try{ localStorage.removeItem('fs_sess'); }catch(e){} }
@@ -432,7 +465,7 @@ function offLabel(){
 }
 window.addEventListener('online', async () => {
   await netProbe();
-  if(me && NET){ loadFeed(); paintProfile(); }
+  if(me && NET){ loadFeed(); paintProfile(); loadNotifs(false); }
 });
 window.addEventListener('offline', () => { NET = false; syncOffbar(); });
 
@@ -565,8 +598,9 @@ function renderWeb(){
 function setScreen(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   $id(id).classList.add('active');
+  const mine = (id === 'scr-prof' || id === 'scr-liked' || id === 'scr-stats' || id === 'scr-notif');
   $id('nav-feed').classList.toggle('on', id === 'scr-feed');
-  $id('nav-prof').classList.toggle('on', id === 'scr-prof' || id === 'scr-liked');
+  $id('nav-prof').classList.toggle('on', mine);
   window.scrollTo(0,0);
 }
 function revealApp(){
@@ -575,6 +609,7 @@ function revealApp(){
   syncOffbar();
   paintProfile();
   loadFeed();
+  loadNotifs(false);
 }
 
 /* ===== АВТОРИЗАЦИЯ ===== */
@@ -781,20 +816,38 @@ function renderTrackList(containerId, list){
     const uname = (t.profiles && t.profiles.username) || 'user';
     const dname = (t.profiles && t.profiles.display_name) || t.artist || 'Пользователь';
     const liked = likedIds.has(t.id);
+    const del = canDelete(t) ? '<button class="delbtn" title="Удалить"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>' : '';
     row.innerHTML =
       '<div class="art"><img src="' + PLACEHOLDER + '" data-path="' + (t.cover_url ? esc(t.cover_url) : '') + '" alt=""></div>' +
       '<div class="tinfo"><div class="tname">' + esc(t.title) + '</div>' +
       '<div class="tsub">' + esc(dname) + ' <b class="tuser">@' + esc(uname) + '</b></div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
       '<button class="heart' + (liked ? ' on' : '') + '" data-tid="' + t.id + '"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>' + likeCount(t) + '</span></button>' +
+      del +
       '<button class="playmini"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button></div>';
     row.querySelector('.tinfo').onclick = () => openSheetPlayer(idx, list);
     row.querySelector('.playmini').onclick = ev => { ev.stopPropagation(); openSheetPlayer(idx, list); };
     row.querySelector('.tuser').onclick = ev => { ev.stopPropagation(); openUserProfile(uname); };
     row.querySelector('.heart').onclick = ev => { ev.stopPropagation(); toggleLike(t); };
+    const delBtn = row.querySelector('.delbtn');
+    if(delBtn) delBtn.onclick = ev => { ev.stopPropagation(); deleteTrack(t); };
     box.appendChild(row);
   });
   hydrateArt(box);
+}
+async function deleteTrack(t){
+  if(!NET) return alertApp('Нет сети — удаление недоступно офлайн', false);
+  if(!canDelete(t)) return;
+  if(!confirm('Удалить трек «' + t.title + '»?')) return;
+  showLoading(true);
+  const { error } = await sb.from('tracks').delete().eq('id', t.id);
+  showLoading(false);
+  if(error) return alertApp('Не удалось удалить: ' + error.message, false);
+  try{ if(t.file_url) await sb.storage.from('tracks').remove([t.file_url]); }catch(e){}
+  try{ if(t.cover_url) await sb.storage.from('tracks').remove([t.cover_url]); }catch(e){}
+  alertApp(t.user_id !== me.id ? 'Трек удалён (модерация)' : 'Трек удалён', true);
+  loadFeed();
+  paintProfile();
 }
 async function toggleLike(t){
   if(!t) return;
@@ -1083,7 +1136,113 @@ async function openUserProfile(uname){
 }
 $id('ub-back').onclick = () => { setScreen('scr-feed'); loadFeed(); };
 
+/* ===== СТАТИСТИКА ===== */
+async function loadStats(){
+  setScreen('scr-stats');
+  showLoading(true);
+  let tracks = null, followers = null;
+  if(NET){
+    const r = await sb.from('tracks').select('id, title, plays_count').eq('user_id', me.id).order('plays_count', { ascending:false });
+    if(!r.error){ tracks = r.data || []; saveCache('mystats', tracks); }
+    const fc = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', me.id);
+    if(!fc.error) followers = fc.count || 0;
+  }
+  if(!tracks) tracks = loadCache('mystats') || [];
+  if(followers === null){
+    const f = loadCache('followers_me');
+    followers = (f && f.n) || 0;
+  } else {
+    saveCache('followers_me', { n: followers });
+  }
+  showLoading(false);
+  $id('sx-tracks').textContent = numFmt(tracks.length);
+  $id('sx-plays').textContent = numFmt(tracks.reduce((s, t) => s + (t.plays_count || 0), 0));
+  $id('sx-followers').textContent = numFmt(followers);
+  const box = $id('sx-list');
+  box.innerHTML = '';
+  $id('sx-empty').style.display = tracks.length ? 'none' : 'block';
+  tracks.forEach(t => {
+    const row = document.createElement('div');
+    row.className = 'trow';
+    const lk = likeCountsMap[t.id];
+    row.innerHTML =
+      '<div class="tinfo" style="cursor:default"><div class="tname">' + esc(t.title) + '</div>' +
+      '<div class="tsub">' + playsText(t.plays_count || 0) + (lk !== undefined ? ' · ' + likesText(lk) : '') + '</div></div>' +
+      '<div style="font-weight:700;flex-shrink:0">' + numFmt(t.plays_count || 0) + '</div>';
+    box.appendChild(row);
+  });
+}
+$id('stx-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
+
+/* ===== УВЕДОМЛЕНИЯ ===== */
+const NICON = {
+  plays: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>',
+  follow: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6" fill="none" stroke="#fff" stroke-width="2"/></svg>',
+  deleted: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="#fff" stroke-width="2"/></svg>'
+};
+function nTime(iso){
+  const d = new Date(iso);
+  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2);
+}
+async function loadNotifs(render){
+  if(!me || !NET) return;
+  try{
+    const { data, error } = await sb.from('notifications')
+      .select('*').eq('user_id', me.id)
+      .order('created_at', { ascending:false }).limit(50);
+    if(error) return;
+    const list = data || [];
+    const unread = list.filter(n => !n.read).length;
+    const badge = $id('notifbadge');
+    if(badge){
+      badge.textContent = unread > 99 ? '99+' : unread;
+      badge.style.display = unread ? 'inline-block' : 'none';
+    }
+    saveCache('notifs', list);
+    if(render) renderNotifs(list);
+  }catch(e){}
+}
+function renderNotifs(list){
+  const box = $id('nt-list');
+  box.innerHTML = '';
+  $id('nt-empty').style.display = list.length ? 'none' : 'block';
+  list.forEach(n => {
+    const row = document.createElement('div');
+    row.className = 'nrow';
+    row.innerHTML =
+      '<div class="nico">' + (NICON[n.type] || NICON.plays) + '</div>' +
+      '<div style="flex:1;min-width:0"><div class="ntext">' + esc(n.text) + '</div>' +
+      '<div class="ndate">' + nTime(n.created_at) + '</div></div>';
+    box.appendChild(row);
+  });
+  markRead(list);
+}
+async function markRead(list){
+  const ids = list.filter(n => !n.read).map(n => n.id);
+  if(!ids.length) return;
+  try{
+    await sb.from('notifications').update({ read: true }).in('id', ids);
+    const badge = $id('notifbadge');
+    if(badge) badge.style.display = 'none';
+  }catch(e){}
+}
+$id('mine-notif').onclick = async () => {
+  setScreen('scr-notif');
+  if(NET){
+    showLoading(true);
+    await loadNotifs(true);
+    showLoading(false);
+  } else {
+    const cached = loadCache('notifs') || [];
+    renderNotifs(cached);
+    syncOffbar();
+  }
+};
+$id('nt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
+setInterval(() => loadNotifs(false), 45000);
+
 /* ===== МОЁ ===== */
+$id('mine-stats').onclick = () => loadStats();
 let edAva = null, edBanner = null;
 $id('mine-edit').onclick = async () => {
   if(!meProfile){
@@ -1243,7 +1402,6 @@ $id('nav-prof').onclick = () => { setScreen('scr-prof'); paintProfile(); };
     try{
       let { data: s } = await sb.auth.getSession();
       let user = s && s.session && s.session.user;
-      /* страховка: если библиотека потеряла сессию — восстанавливаем из своей копии */
       if(!user){
         const saved = loadSess();
         if(saved && saved.access_token){
