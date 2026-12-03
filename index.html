@@ -426,13 +426,24 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .pl-desc{color:var(--mut);font-size:13px;margin:6px 0 4px;line-height:1.45}
 .pl-price{font-weight:800;font-size:16px;margin-bottom:4px}
 
+/* модалки */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
+.modal.show{display:flex}
+.sheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px;animation:up .3s}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.sheet h3{margin-bottom:14px;font-size:18px}
+.pick{width:100%;text-align:center;margin-top:10px}
+.cmodal{position:fixed;inset:0;z-index:52;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
+.cmodal.show{display:flex}
+.csheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px;animation:up .3s}
+.tsheet{max-height:70vh;display:flex;flex-direction:column}
+.thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.thead h3{margin:0}
+#t-body{overflow:auto;font-size:14px;line-height:1.6;white-space:pre-wrap;padding-right:4px}
 .xbtn{width:34px;height:34px;border-radius:50%;background:var(--panel);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .xbtn svg{width:16px;height:16px}
 
 /* ===== КАРТА FS ===== */
-.cmodal{position:fixed;inset:0;z-index:52;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
-.cmodal.show{display:flex}
-.csheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px;animation:up .3s}
 #cstage{display:flex;justify-content:center;padding:18px 0;perspective:1000px}
 #c3d{transform-style:preserve-3d;animation:cardpop .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes cardpop{from{transform:scale(.22) translateY(40px);opacity:.4}}
@@ -533,7 +544,7 @@ let playTimer = null;
 let playedLocal = {};
 let explicitLogout = false;
 let theme = localStorage.getItem('fs_theme') || 'dark';
-let myCards = [], myPlan = 'none', myPlanUntil = null;
+let myCards = [];
 window._playlist = []; window._pidx = -1;
 const audio = new Audio();
 audio.preload = 'metadata';
