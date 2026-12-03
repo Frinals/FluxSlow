@@ -9,6 +9,8 @@
 <body>
 <div id="snowbox"></div>
 <div class="cobweb-overlay"></div>
+<div class="blob blob-a"></div>
+<div class="blob blob-b"></div>
 
 <!-- ЭКРАН ВХОДА -->
 <div id="auth">
@@ -49,7 +51,7 @@
 
 <!-- ПРИЛОЖЕНИЕ -->
 <div id="app">
-  <header class="topbar">
+  <header class="topbar glass">
     <button id="burger" class="burgerbtn" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     <div class="topbrand">Flux<span>Slow</span></div>
     <div class="topspacer"></div>
@@ -58,8 +60,8 @@
   <div id="loading"><div class="spin"></div></div>
 
   <section id="scr-feed" class="screen active">
-    <input id="fsearch" placeholder="Поиск треков и людей">
-    <div id="feedtabs">
+    <input id="fsearch" class="glasslite" placeholder="Поиск треков и людей">
+    <div id="feedtabs" class="glasslite">
       <button data-ftab="tracks" class="on">Треки</button>
       <button data-ftab="people">Люди</button>
     </div>
@@ -75,18 +77,18 @@
     <h2 id="p-name"></h2>
     <div class="userrow"><div id="p-user" class="mut"></div><button id="p-badge" class="cbadge" style="display:none" aria-label="Карта"></button></div>
     <div class="stats">
-      <div><b id="st-tracks">0</b><span>треков</span></div>
-      <div><b id="st-plays">0</b><span>прослушиваний</span></div>
+      <div class="glasslite"><b id="st-tracks">0</b><span>треков</span></div>
+      <div class="glasslite"><b id="st-plays">0</b><span>прослушиваний</span></div>
     </div>
     <div class="menu">
-      <button id="mine-upload">Загрузить трек<span id="uplim" class="mut small" style="float:right"></span></button>
-      <button id="mine-stats">Статистика</button>
-      <button id="mine-notif">Уведомления<span id="notifbadge" class="nbadge"></span></button>
-      <button id="mine-edit">Редактировать профиль</button>
-      <button id="mine-likes">Понравившиеся</button>
-      <button id="mine-theme">Тема</button>
-      <div id="themepanel" class="themepanel"></div>
-      <button id="mine-logout" class="danger">Выйти</button>
+      <button id="mine-upload" class="glasslite">Загрузить трек<span id="uplim" class="mut small" style="float:right"></span></button>
+      <button id="mine-stats" class="glasslite">Статистика</button>
+      <button id="mine-notif" class="glasslite">Уведомления<span id="notifbadge" class="nbadge"></span></button>
+      <button id="mine-edit" class="glasslite">Редактировать профиль</button>
+      <button id="mine-likes" class="glasslite">Понравившиеся</button>
+      <button id="mine-theme" class="glasslite">Тема</button>
+      <div id="themepanel" class="themepanel glass"></div>
+      <button id="mine-logout" class="glasslite danger">Выйти</button>
     </div>
   </section>
 
@@ -94,9 +96,9 @@
     <button id="stx-back" class="ghost back">Назад</button>
     <h2>Статистика</h2>
     <div class="stats">
-      <div><b id="sx-tracks">0</b><span>треков</span></div>
-      <div><b id="sx-plays">0</b><span>прослушиваний</span></div>
-      <div><b id="sx-followers">0</b><span>подписчиков</span></div>
+      <div class="glasslite"><b id="sx-tracks">0</b><span>треков</span></div>
+      <div class="glasslite"><b id="sx-plays">0</b><span>прослушиваний</span></div>
+      <div class="glasslite"><b id="sx-followers">0</b><span>подписчиков</span></div>
     </div>
     <div id="sx-list"></div>
     <div id="sx-empty" class="empty">Нет треков для статистики</div>
@@ -112,29 +114,29 @@
   <section id="scr-wallet" class="screen">
     <button id="wt-back" class="ghost back">Назад</button>
     <h2>Валюта FS</h2>
-    <div class="wallbox">
-      <div class="wlab">Баланс</div>
+    <div class="wallbox glasslite">
+      <div class="wlab">Всего на картах</div>
       <div class="wbal"><b id="w-bal">0</b> FS</div>
       <div class="mut small">Пополнение — только через Supabase SQL, подделать нельзя</div>
     </div>
     <div id="w-cards"></div>
     <button id="w-newcard" class="btn grad">Создать карту</button>
-    <div class="mut small" style="margin-top:8px">Первая карта бесплатна. Каждая следующая — если на балансе есть 8 FS. Максимум 3.</div>
+    <div class="mut small" style="margin-top:8px">Первая карта бесплатна. Следующая — если суммарно на картах есть 8 FS. Максимум 3.</div>
   </section>
 
   <section id="scr-sub" class="screen">
     <button id="sb-back" class="ghost back">Назад</button>
     <h2>Подписка</h2>
-    <div id="sb-current" class="subcur"></div>
-    <div class="plancard">
+    <div id="sb-current" class="subcur glasslite"></div>
+    <div class="plancard glasslite">
       <div class="pl-title">Змей</div>
       <div class="pl-desc">Навсегда. 10 публикаций в месяц. Открывает карту «Змей».</div>
       <div class="pl-price">35 FS</div>
       <button id="sb-buy-snake" class="btn grad">Купить</button>
     </div>
-    <div class="plancard">
+    <div class="plancard glasslite">
       <div class="pl-title">Slowman</div>
-      <div class="pl-desc">30 дней. 18 публикаций в месяц. Открывает темы карт: Хэллоуин, Горыныч, Новый год.</div>
+      <div class="pl-desc">Навсегда. 18 публикаций — на всё время, лимит не обновляется. Открывает темы карт: Хэллоуин, Горыныч, Новый год.</div>
       <div class="pl-price">100 FS</div>
       <button id="sb-buy-slowman" class="btn grad">Купить</button>
     </div>
@@ -155,9 +157,9 @@
     <h2 id="u-name"></h2>
     <div class="userrow"><div id="u-user" class="mut"></div><button id="u-badge" class="cbadge" style="display:none" aria-label="Карта"></button></div>
     <div class="stats">
-      <div><b id="u-tracks">0</b><span>треков</span></div>
-      <div><b id="u-plays">0</b><span>прослушиваний</span></div>
-      <div><b id="u-followers">0</b><span>подписчиков</span></div>
+      <div class="glasslite"><b id="u-tracks">0</b><span>треков</span></div>
+      <div class="glasslite"><b id="u-plays">0</b><span>прослушиваний</span></div>
+      <div class="glasslite"><b id="u-followers">0</b><span>подписчиков</span></div>
     </div>
     <button id="subbtn" class="btn grad">Подписаться</button>
     <div id="u-tracks-list" style="margin-top:14px"></div>
@@ -166,7 +168,7 @@
 
 <!-- БОКОВОЕ МЕНЮ -->
 <div id="drawer-overlay"></div>
-<nav id="drawer">
+<nav id="drawer" class="glass">
   <div class="dbrand">Flux<span>Slow</span></div>
   <button data-nav="scr-feed">Лента</button>
   <button data-nav="scr-prof">Моё</button>
@@ -176,7 +178,7 @@
 
 <!-- МОДАЛКА ЗАГРУЗКИ ТРЕКА -->
 <div id="modal" class="modal">
-  <div class="sheet">
+  <div class="sheet glass">
     <h3>Новый трек</h3>
     <button id="pick-audio" class="ghost pick">Выбрать аудио</button>
     <div id="up-audio-name" class="mut small">Файл не выбран</div>
@@ -193,7 +195,7 @@
 
 <!-- МОДАЛКА РЕДАКТИРОВАНИЯ ПРОФИЛЯ -->
 <div id="editmodal" class="modal">
-  <div class="sheet">
+  <div class="sheet glass">
     <h3>Профиль</h3>
     <button id="ed-pick-ava" class="ghost pick">Аватар</button>
     <div id="ed-ava-name" class="mut small">Не выбрана</div>
@@ -208,17 +210,38 @@
   </div>
 </div>
 
+<!-- МОДАЛКА ПЕРЕВОДА -->
+<div id="sendmodal" class="modal">
+  <div class="sheet glass">
+    <h3>Перевести FS</h3>
+    <div class="mut small">С карты: <b id="send-from"></b> · Баланс: <b id="send-bal">0</b> FS</div>
+    <input id="send-nick" placeholder="Ник получателя (@ник)">
+    <input id="send-amount" type="number" min="1" placeholder="Сумма FS">
+    <button id="send-go" class="btn grad">Перевести</button>
+    <button id="send-cancel" class="ghost">Отмена</button>
+  </div>
+</div>
+
 <!-- ТЕКСТ ПЕСНИ -->
 <div id="t-modal" class="modal">
-  <div class="sheet tsheet">
+  <div class="sheet glass tsheet">
     <div class="thead"><h3>Текст песни</h3><button id="t-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
     <div id="t-body"></div>
   </div>
 </div>
 
+<!-- ТРАНЗАКЦИИ -->
+<div id="tx-modal" class="modal">
+  <div class="sheet glass tsheet">
+    <div class="thead"><h3>Транзакции</h3><button id="tx-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
+    <div id="tx-body"></div>
+    <div id="tx-empty" class="empty">Операций пока нет</div>
+  </div>
+</div>
+
 <!-- КАРТА FS -->
 <div id="cardmodal" class="cmodal">
-  <div class="csheet">
+  <div class="csheet glass">
     <div class="thead"><h3 id="cm-title">Карта</h3><button id="cm-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
     <div id="cstage">
       <div id="c3d"><div id="cface" class="cardface cf-basic">
@@ -235,7 +258,7 @@
 </div>
 
 <!-- КОМПАКТНЫЙ ПЛЕЕР -->
-<div id="sheetplayer">
+<div id="sheetplayer" class="glass">
   <div id="sp-grab" class="grabzone">
     <button id="ps-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
     <img id="p-cover" alt="">
@@ -256,7 +279,7 @@
 </div>
 
 <!-- РАСКРЫТЫЙ ПЛЕЕР -->
-<div id="fullplayer">
+<div id="fullplayer" class="glass">
   <div id="fp-grab" class="fphead">
     <button id="fp-collapse" class="xbtn" aria-label="Свернуть"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
     <span class="fpheadtitle">Играет сейчас</span>
@@ -286,7 +309,7 @@
 </div>
 
 <!-- МИНИ-ПЛЕЕР -->
-<div id="mini">
+<div id="mini" class="glass">
   <img id="mini-art" alt="">
   <div id="mini-mid">
     <div id="mini-title"></div>
@@ -299,16 +322,39 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
-  --bg:#0b0710; --card:#17111f; --panel:#221a2e; --text:#f2eef7; --mut:#9a8fb0;
-  --border:rgba(255,255,255,.09); --ac1:#8b5cf6; --ac2:#ec4899;
+  --bg:#000; --text:#f2eef7; --mut:#9a8fb0;
+  --glass:rgba(255,255,255,.055); --glassbrd:rgba(255,255,255,.12);
+  --b1:rgba(139,92,246,.16); --b2:rgba(236,72,153,.12);
+  --ac1:#8b5cf6; --ac2:#ec4899;
 }
-[data-theme=light]{--bg:#f4f2f8;--card:#ffffff;--panel:#ecebf3;--text:#1c1428;--mut:#6f6584;--border:rgba(0,0,0,.09)}
-[data-theme=violet]{--ac1:#a855f7;--ac2:#7c3aed;--bg:#0d0618;--card:#150a26;--panel:#221241}
-[data-theme=cyberpunk]{--ac1:#ff007f;--ac2:#00f0ff;--bg:#06080f;--card:#0c1020;--panel:#131a33}
-[data-theme=halloween]{--ac1:#ff5500;--ac2:#ff9900;--bg:#0d0802;--card:#1a1006;--panel:#2a1a08}
-[data-theme=new_year]{--ac1:#3b82f6;--ac2:#64ffda;--bg:#050b14;--card:#0c1626;--panel:#12233a}
+[data-theme=dark]{
+  --bg:#000; --b1:rgba(139,92,246,.18); --b2:rgba(236,72,153,.13);
+  --glass:rgba(255,255,255,.055); --glassbrd:rgba(255,255,255,.12);
+}
+[data-theme=light]{
+  --bg:#eef0f6; --text:#14101c; --mut:#5f5774;
+  --b1:rgba(124,58,237,.20); --b2:rgba(236,72,153,.16);
+  --glass:rgba(255,255,255,.62); --glassbrd:rgba(255,255,255,.85);
+}
+[data-theme=violet]{
+  --bg:#0d0618; --b1:rgba(168,85,247,.22); --b2:rgba(124,58,237,.16);
+  --ac1:#a855f7; --ac2:#7c3aed;
+}
+[data-theme=cyberpunk]{
+  --bg:#06080f; --b1:rgba(255,0,127,.18); --b2:rgba(0,240,255,.13);
+  --ac1:#ff007f; --ac2:#00f0ff;
+}
+[data-theme=halloween]{
+  --bg:#0d0802; --b1:rgba(255,85,0,.20); --b2:rgba(255,153,0,.14);
+  --ac1:#ff5500; --ac2:#ff9900;
+}
+[data-theme=new_year]{
+  --bg:#050b14; --b1:rgba(59,130,246,.20); --b2:rgba(100,255,218,.14);
+  --ac1:#3b82f6; --ac2:#64ffda;
+}
 
-body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;transition:background .3s,color .3s}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;transition:background .3s,color .3s;overflow-x:hidden}
 body.mini-on{padding-bottom:86px}
 svg{display:block}
 input,button{font:inherit;color:inherit;background:none;border:none;outline:none}
@@ -317,8 +363,31 @@ h2{font-size:20px;margin-top:6px}
 .mut{color:var(--mut)}
 .small{font-size:12px}
 
-#auth{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;
-  background:radial-gradient(80% 60% at 70% -10%,rgba(139,92,246,.25),transparent),radial-gradient(70% 60% at 20% 110%,rgba(236,72,153,.18),transparent),var(--bg)}
+/* фоновые цветные пятна под стеклом */
+.blob{position:fixed;border-radius:50%;filter:blur(70px);z-index:0;pointer-events:none;will-change:transform}
+.blob-a{width:62vw;height:62vw;left:-22vw;top:-12vw;background:var(--b1);animation:drift1 26s ease-in-out infinite alternate}
+.blob-b{width:56vw;height:56vw;right:-20vw;bottom:6vh;background:var(--b2);animation:drift2 32s ease-in-out infinite alternate}
+@keyframes drift1{from{transform:translate(0,0)}to{transform:translate(9vw,7vh)}}
+@keyframes drift2{from{transform:translate(0,0)}to{transform:translate(-8vw,-9vh)}}
+
+/* жидкое стекло */
+.glass{
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);
+  backdrop-filter:blur(22px) saturate(170%);
+  border:1px solid var(--glassbrd);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 34px rgba(0,0,0,.35);
+}
+[data-theme=light] .glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 30px rgba(30,20,60,.12)}
+.glasslite{
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(10px) saturate(150%);
+  backdrop-filter:blur(10px) saturate(150%);
+  border:1px solid var(--glassbrd);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 16px rgba(0,0,0,.22);
+}
+
+#auth{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:var(--bg)}
 #auth.hidden{display:none}
 .authwrap{width:100%;max-width:420px}
 .logo{width:92px;height:92px;border-radius:26px;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 10px 40px rgba(139,92,246,.45)}
@@ -326,56 +395,56 @@ h2{font-size:20px;margin-top:6px}
 .brand{text-align:center;font-size:34px}
 .brand span{color:var(--ac2)}
 .sub{text-align:center;color:var(--mut);margin:8px 0 22px;font-size:14.5px;line-height:1.45}
-.card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:20px}
-#tabs{display:flex;background:var(--panel);border-radius:16px;padding:4px;margin-bottom:6px}
+.card{padding:20px;border-radius:24px}
+#tabs{display:flex;background:rgba(0,0,0,.25);border-radius:16px;padding:4px;margin-bottom:6px}
 #tabs button{flex:1;padding:11px;border-radius:12px;color:var(--mut);font-weight:600;transition:all .2s}
 #tabs button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
 form label{display:block;font-size:12px;color:var(--mut);margin:14px 0 6px}
-form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--border)}
+form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--glassbrd)}
 .hint{min-height:18px;font-size:12px;margin-top:6px}
 .hint.ok{color:#4ade80}
 .hint.bad{color:#f87171}
 .alert{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:13px}
 .alert.show{display:block}
-.alert.bad{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.35)}
-.alert.good{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+.alert.bad{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+.alert.good{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
 .btn{display:block;width:100%;padding:15px;border-radius:16px;font-weight:600;margin-top:16px}
 .btn:disabled{opacity:.6}
-.grad{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
-.ghost{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px}
+.grad{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;box-shadow:0 8px 24px rgba(139,92,246,.35)}
+.ghost{background:rgba(255,255,255,.06);border:1px solid var(--glassbrd);border-radius:14px;padding:12px}
 
-#app{display:none}
+#app{display:none;position:relative;z-index:3}
 #app.show{display:block}
-.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--border);padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top))}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top));border-radius:0 0 22px 22px;border-top:none}
 .burgerbtn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--text)}
 .burgerbtn svg{width:22px;height:22px}
 .topbrand{flex:1;text-align:center;font-weight:800;font-size:18px}
 .topbrand span{color:var(--ac2)}
 .topspacer{width:40px}
-#drawer{position:fixed;top:0;left:0;bottom:0;width:min(74vw,300px);z-index:70;background:var(--card);border-right:1px solid var(--border);transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:18px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#drawer{position:fixed;top:0;left:0;bottom:0;width:min(74vw,300px);z-index:70;transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:18px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;border-radius:0 26px 26px 0}
 #drawer.open{transform:translateX(0)}
 #drawer .dbrand{font-weight:800;font-size:22px;margin:6px 0 14px}
 #drawer .dbrand span{color:var(--ac2)}
-#drawer button{text-align:left;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:16px;font-weight:600}
+#drawer button{text-align:left;padding:14px 16px;background:rgba(255,255,255,.05);border:1px solid var(--glassbrd);border-radius:16px;font-weight:600}
 #drawer button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-color:transparent}
-#drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:65;display:none}
+#drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:65;display:none}
 #drawer-overlay.show{display:block}
-#offbar{display:none;background:rgba(245,158,11,.2);color:var(--text);border-bottom:1px solid var(--border);font-size:12.5px;text-align:center;padding:6px 10px;font-weight:600}
+#offbar{display:none;background:rgba(245,158,11,.2);color:var(--text);border-bottom:1px solid var(--glassbrd);font-size:12.5px;text-align:center;padding:6px 10px;font-weight:600}
 #offbar.show{display:block}
-.screen{display:none;padding:16px 16px 40px}
+.screen{display:none;padding:16px 16px 40px;position:relative;z-index:3}
 .screen.active{display:block}
 #loading{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:60}
 #loading.show{display:flex}
 .spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 #fsearch{margin-bottom:12px}
-#feedtabs{display:flex;background:var(--panel);border-radius:14px;padding:4px;margin-bottom:14px}
-#feedtabs button{flex:1;padding:10px;border-radius:11px;color:var(--mut);font-weight:600}
+#feedtabs{display:flex;border-radius:16px;padding:4px;margin-bottom:14px;overflow:hidden}
+#feedtabs button{flex:1;padding:10px;border-radius:12px;color:var(--mut);font-weight:600}
 #feedtabs button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
-#feedtracks{display:flex;flex-direction:column;gap:8px}
-.trow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px;animation:fade .3s}
+#feedtracks{display:flex;flex-direction:column;gap:10px}
+.trow{display:flex;align-items:center;gap:12px;border-radius:18px;padding:10px;background:var(--glass);border:1px solid var(--glassbrd);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 14px rgba(0,0,0,.2);animation:fade .3s}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
-.art{width:52px;height:52px;border-radius:13px;overflow:hidden;flex-shrink:0;background:var(--panel)}
+.art{width:52px;height:52px;border-radius:14px;overflow:hidden;flex-shrink:0;background:rgba(255,255,255,.08)}
 .art img{width:100%;height:100%;object-fit:cover}
 .tinfo{flex:1;min-width:0;cursor:pointer}
 .tname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -387,60 +456,66 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .heart.on svg{fill:#ec4899}
 .delbtn{color:var(--mut);padding:8px;border-radius:12px}
 .delbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
-.playmini{width:38px;height:38px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.playmini{width:38px;height:38px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 14px rgba(139,92,246,.4)}
 .playmini svg{width:18px;height:18px;fill:currentColor}
-.prow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:8px}
+.prow{display:flex;align-items:center;gap:12px;border-radius:18px;padding:12px;margin-bottom:10px;background:var(--glass);border:1px solid var(--glassbrd)}
 .pava{width:44px;height:44px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
 .psee{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-radius:12px;padding:8px 14px;font-size:13px;font-weight:600}
 .empty{display:none;text-align:center;color:var(--mut);padding:40px 20px}
-.banner{height:110px;border-radius:0 0 20px 20px;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center}
-.ava{width:72px;height:72px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:-36px 0 8px 16px;border:3px solid var(--bg)}
+.banner{height:110px;border-radius:0 0 22px 22px;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center}
+.ava{width:72px;height:72px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:-36px 0 8px 16px;border:3px solid rgba(255,255,255,.15)}
 .userrow{display:flex;align-items:center;gap:8px}
-.cbadge{width:18px;height:18px;border-radius:50%;border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.4);flex-shrink:0;padding:0}
+.cbadge{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25);box-shadow:0 1px 4px rgba(0,0,0,.4);flex-shrink:0;padding:0}
 .stats{display:flex;gap:8px;margin:16px 0}
-.stats>div{flex:1;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+.stats>div{flex:1;border-radius:18px;padding:12px;text-align:center}
 .stats b{display:block;font-size:18px}
 .stats span{font-size:11.5px;color:var(--mut)}
 .menu{display:flex;flex-direction:column;gap:8px}
-.menu button{text-align:left;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.menu button{text-align:left;padding:14px 16px;border-radius:18px}
 .menu button.danger{color:#f87171}
 .nbadge{display:none;min-width:20px;height:20px;border-radius:10px;background:var(--ac2);color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;padding:0 5px;margin-left:6px}
-.nrow{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:8px}
+.nrow{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:12px;margin-bottom:10px;background:var(--glass);border:1px solid var(--glassbrd)}
 .nico{width:38px;height:38px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .nico svg{width:18px;height:18px;fill:#fff}
 .ntext{font-size:14px;line-height:1.4;word-break:break-word}
 .ndate{font-size:11.5px;color:var(--mut);margin-top:3px}
-.themepanel{display:none;flex-direction:column;gap:8px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.themepanel{display:none;flex-direction:column;gap:8px;padding:12px;border-radius:16px}
 .themepanel.open{display:flex}
-.themeopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--border);font-size:14px}
+.themeopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--glassbrd);font-size:14px}
 .themeopt.on{border-color:var(--ac2)}
 .dot{width:22px;height:22px;border-radius:50%;flex-shrink:0}
 .ghost.back{margin-bottom:10px}
 
-.wallbox{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;margin:12px 0}
+.wallbox{border-radius:22px;padding:18px;margin:12px 0}
 .wlab{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 .wbal{font-size:34px;font-weight:800;margin:6px 0 4px}
-.subcur{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px}
-.plancard{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:12px}
+.subcur{border-radius:18px;padding:12px 14px;margin:12px 0;font-size:14px}
+.plancard{border-radius:22px;padding:16px;margin-bottom:12px}
 .pl-title{font-weight:800;font-size:17px}
 .pl-desc{color:var(--mut);font-size:13px;margin:6px 0 4px;line-height:1.45}
 .pl-price{font-weight:800;font-size:16px;margin-bottom:4px}
 
 /* модалки */
-.modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(0,0,0,.5)}
 .modal.show{display:flex}
-.sheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px;animation:up .3s}
+.sheet{width:100%;border-radius:26px 26px 0 0;padding:20px;animation:up .3s}
 @keyframes up{from{transform:translateY(60px);opacity:0}}
 .sheet h3{margin-bottom:14px;font-size:18px}
 .pick{width:100%;text-align:center;margin-top:10px}
-.cmodal{position:fixed;inset:0;z-index:52;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}
+.cmodal{position:fixed;inset:0;z-index:52;display:none;align-items:flex-end;background:rgba(0,0,0,.5)}
 .cmodal.show{display:flex}
-.csheet{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px;animation:up .3s}
+.csheet{width:100%;border-radius:26px 26px 0 0;padding:20px;animation:up .3s}
 .tsheet{max-height:70vh;display:flex;flex-direction:column}
 .thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .thead h3{margin:0}
-#t-body{overflow:auto;font-size:14px;line-height:1.6;white-space:pre-wrap;padding-right:4px}
-.xbtn{width:34px;height:34px;border-radius:50%;background:var(--panel);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#t-body,#tx-body{overflow:auto;font-size:14px;line-height:1.6;padding-right:4px}
+#t-body{white-space:pre-wrap}
+.txrow{display:flex;justify-content:space-between;gap:10px;padding:11px 4px;border-bottom:1px solid var(--glassbrd);font-size:14px}
+.txamt{font-weight:700;flex-shrink:0}
+.txamt.plus{color:#4ade80}
+.txamt.minus{color:#f87171}
+.txdate{color:var(--mut);font-size:11.5px;margin-top:2px}
+.xbtn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.09);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .xbtn svg{width:16px;height:16px}
 
 /* ===== КАРТА FS ===== */
@@ -456,23 +531,48 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .cname{margin-top:10px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cnick{font-size:12px;opacity:.8}
 .cf-basic{background:linear-gradient(130deg,#2b2b34 0%,#101014 55%,#000 100%)}
-.cf-snake{background:radial-gradient(circle at 8px 8px,rgba(210,255,170,.12) 2.5px,transparent 3.6px),radial-gradient(circle at 16px 16px,rgba(210,255,170,.08) 2.5px,transparent 3.6px),linear-gradient(130deg,#0f5236,#052a1b);background-size:16px 16px,16px 16px,auto}
+.cf-snake{background:
+  radial-gradient(ellipse 26px 17px at 50% 0,rgba(190,255,150,.30) 38%,transparent 42%),
+  radial-gradient(ellipse 26px 17px at 0 16px,rgba(190,255,150,.22) 38%,transparent 42%),
+  radial-gradient(ellipse 26px 17px at 100% 16px,rgba(190,255,150,.22) 38%,transparent 42%),
+  radial-gradient(ellipse 26px 17px at 50% 32px,rgba(190,255,150,.30) 38%,transparent 42%),
+  radial-gradient(ellipse 26px 17px at 0 48px,rgba(190,255,150,.22) 38%,transparent 42%),
+  radial-gradient(ellipse 26px 17px at 100% 48px,rgba(190,255,150,.22) 38%,transparent 42%),
+  linear-gradient(160deg,#1c6b3a 0%,#0a3d1e 55%,#052312 100%);
+  background-size:64px 64px,64px 64px,64px 64px,64px 64px,64px 64px,64px 64px,auto}
 .cf-halloween{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M0 0L120 0M0 0L0 120M0 0L60 120M0 0L120 60M0 0L120 120' stroke='%23ff9900' stroke-opacity='.3' stroke-width='1.3' fill='none'/%3E%3C/svg%3E"),radial-gradient(circle at 85% 15%,rgba(255,120,20,.5),transparent 40%),radial-gradient(circle at 10% 90%,rgba(120,20,160,.5),transparent 45%),linear-gradient(130deg,#2b0a2e,#9a3412)}
 .cf-gorynych{background:radial-gradient(circle at 15% 88%,rgba(255,150,0,.55),transparent 38%),radial-gradient(circle at 50% 96%,rgba(255,60,0,.6),transparent 42%),radial-gradient(circle at 85% 84%,rgba(255,210,0,.4),transparent 38%),linear-gradient(135deg,#3a0c0c,#100303)}
-.cf-new_year{background:radial-gradient(circle at 80% 18%,rgba(255,255,255,.3),transparent 32%),radial-gradient(circle at 18% 72%,rgba(160,220,255,.22),transparent 36%),linear-gradient(130deg,#14416e,#081d34)}
-.cf-new_year::after{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.95) 1px,transparent 1.7px),radial-gradient(circle,rgba(170,230,255,.85) 1px,transparent 1.7px);background-size:74px 74px,118px 118px;opacity:.4;animation:twk 2.6s ease-in-out infinite alternate;pointer-events:none}
-@keyframes twk{from{opacity:.18}to{opacity:.55}}
+.cf-new_year{background:
+  radial-gradient(circle 3px at 12% 22%,rgba(255,255,255,.9) 40%,transparent 45%),
+  radial-gradient(circle 2px at 30% 64%,rgba(255,255,255,.8) 40%,transparent 45%),
+  radial-gradient(circle 3px at 52% 30%,rgba(255,255,255,.85) 40%,transparent 45%),
+  radial-gradient(circle 2px at 74% 58%,rgba(255,255,255,.8) 40%,transparent 45%),
+  radial-gradient(circle 3px at 88% 34%,rgba(255,255,255,.9) 40%,transparent 45%),
+  radial-gradient(circle 2px at 66% 82%,rgba(255,255,255,.7) 40%,transparent 45%),
+  radial-gradient(circle 2px at 20% 84%,rgba(255,255,255,.7) 40%,transparent 45%),
+  radial-gradient(ellipse 60px 26px at 8% 2%,rgba(255,255,255,.5),transparent 60%),
+  radial-gradient(ellipse 50px 20px at 96% 10%,rgba(255,255,255,.45),transparent 60%),
+  radial-gradient(ellipse 70px 24px at 90% 98%,rgba(255,255,255,.5),transparent 60%),
+  radial-gradient(ellipse 46px 18px at 4% 94%,rgba(255,255,255,.4),transparent 60%),
+  radial-gradient(circle at 50% 50%,rgba(180,225,255,.22),transparent 70%),
+  linear-gradient(160deg,#1a4f8a 0%,#0d2b52 50%,#071a33 100%)}
+.cf-new_year::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M17 2l2.4 5.8L25 10l-5.6 2.2L17 18l-2.4-5.8L9 10l5.6-2.2z' fill='%23ffffff' fill-opacity='.5'/%3E%3C/svg%3E");
+  background-size:34px 34px;
+  animation:twk 3.2s ease-in-out infinite alternate}
+@keyframes twk{from{opacity:.25}to{opacity:.7}}
 #cm-actions{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.cmrow{display:flex;gap:8px}
+.cmrow button{flex:1}
 
 /* ===== КОМПАКТНЫЙ ПЛЕЕР ===== */
-#sheetplayer{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-radius:22px 22px 0 0;
+#sheetplayer{position:fixed;left:8px;right:8px;bottom:0;z-index:55;border-radius:22px 22px 0 0;
   padding:10px 16px calc(14px + env(safe-area-inset-bottom));
-  transform:translateY(110%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
-  box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+  transform:translateY(110%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 #sheetplayer.show{transform:translateY(0)}
 .grabzone{display:flex;align-items:center;gap:12px;padding-top:2px;position:relative;touch-action:none}
 .grabzone::before{content:'';position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:40px;height:4px;border-radius:4px;background:var(--mut);opacity:.4}
-#p-cover{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--panel);flex-shrink:0}
+#p-cover{width:56px;height:56px;border-radius:14px;object-fit:cover;background:rgba(255,255,255,.08);flex-shrink:0}
 #sp-mid{flex:1;min-width:0;cursor:pointer}
 #p-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #p-artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
@@ -488,15 +588,15 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 #p-play svg,#fp-play svg{width:24px;height:24px;fill:#fff;margin-left:1px}
 
 /* ===== РАСКРЫТЫЙ ПЛЕЕР ===== */
-#fullplayer{position:fixed;left:0;right:0;bottom:0;z-index:56;height:68vh;background:var(--card);
-  border-radius:24px 24px 0 0;padding:12px 20px calc(16px + env(safe-area-inset-bottom));
+#fullplayer{position:fixed;left:0;right:0;bottom:0;z-index:56;height:68vh;
+  border-radius:26px 26px 0 0;padding:12px 20px calc(16px + env(safe-area-inset-bottom));
   transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);
-  box-shadow:0 -12px 44px rgba(0,0,0,.55);display:flex;flex-direction:column;overflow:auto}
+  display:flex;flex-direction:column;overflow:auto}
 #fullplayer.show{transform:translateY(0)}
 .fphead{display:flex;align-items:center;justify-content:space-between;touch-action:none}
 .fpheadtitle{font-size:12px;color:var(--mut);font-weight:600;letter-spacing:.4px}
 .fpcoverwrap{position:relative;width:min(64vw,260px);margin:14px auto 0;flex-shrink:0}
-#fp-cover{width:100%;aspect-ratio:1/1;border-radius:20px;object-fit:cover;background:var(--panel)}
+#fp-cover{width:100%;aspect-ratio:1/1;border-radius:22px;object-fit:cover;background:rgba(255,255,255,.08);box-shadow:0 14px 40px rgba(0,0,0,.45)}
 .fpzone{position:absolute;top:0;bottom:0;width:50%;z-index:2}
 #fp-zleft{left:0}
 #fp-zright{right:0}
@@ -510,9 +610,9 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 #fp-prog::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff}
 .fp-textbtn{margin-top:12px;text-align:center}
 
-#mini{position:fixed;left:10px;right:10px;bottom:10px;z-index:45;display:none;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:8px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#mini{position:fixed;left:8px;right:8px;bottom:8px;z-index:45;display:none;align-items:center;gap:10px;border-radius:20px;padding:8px 10px 10px}
 #mini.show{display:flex}
-#mini-art{width:44px;height:44px;border-radius:12px;object-fit:cover;background:var(--panel)}
+#mini-art{width:44px;height:44px;border-radius:12px;object-fit:cover;background:rgba(255,255,255,.08)}
 #mini-mid{flex:1;min-width:0;cursor:pointer}
 #mini-title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mini-play{width:40px;height:40px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -554,14 +654,15 @@ const PLANNAME = { none:'Без подписки', snake:'Змей', slowman:'Sl
 const THEMENAME = { basic:'Глянец', snake:'Змей', halloween:'Хэллоуин', gorynych:'Горыныч', new_year:'Новый год' };
 const THEME_GRAD = {
   basic:'linear-gradient(130deg,#2b2b34,#000)',
-  snake:'linear-gradient(130deg,#0f5236,#052a1b)',
+  snake:'linear-gradient(130deg,#1c6b3a,#052312)',
   halloween:'linear-gradient(130deg,#2b0a2e,#9a3412)',
   gorynych:'linear-gradient(130deg,#3a0c0c,#ff7a18)',
-  new_year:'linear-gradient(130deg,#14416e,#8fd0ff)'
+  new_year:'linear-gradient(130deg,#1a4f8a,#071a33)'
 };
-function planLevel(plan, until){
-  if(plan === 'slowman' && (!until || new Date(until) > new Date())) return 2;
-  if(plan === 'snake') return 1;
+function planLevel(plan){
+  if(plan === 'slowman' || plan === 'snake'){
+    return plan === 'slowman' ? 2 : 1;
+  }
   return 0;
 }
 function themeAllowed(t, lvl){
@@ -586,6 +687,7 @@ function playsText(n){ return n + ' ' + plural(n, 'прослушивание', 
 function likesText(n){ return n + ' ' + plural(n, 'лайк', 'лайка', 'лайков'); }
 function likeCount(t){ return t._likes !== undefined ? t._likes : (likeCountsMap[t.id] || 0); }
 function numFmt(n){ return (n || 0).toLocaleString('ru-RU'); }
+function totalBal(){ return myCards.reduce((s,c) => s + (c.balance || 0), 0); }
 const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><rect width="100" height="100" fill="url(#gg)"/><path d="M50 28v29a11 11 0 1 1-6-10V24h28v14H50z" fill="rgba(255,255,255,.9)"/></svg>');
 function isMod(){ return !!(meProfile && meProfile.is_mod); }
 function canDelete(t){ return !!(t && me && (t.user_id === me.id || isMod())); }
@@ -598,8 +700,8 @@ function alertApp(msg, ok){
   if(!a){
     a = document.createElement('div');
     a.id = 'a-app'; a.className = 'alert';
-    a.style.cssText = 'margin:0 20px 12px;position:relative;z-index:5';
-    $id('app').prepend(a);
+    a.style.cssText = 'margin:12px 20px 0;position:relative;z-index:5';
+    $id('app').insertBefore(a, $id('app').firstChild);
   }
   a.textContent = msg; a.className = 'alert show ' + (ok ? 'good' : 'bad');
   clearTimeout(alertApp._t);
@@ -757,7 +859,7 @@ function hydrateArt(box){
 
 /* ===== ТЕМЫ, СНЕГ, ПАУТИНА ===== */
 const THEMES = {
-  dark:{n:'Глянец (чёрная)',c:'linear-gradient(120deg,#8b5cf6,#ec4899)'},
+  dark:{n:'Чёрная',c:'linear-gradient(120deg,#3a3a3a,#000)'},
   light:{n:'Светлая',c:'linear-gradient(120deg,#2563eb,#3b82f6)'},
   violet:{n:'Виолет',c:'linear-gradient(120deg,#8b5cf6,#a855f7)'},
   cyberpunk:{n:'Киберпанк',c:'linear-gradient(120deg,#ff007f,#00f0ff)'},
@@ -950,10 +1052,11 @@ function paintAvatar(el, p){
 }
 function setBadge(el, p, cards){
   if(!el) return;
-  if(cards && cards.length){
+  const vis = (cards || []).filter(c => !c.hidden);
+  if(vis.length){
     el.style.display = 'inline-block';
-    el.style.background = THEME_GRAD[cards[0].theme] || THEME_GRAD.basic;
-    el.onclick = () => openCardModal(p, cards, p && me && p.user_id === me.id, cards[0]);
+    el.style.background = THEME_GRAD[vis[0].theme] || THEME_GRAD.basic;
+    el.onclick = () => openCardModal(p, vis, p && me && p.user_id === me.id, vis[0]);
   } else el.style.display = 'none';
 }
 function paintProfile(){
@@ -1523,7 +1626,7 @@ async function openUserProfile(uname){
       const { count: fc } = await sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id);
       followers = fc || 0;
       const { data: uc } = await sb.from('cards').select('*').eq('user_id', p.user_id).order('created_at');
-      uCards = uc || [];
+      uCards = (uc || []).filter(c => !c.hidden);
       saveCache('uprof_' + uname, { p: p, tracks: tracks, followers: followers });
     }
   }
@@ -1745,315 +1848,4 @@ async function loadLiked(){
     const ids = Array.from(likedIds);
     if(ids.length){
       let r = await sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').in('id', ids);
-      if(r.error && /relationship/i.test(r.error.message || '')){
-        r = await sb.from('tracks').select('*').in('id', ids);
-      }
-      const byId = {};
-      (r.data || []).forEach(t => { byId[t.id] = t; });
-      list = ids.map(i => byId[i]).filter(Boolean);
-      saveCache('likedlist', list);
-    }
-  } else {
-    list = loadCache('likedlist') || [];
-  }
-  await loadLikeCounts(list);
-  renderTrackList('lk-list', list);
-}
-$id('mine-likes').onclick = async () => {
-  setScreen('scr-liked');
-  await refreshLikes();
-  loadLiked();
-};
-$id('lk-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-$id('mine-theme').onclick = () => {
-  const p = $id('themepanel');
-  p.classList.toggle('open');
-  if(p.classList.contains('open')) buildThemePanel();
-};
-$id('mine-logout').onclick = async () => {
-  explicitLogout = true;
-  clearSess();
-  await sb.auth.signOut();
-  location.reload();
-};
-
-/* ===== ВАЛЮТА, КАРТЫ, ПОДПИСКА ===== */
-async function refreshMyCards(){
-  if(!me || !NET) return;
-  try{
-    const { data } = await sb.from('cards').select('*').eq('user_id', me.id).order('created_at');
-    myCards = data || [];
-    setBadge($id('p-badge'), meProfile, myCards);
-  }catch(e){}
-}
-async function loadWallet(){
-  setScreen('scr-wallet');
-  if(meProfile) $id('w-bal').textContent = numFmt(meProfile.balance || 0);
-  if(!NET){ syncOffbar(); renderCards(); return; }
-  showLoading(true);
-  await refreshMyCards();
-  if(meProfile){
-    const { data } = await sb.from('profiles').select('balance, sub_plan, sub_until').eq('user_id', me.id).maybeSingle();
-    if(data){
-      meProfile.balance = data.balance;
-      meProfile.sub_plan = data.sub_plan;
-      meProfile.sub_until = data.sub_until;
-      saveCache('profile', meProfile);
-    }
-  }
-  showLoading(false);
-  $id('w-bal').textContent = numFmt(meProfile ? (meProfile.balance || 0) : 0);
-  renderCards();
-}
-function renderCards(){
-  const box = $id('w-cards');
-  box.innerHTML = '';
-  if(!myCards.length){
-    box.innerHTML = '<div class="mut small" style="margin:10px 0">Карт пока нет — создай первую бесплатно</div>';
-    return;
-  }
-  myCards.forEach(c => {
-    const row = document.createElement('div');
-    row.className = 'trow';
-    row.innerHTML =
-      '<button class="cbadge" style="width:26px;height:26px;background:' + (THEME_GRAD[c.theme] || THEME_GRAD.basic) + '"></button>' +
-      '<div class="tinfo"><div class="tname">' + (THEMENAME[c.theme] || c.theme) + '</div>' +
-      '<div class="tsub">Баланс: ' + numFmt(meProfile ? (meProfile.balance || 0) : 0) + ' FS</div></div>' +
-      '<button class="psee">Открыть</button>';
-    const open = () => openCardModal(meProfile, myCards, true, c);
-    row.querySelector('.psee').onclick = open;
-    row.querySelector('.cbadge').onclick = open;
-    box.appendChild(row);
-  });
-}
-let cmCards = [], cmOwn = false, cmCurrent = null;
-function openCardModal(p, cards, own, selected){
-  if(!p) return;
-  cmCards = cards || []; cmOwn = !!own;
-  cmCurrent = selected || cmCards[0] || null;
-  $id('cm-title').textContent = p.display_name || 'Карта';
-  $id('cm-bal').textContent = numFmt(p.balance || 0);
-  $id('cm-name').textContent = p.display_name || '';
-  $id('cm-nick').textContent = '@' + (p.username || '');
-  const face = $id('cface');
-  face.className = 'cardface cf-' + (cmCurrent ? cmCurrent.theme : 'basic');
-  face.style.transform = '';
-  const acts = $id('cm-actions');
-  acts.innerHTML = '';
-  if(cmOwn){
-    const lvl = planLevel(meProfile.sub_plan, meProfile.sub_until);
-    const grid = document.createElement('div');
-    grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:6px';
-    Object.keys(THEMENAME).forEach(t => {
-      const b = document.createElement('button');
-      const ok = themeAllowed(t, lvl);
-      b.className = 'themeopt' + (cmCurrent && cmCurrent.theme === t ? ' on' : '');
-      b.style.cssText = 'flex:1 1 45%' + (ok ? '' : ';opacity:.45');
-      b.innerHTML = '<span class="dot" style="background:' + THEME_GRAD[t] + '"></span>' + THEMENAME[t] + (ok ? '' : ' 🔒');
-      b.onclick = async () => {
-        if(!ok) return alertApp('Эта тема открывается подпиской Slowman', false);
-        if(!cmCurrent) return;
-        const r = await sb.rpc('set_card_theme', { p_card_id: cmCurrent.id, p_theme: t });
-        if(r.data === 'ok'){
-          cmCurrent.theme = t;
-          face.className = 'cardface cf-' + t;
-          setBadge($id('p-badge'), meProfile, myCards);
-          renderCards();
-          alertApp('Тема карты обновлена', true);
-        } else alertApp('Не удалось сменить тему: ' + (r.data || ''), false);
-      };
-      grid.appendChild(b);
-    });
-    acts.appendChild(grid);
-  } else {
-    const note = document.createElement('div');
-    note.className = 'mut small';
-    note.style.textAlign = 'center';
-    note.textContent = 'Карта этого пользователя';
-    acts.appendChild(note);
-  }
-  $id('cardmodal').classList.add('show');
-}
-$id('cm-close').onclick = () => $id('cardmodal').classList.remove('show');
-(function(){
-  const el = $id('cface');
-  let down = false, sx = 0, sy = 0;
-  const start = (x, y) => { down = true; sx = x; sy = y; el.style.transition = 'none'; };
-  const move = (x, y) => {
-    if(!down) return;
-    const ry = (x - sx) * 0.5, rx = -(y - sy) * 0.3;
-    el.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
-  };
-  const end = () => {
-    if(!down) return;
-    down = false;
-    el.style.transition = 'transform .5s';
-    el.style.transform = 'rotateX(0deg) rotateY(0deg)';
-  };
-  el.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), { passive:true });
-  el.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY), { passive:true });
-  el.addEventListener('touchend', end);
-  el.addEventListener('mousedown', e => start(e.clientX, e.clientY));
-  window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
-  window.addEventListener('mouseup', end);
-})();
-$id('w-newcard').onclick = async () => {
-  if(!NET) return alertApp('Нет сети — создание карты недоступно офлайн', false);
-  showLoading(true);
-  const r = await sb.rpc('create_card', { p_theme: 'basic' });
-  showLoading(false);
-  const res = r.data;
-  if(res === 'ok'){ alertApp('Карта создана!', true); loadWallet(); }
-  else if(res === 'funds') alertApp('Для второй карты нужно минимум 8 FS на балансе', false);
-  else if(res === 'count') alertApp('Максимум 3 карты', false);
-  else alertApp('Не удалось создать карту' + (res ? (': ' + res) : ''), false);
-};
-async function loadSub(){
-  setScreen('scr-sub');
-  const lvl = planLevel(meProfile && meProfile.sub_plan, meProfile && meProfile.sub_until);
-  let txt = 'Подписка: ' + PLANNAME[meProfile ? meProfile.sub_plan : 'none'];
-  if(lvl === 2 && meProfile.sub_until){
-    const d = new Date(meProfile.sub_until);
-    txt += ' — до ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
-  }
-  $id('sb-current').textContent = txt;
-}
-async function buyPlan(plan){
-  if(!NET) return alertApp('Нет сети — покупка недоступна офлайн', false);
-  if(!confirm('Купить подписку? Сумма спишется с баланса FS.')) return;
-  showLoading(true);
-  const r = await sb.rpc('buy_subscription', { p_plan: plan });
-  showLoading(false);
-  if(r.error){
-    alertApp('Ошибка сервера: ' + r.error.message, false);
-    return;
-  }
-  if(r.data === 'ok'){
-    await loadProfile();
-    loadSub();
-    alertApp('Подписка активирована!', true);
-  } else if(r.data === 'funds') alertApp('Не хватает FS на балансе', false);
-  else alertApp('Не удалось оформить' + (r.data ? (': ' + r.data) : '') + '. Проверь, что SQL-триггер обновлён.', false);
-}
-$id('sb-buy-snake').onclick = () => buyPlan('snake');
-$id('sb-buy-slowman').onclick = () => buyPlan('slowman');
-$id('sb-cancel').onclick = async () => {
-  if(!NET) return alertApp('Нет сети', false);
-  if(!confirm('Отменить подписку?')) return;
-  showLoading(true);
-  const rr = await sb.rpc('cancel_subscription');
-  showLoading(false);
-  if(rr.error){ alertApp('Ошибка: ' + rr.error.message, false); return; }
-  await loadProfile();
-  loadSub();
-  alertApp('Подписка отменена', true);
-};
-$id('wt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-$id('sb-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-
-/* ===== ЗАГРУЗКА ТРЕКА (из «Моё») ===== */
-$id('mine-upload').onclick = () => {
-  if(!NET) return alertApp('Нет сети — загрузка трека недоступна офлайн', false);
-  $id('modal').classList.add('show');
-};
-$id('up-cancel').onclick = () => $id('modal').classList.remove('show');
-$id('pick-audio').onclick = () => $id('up-audio').click();
-$id('pick-cover').onclick = () => $id('up-cover').click();
-$id('up-audio').onchange = e => { const f = e.target.files[0]; $id('up-audio-name').textContent = f ? f.name : 'Файл не выбран'; };
-$id('up-cover').onchange = e => { const f = e.target.files[0]; $id('up-cover-name').textContent = f ? f.name : 'Файл не выбран'; };
-$id('up-publish').onclick = async () => {
-  const audioF = $id('up-audio').files[0];
-  const coverF = $id('up-cover').files[0];
-  const title = $id('up-name').value.trim();
-  const artist = $id('up-artist').value.trim();
-  if(!audioF) return alertApp('Выбери аудиофайл', false);
-  if(!title) return alertApp('Впиши название', false);
-  showLoading(true);
-  const path = me.id + '/' + Date.now() + '_' + audioF.name.replace(/[^\w.\-]/g, '_');
-  const { error: e1 } = await sb.storage.from('tracks').upload(path, audioF, { upsert:true });
-  if(e1){ showLoading(false); return alertApp('Не удалось загрузить аудио: ' + e1.message, false); }
-  let coverPath = null;
-  if(coverF){
-    const cp = me.id + '/cover_' + Date.now() + '_' + coverF.name.replace(/[^\w.\-]/g, '_');
-    const { error: e2 } = await sb.storage.from('tracks').upload(cp, coverF, { upsert:true });
-    if(!e2) coverPath = cp;
-  }
-  const { error: e3 } = await sb.from('tracks').insert({
-    user_id: me.id,
-    title: title,
-    artist: artist || meProfile.display_name,
-    file_url: path,
-    cover_url: coverPath
-  });
-  showLoading(false);
-  if(e3){
-    if(/can_publish|quota/i.test(e3.message || '')) return alertApp('Лимит публикаций исчерпан — нужна подписка', false);
-    return alertApp('Не удалось опубликовать: ' + e3.message, false);
-  }
-  const newTrack = { user_id: me.id, title: title, artist: artist || meProfile.display_name, file_url: path, cover_url: coverPath, plays_count: 0, profiles: { username: meProfile.username, display_name: meProfile.display_name, avatar_url: meProfile.avatar_url } };
-  const cached = loadCache('feed') || [];
-  cached.unshift(newTrack);
-  saveCache('feed', cached);
-  mediaPut('aud_' + path, audioF);
-  if(coverF) mediaPut('img_' + coverPath, coverF);
-  $id('modal').classList.remove('show');
-  $id('up-name').value = ''; $id('up-artist').value = '';
-  $id('up-audio-name').textContent = 'Файл не выбран';
-  $id('up-cover-name').textContent = 'Файл не выбран';
-  alertApp('Трек опубликован!', true);
-  loadFeed();
-  paintProfile();
-  refreshLimits();
-};
-$id('btn-refresh').onclick = () => loadFeed();
-
-/* ===== СТАРТ ===== */
-(async function init(){
-  applyTheme(theme);
-  await netProbe();
-  let shown = false;
-  const enter = async () => {
-    try{
-      let { data: s } = await sb.auth.getSession();
-      let user = s && s.session && s.session.user;
-      if(!user){
-        const saved = loadSess();
-        if(saved && saved.access_token){
-          try{
-            const r = await sb.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token });
-            if(r && r.data && r.data.session){
-              user = r.data.session.user;
-              saveSess(r.data.session);
-            }
-          }catch(e){}
-        }
-      }
-      if(!user) return;
-      me = user;
-      loadPlayedLocal();
-      try{
-        await loadProfile();
-        await refreshLikes();
-        await refreshMyCards();
-      }catch(e){
-        alertApp('Профиль: ' + e.message, false);
-      }
-      if(!shown){
-        shown = true;
-        revealApp();
-      }
-    }catch(e){}
-  };
-  sb.auth.onAuthStateChange((e, session) => {
-    if(e === 'SIGNED_IN' && session) saveSess(session);
-    if(e === 'SIGNED_OUT'){
-      if(explicitLogout){ clearSess(); location.reload(); }
-      return;
-    }
-    if(session) enter();
-  });
-  enter();
-})();
-</script>
-</body>
-</html>
+      if(r.error && /relationship/i.test(r.error
