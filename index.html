@@ -521,6 +521,7 @@ const sb = window.supabase.createClient(
   'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q',
   { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } }
 );
+const T_FAST = 6000, T_HEAVY = 8000, T_UPLOAD = 15000;
 let me = null, meProfile = null, currentTracks = [], likedIds = new Set();
 let myCards = [], pl = [], cur = -1, playingId = null, isSeeking = false;
 let playTimer = null, playedLocal = {}, explicitLogout = false;
@@ -587,14 +588,19 @@ function saveMyId(){ try{ if(me) localStorage.setItem('fs_me_id', me.id); }catch
 let NET = navigator.onLine;
 let REACHABLE = true;
 function probeNetwork(){
-  if(!NET){ REACHABLE = false; return; }
-  const done = ok => { REACHABLE = ok; syncOffbar(); if(ok && me) loadFeed(); };
-  const img = new Image();
+  if(!NET){ REACHABLE = false; syncOffbar(); return; }
   let settled = false;
-  const t = setTimeout(() => { if(!settled){ settled = true; done(false); } }, 4000);
-  img.onload = () => { if(!settled){ settled = true; clearTimeout(t); done(true); } };
-  img.onerror = () => { if(!settled){ settled = true; clearTimeout(t); done(true); } };
-  img.src = url('probe/ping_' + Date.now() + '.png');
+  const done = ok => {
+    if(settled) return;
+    settled = true;
+    REACHABLE = ok;
+    syncOffbar();
+    if(ok && me) loadFeed();
+  };
+  const t = setTimeout(() => done(false), 5000);
+  fetch(url('probe/ping_' + Date.now() + '.png'), { mode:'no-cors', cache:'no-store' })
+    .then(() => { clearTimeout(t); done(true); })
+    .catch(() => { clearTimeout(t); done(false); });
 }
 function saveCache(k, d){ try{ localStorage.setItem('fs_c_' + k, JSON.stringify(d)); localStorage.setItem('fs_c_ts', String(Date.now())); }catch(e){} }
 function loadCache(k){ try{ const r = localStorage.getItem('fs_c_' + k); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
@@ -766,14 +772,14 @@ $id('su-user').addEventListener('input', async () => {
     return;
   }
   if(!NET || !REACHABLE){ h.textContent = 'Нет сети — проверка ника недоступна'; h.className = 'hint bad'; return; }
-  const { data } = await withTimeout(sb.from('profiles').select('user_id').eq('username', v).maybeSingle(), 6000).catch(() => ({ data: null }));
+  const { data } = await withTimeout(sb.from('profiles').select('user_id').eq('username', v).maybeSingle(), T_FAST).catch(() => ({ data: null }));
   h.textContent = data ? 'Ник занят' : 'Ник свободен';
   h.className = 'hint ' + (data ? 'bad' : 'ok');
 });
 $id('f-login').onsubmit = async e => {
   e.preventDefault();
   if(!NET || !REACHABLE) return toast('Нет сети — включи интернет и попробуй ещё раз', false);
-  const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: $id('li-email').value.trim(), password: $id('li-pass').value }), 10000)
+  const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: $id('li-email').value.trim(), password: $id('li-pass').value }), T_HEAVY)
     .catch(() => ({ error: { message: 'Сеть не отвечает' } }));
   if(error) return toast(error.message === 'Сеть не отвечает' ? error.message : 'Неверная почта или пароль', false);
   $id('f-login').reset();
@@ -792,7 +798,7 @@ $id('f-signup').onsubmit = async e => {
     email: $id('su-email').value.trim(),
     password: $id('su-pass').value,
     options:{ data:{ display_name: $id('su-name').value.trim(), username: u } }
-  }), 10000).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+  }), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
   if(error) return toast(error.message, false);
   if(data.session){ me = data.user; saveSess(data.session); saveMyId(); enter(true); }
   else toast('Аккаунт создан! Проверь почту и войди.', true);
@@ -800,7 +806,7 @@ $id('f-signup').onsubmit = async e => {
 async function loadProfile(){
   let data = null;
   if(NET && REACHABLE){
-    const r = await withTimeout(sb.from('profiles').select('*').eq('user_id', me.id).maybeSingle(), 6000).catch(() => null);
+    const r = await withTimeout(sb.from('profiles').select('*').eq('user_id', me.id).maybeSingle(), T_FAST).catch(() => null);
     if(r && !r.error) data = r.data;
   }
   if(!data) data = loadCache('profile');
@@ -808,7 +814,7 @@ async function loadProfile(){
   let base = (me.user_metadata && me.user_metadata.username) || ('user' + Date.now().toString(36));
   let attempt = base;
   for(let i = 0; i < 5; i++){
-    const { data: taken } = await withTimeout(sb.from('profiles').select('user_id').eq('username', attempt).maybeSingle(), 5000).catch(() => ({ data: null }));
+    const { data: taken } = await withTimeout(sb.from('profiles').select('user_id').eq('username', attempt).maybeSingle(), T_FAST).catch(() => ({ data: null }));
     if(!taken) break;
     attempt = base + Math.floor(Math.random() * 90 + 10);
   }
@@ -816,7 +822,7 @@ async function loadProfile(){
     user_id: me.id,
     username: attempt,
     display_name: (me.user_metadata && me.user_metadata.display_name) || 'Пользователь'
-  }).select().single(), 8000);
+  }).select().single(), T_HEAVY);
   if(eC) throw eC;
   meProfile = created;
   saveCache('profile', created);
@@ -847,21 +853,14 @@ function paintProfile(){
   $id('p-name').textContent = meProfile.display_name || 'Пользователь';
   $id('p-user').textContent = '@' + (meProfile.username || 'user');
   setBadge($id('p-badge'), meProfile, myCards);
-  if(NET && REACHABLE){
-    withTimeout(sb.from('tracks').select('plays_count').eq('user_id', me.id), 6000).then(({ data }) => {
-      $id('st-tracks').textContent = (data || []).length;
-      $id('st-plays').textContent = (data || []).reduce((s, t) => s + (t.plays_count || 0), 0);
-    }).catch(() => {});
-  } else {
-    const mine = (loadCache('feed') || []).filter(t => t.user_id === me.id);
-    $id('st-tracks').textContent = mine.length;
-    $id('st-plays').textContent = mine.reduce((s, t) => s + (t.plays_count || 0), 0);
-  }
+  const mine = (currentTracks.length ? currentTracks : (loadCache('feed') || [])).filter(t => t.user_id === me.id);
+  $id('st-tracks').textContent = mine.length;
+  $id('st-plays').textContent = mine.reduce((s, t) => s + (t.plays_count || 0), 0);
 }
 async function refreshLimits(){
   if(!me || !NET || !REACHABLE) return;
   try{
-    const { data } = await withTimeout(sb.rpc('can_publish'), 6000);
+    const { data } = await withTimeout(sb.rpc('can_publish'), T_FAST);
     $id('uplim').textContent = data === false ? 'лимит исчерпан' : '';
   }catch(e){}
 }
@@ -869,7 +868,7 @@ async function loadLikeCounts(list){
   if(!list || !list.length) return;
   if(NET && REACHABLE){
     const ids = list.map(t => t.id);
-    const { data } = await withTimeout(sb.from('likes').select('track_id').in('track_id', ids), 6000).catch(() => ({ data: null }));
+    const { data } = await withTimeout(sb.from('likes').select('track_id').in('track_id', ids), T_FAST).catch(() => ({ data: null }));
     if(data){
       const c = {};
       (data || []).forEach(l => { c[l.track_id] = (c[l.track_id] || 0) + 1; });
@@ -881,28 +880,39 @@ async function loadLikeCounts(list){
   list.forEach(t => { t._likes = likeCountsMap[t.id] || 0; });
 }
 async function loadFeed(){
-  showLoading(true);
-  let list = null;
-  if(NET && REACHABLE){
-    let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at', { ascending:false }), 8000).catch(() => null);
-    if(!r || (r.error && /relationship/i.test(r.error.message || ''))){
-      r = await withTimeout(sb.from('tracks').select('*').order('created_at', { ascending:false }), 8000).catch(() => null);
-    }
-    if(r && !r.error){ list = r.data || []; saveCache('feed', list); }
+  const cached = loadCache('feed') || [];
+  if(cached.length){
+    currentTracks = cached;
+    await loadLikeCounts(cached);
+    renderTrackList('feedtracks', cached);
+    $id('feedempty').style.display = 'none';
+  } else {
+    showLoading(true);
   }
-  if(!list) list = loadCache('feed') || [];
-  showLoading(false);
   syncOffbar();
-  currentTracks = list;
-  await loadLikeCounts(list);
-  renderTrackList('feedtracks', list);
-  cacheAllAudio(list);
-  $id('feedempty').style.display = list.length ? 'none' : 'block';
+  if(!NET || !REACHABLE){
+    showLoading(false);
+    return;
+  }
+  let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
+  if(!r || (r.error && /relationship/i.test(r.error.message || ''))){
+    r = await withTimeout(sb.from('tracks').select('*').order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
+  }
+  showLoading(false);
+  if(r && !r.error && r.data){
+    saveCache('feed', r.data);
+    currentTracks = r.data;
+    await loadLikeCounts(r.data);
+    renderTrackList('feedtracks', r.data);
+    cacheAllAudio(r.data);
+    $id('feedempty').style.display = r.data.length ? 'none' : 'block';
+    paintProfile();
+  }
 }
 async function refreshLikes(){
   let arr = null;
   if(NET && REACHABLE){
-    const { data, error } = await withTimeout(sb.from('likes').select('track_id').eq('user_id', me.id), 6000).catch(() => ({ data: null, error: true }));
+    const { data, error } = await withTimeout(sb.from('likes').select('track_id').eq('user_id', me.id), T_FAST).catch(() => ({ data: null, error: true }));
     if(!error && data){ arr = data; saveCache('mylikes', arr); }
   }
   if(!arr) arr = loadCache('mylikes') || [];
@@ -947,23 +957,22 @@ async function deleteTrack(t){
   if(!NET || !REACHABLE) return toast('Нет сети — удаление недоступно офлайн', false);
   if(!confirm('Удалить трек «' + t.title + '»?')) return;
   showLoading(true);
-  const { error } = await withTimeout(sb.from('tracks').delete().eq('id', t.id), 8000).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+  const { error } = await withTimeout(sb.from('tracks').delete().eq('id', t.id), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
   showLoading(false);
   if(error) return toast('Не удалось удалить: ' + error.message, false);
   toast('Трек удалён', true);
   loadFeed();
-  paintProfile();
 }
 async function toggleLike(t){
   if(!NET || !REACHABLE) return toast('Нет сети — лайк недоступен офлайн', false);
   if(likedIds.has(t.id)){
-    await withTimeout(sb.from('likes').delete().match({ track_id: t.id, user_id: me.id }), 6000).catch(() => {});
+    await withTimeout(sb.from('likes').delete().match({ track_id: t.id, user_id: me.id }), T_FAST).catch(() => {});
     likedIds.delete(t.id);
   } else {
-    await withTimeout(sb.from('likes').insert({ track_id: t.id, user_id: me.id }), 6000).catch(() => {});
+    await withTimeout(sb.from('likes').insert({ track_id: t.id, user_id: me.id }), T_FAST).catch(() => {});
     likedIds.add(t.id);
   }
-  const { count } = await withTimeout(sb.from('likes').select('*', { count:'exact', head:true }).eq('track_id', t.id), 6000).catch(() => ({ count: t._likes || 0 }));
+  const { count } = await withTimeout(sb.from('likes').select('*', { count:'exact', head:true }).eq('track_id', t.id), T_FAST).catch(() => ({ count: t._likes || 0 }));
   t._likes = count || 0;
   likeCountsMap[t.id] = t._likes;
   try{ localStorage.setItem('fs_lc', JSON.stringify(likeCountsMap)); }catch(e){}
@@ -1158,7 +1167,7 @@ audio.addEventListener('play', () => {
   playTimer = setTimeout(async () => {
     if(!pl[cur] || playedLocal[t.id]) return;
     try{
-      const { data } = await withTimeout(sb.rpc('register_play', { p_track_id: t.id }), 6000);
+      const { data } = await withTimeout(sb.rpc('register_play', { p_track_id: t.id }), T_FAST);
       if(data === 1){
         t.plays_count = (t.plays_count || 0) + 1;
         $id('p-plays').textContent = playsText(t.plays_count);
@@ -1192,7 +1201,7 @@ $id('fp-text').onclick = async () => {
   if(!NET || !REACHABLE){ box.textContent = 'Нет сети — текст недоступен офлайн'; return; }
   box.textContent = 'Ищу текст песни...';
   try{
-    const r = await withTimeout(fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent((t.artist || '').trim()) + '/' + encodeURIComponent((t.title || '').trim())), 8000);
+    const r = await withTimeout(fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent((t.artist || '').trim()) + '/' + encodeURIComponent((t.title || '').trim())), T_HEAVY);
     if(!r.ok) throw new Error();
     const j = await r.json();
     if(j.lyrics){ localStorage.setItem(key, j.lyrics); box.textContent = j.lyrics; }
@@ -1203,7 +1212,7 @@ $id('t-close').onclick = () => $id('t-modal').classList.remove('show');
 async function refreshMyCards(){
   if(!me || !NET || !REACHABLE) return;
   try{
-    const { data } = await withTimeout(sb.from('cards').select('*').eq('user_id', me.id).order('created_at'), 8000);
+    const { data } = await withTimeout(sb.from('cards').select('*').eq('user_id', me.id).order('created_at'), T_HEAVY);
     if(data){
       myCards = data;
       saveCache('cards', data);
@@ -1219,14 +1228,6 @@ async function loadWallet(){
   if(!NET || !REACHABLE){ syncOffbar(); const c = loadCache('cards'); if(c) myCards = c; renderCards(); return; }
   showLoading(true);
   await refreshMyCards();
-  if(meProfile){
-    const { data } = await withTimeout(sb.from('profiles').select('sub_plan, sub_until').eq('user_id', me.id).maybeSingle(), 6000).catch(() => ({ data: null }));
-    if(data){
-      meProfile.sub_plan = data.sub_plan;
-      meProfile.sub_until = data.sub_until;
-      saveCache('profile', meProfile);
-    }
-  }
   showLoading(false);
   renderCards();
 }
@@ -1282,7 +1283,7 @@ function openCardModal(p, cards, own, selected){
       b.onclick = async () => {
         if(!ok) return toast('Эта тема открывается подпиской', false);
         if(!NET || !REACHABLE) return toast('Нет сети — смена темы недоступна офлайн', false);
-        const r = await withTimeout(sb.rpc('set_card_theme', { p_card_id: cmCurrent.id, p_theme: t }), 8000).catch(() => null);
+        const r = await withTimeout(sb.rpc('set_card_theme', { p_card_id: cmCurrent.id, p_theme: t }), T_HEAVY).catch(() => null);
         if(r && r.data === 'ok'){
           cmCurrent.theme = t;
           face.className = 'cardface cf-' + t;
@@ -1309,7 +1310,7 @@ function openCardModal(p, cards, own, selected){
     bHide.textContent = cmCurrent.hidden ? 'Показать' : 'Скрыть';
     bHide.onclick = async () => {
       if(!NET || !REACHABLE) return toast('Нет сети — недоступно офлайн', false);
-      const r = await withTimeout(sb.rpc('set_card_hidden', { p_card_id: cmCurrent.id, p_hidden: !cmCurrent.hidden }), 8000).catch(() => null);
+      const r = await withTimeout(sb.rpc('set_card_hidden', { p_card_id: cmCurrent.id, p_hidden: !cmCurrent.hidden }), T_HEAVY).catch(() => null);
       if(r && r.data === 'ok'){
         cmCurrent.hidden = !cmCurrent.hidden;
         bHide.textContent = cmCurrent.hidden ? 'Показать' : 'Скрыть';
@@ -1369,7 +1370,7 @@ $id('send-go').onclick = async () => {
   if(!nick) return toast('Впиши ник получателя', false);
   if(!amt || amt < 1) return toast('Впиши сумму', false);
   showLoading(true);
-  const r = await withTimeout(sb.rpc('transfer_funds', { p_from_card: sendCardId, p_to_username: nick, p_amount: amt }), 10000).catch(() => null);
+  const r = await withTimeout(sb.rpc('transfer_funds', { p_from_card: sendCardId, p_to_username: nick, p_amount: amt }), T_HEAVY).catch(() => null);
   showLoading(false);
   if(!r) return toast('Сеть не отвечает — перевод не прошёл', false);
   if(r.error) return toast('Ошибка: ' + r.error.message, false);
@@ -1394,7 +1395,7 @@ async function openTx(){
   const box = $id('tx-body');
   box.innerHTML = '<div class="mut small">Загрузка...</div>';
   $id('tx-empty').style.display = 'none';
-  const { data, error } = await withTimeout(sb.from('card_tx').select('*').eq('user_id', me.id).order('created_at', { ascending:false }).limit(50), 8000).catch(() => ({ data: null, error: true }));
+  const { data, error } = await withTimeout(sb.from('card_tx').select('*').eq('user_id', me.id).order('created_at', { ascending:false }).limit(50), T_HEAVY).catch(() => ({ data: null, error: true }));
   box.innerHTML = '';
   if(error || !data || !data.length){
     $id('tx-empty').style.display = 'block';
@@ -1414,7 +1415,7 @@ $id('tx-close').onclick = () => $id('tx-modal').classList.remove('show');
 $id('w-newcard').onclick = async () => {
   if(!NET || !REACHABLE) return toast('Нет сети — создание карты недоступно офлайн', false);
   showLoading(true);
-  const r = await withTimeout(sb.rpc('create_card', { p_theme: 'basic' }), 10000).catch(() => null);
+  const r = await withTimeout(sb.rpc('create_card', { p_theme: 'basic' }), T_HEAVY).catch(() => null);
   showLoading(false);
   const res = r && r.data;
   if(res === 'ok'){ toast('Карта создана — счёт 0 FS, переведи на неё деньги с другой карты', true); loadWallet(); }
@@ -1430,7 +1431,7 @@ async function buyPlan(plan){
   if(!NET || !REACHABLE) return toast('Нет сети — покупка недоступна офлайн', false);
   if(!confirm('Купить подписку? Деньги спишутся с первой карты.')) return;
   showLoading(true);
-  const r = await withTimeout(sb.rpc('buy_subscription', { p_plan: plan }), 10000).catch(() => null);
+  const r = await withTimeout(sb.rpc('buy_subscription', { p_plan: plan }), T_HEAVY).catch(() => null);
   showLoading(false);
   if(!r) return toast('Сеть не отвечает', false);
   if(r.error){ toast('Ошибка сервера: ' + r.error.message, false); return; }
@@ -1449,7 +1450,7 @@ $id('sb-cancel').onclick = async () => {
   if(!NET || !REACHABLE) return toast('Нет сети', false);
   if(!confirm('Отменить подписку?')) return;
   showLoading(true);
-  const rr = await withTimeout(sb.rpc('cancel_subscription'), 8000).catch(() => null);
+  const rr = await withTimeout(sb.rpc('cancel_subscription'), T_HEAVY).catch(() => null);
   showLoading(false);
   if(!rr || rr.error){ toast('Ошибка сети', false); return; }
   await loadProfile();
@@ -1460,12 +1461,11 @@ $id('wt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 $id('sb-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 async function loadStats(){
   setScreen('scr-stats');
-  showLoading(true);
   let tr = null, fw = null;
   if(NET && REACHABLE){
-    const r = await withTimeout(sb.from('tracks').select('id, title, plays_count').eq('user_id', me.id).order('plays_count', { ascending:false }), 8000).catch(() => null);
+    const r = await withTimeout(sb.from('tracks').select('id, title, plays_count').eq('user_id', me.id).order('plays_count', { ascending:false }), T_HEAVY).catch(() => null);
     if(r && !r.error){ tr = r.data || []; saveCache('mystats', tr); }
-    const fc = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', me.id), 6000).catch(() => null);
+    const fc = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', me.id), T_FAST).catch(() => null);
     if(fc && !fc.error) fw = fc.count || 0;
   }
   if(!tr) tr = loadCache('mystats') || [];
@@ -1473,7 +1473,6 @@ async function loadStats(){
     const f = loadCache('followers_me');
     fw = (f && f.n) || 0;
   } else saveCache('followers_me', { n: fw });
-  showLoading(false);
   $id('sx-tracks').textContent = numFmt(tr.length);
   $id('sx-plays').textContent = numFmt(tr.reduce((s, t) => s + (t.plays_count || 0), 0));
   $id('sx-followers').textContent = numFmt(fw);
@@ -1526,7 +1525,7 @@ $id('ed-save').onclick = async () => {
   const up = async (file, name) => {
     if(!file) return null;
     const path = me.id + '/' + name + '_' + Date.now();
-    const { error } = await withTimeout(sb.storage.from('tracks').upload(path, file, { upsert:true }), 15000).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+    const { error } = await withTimeout(sb.storage.from('tracks').upload(path, file, { upsert:true }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
     if(error){ toast('Ошибка загрузки файла: ' + error.message, false); return null; }
     return path;
   };
@@ -1534,7 +1533,7 @@ $id('ed-save').onclick = async () => {
   if(a) patch.avatar_url = a;
   const b = await up(edBanner, 'banner');
   if(b) patch.banner_url = b;
-  const { error, data: updated } = await withTimeout(sb.from('profiles').update(patch).eq('user_id', me.id).select().single(), 8000).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+  const { error, data: updated } = await withTimeout(sb.from('profiles').update(patch).eq('user_id', me.id).select().single(), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
   showLoading(false);
   if(error) return toast(error.message.indexOf('profiles_username_key') >= 0 ? 'Такой ник уже занят' : 'Не удалось сохранить: ' + error.message, false);
   meProfile = updated;
@@ -1549,11 +1548,10 @@ async function loadLiked(){
   if(NET && REACHABLE){
     const ids = Array.from(likedIds);
     if(ids.length){
-      let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').in('id', ids), 8000).catch(() => null);
+      let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').in('id', ids), T_HEAVY).catch(() => null);
       if(!r || (r.error && /relationship/i.test(r.error.message || ''))){
-        r = await withTimeout(sb.from('tracks').select('*').in('id', ids), 8000).catch(() => null);
+        r = await withTimeout(sb.from('tracks').select('*').in('id', ids), T_HEAVY).catch(() => null);
       }
-      if(r && !r.data && !r.error){ r = { data: [] }; }
       if(r && r.data){
         const byId = {};
         r.data.forEach(t => { byId[t.id] = t; });
@@ -1585,7 +1583,7 @@ $id('mine-logout').onclick = async () => {
   explicitLogout = true;
   clearSess();
   try{ localStorage.removeItem('fs_me_id'); }catch(e){}
-  try{ await withTimeout(sb.auth.signOut(), 5000).catch(() => {}); }catch(e){}
+  try{ await withTimeout(sb.auth.signOut(), T_FAST).catch(() => {}); }catch(e){}
   location.reload();
 };
 async function loadPeople(q){
@@ -1593,7 +1591,7 @@ async function loadPeople(q){
   if(NET && REACHABLE){
     let query = sb.from('profiles').select('*').order('display_name');
     if(q) query = query.or('username.ilike.%' + q + '%,display_name.ilike.%' + q + '%');
-    const { data, error } = await withTimeout(query.limit(20), 8000).catch(() => ({ data: null, error: true }));
+    const { data, error } = await withTimeout(query.limit(20), T_HEAVY).catch(() => ({ data: null, error: true }));
     if(!error && data){ list = data; if(!q) saveCache('people', list); }
   }
   if(!list){
@@ -1652,17 +1650,17 @@ async function openUserProfile(uname){
   showLoading(true);
   let p = null, tr = [], fw = 0, uC = [];
   if(NET && REACHABLE){
-    const { data: pp } = await withTimeout(sb.from('profiles').select('*').eq('username', uname).maybeSingle(), 8000).catch(() => ({ data: null }));
+    const { data: pp } = await withTimeout(sb.from('profiles').select('*').eq('username', uname).maybeSingle(), T_HEAVY).catch(() => ({ data: null }));
     if(pp){
       p = pp;
-      let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').eq('user_id', p.user_id).order('created_at', { ascending:false }), 8000).catch(() => null);
+      let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').eq('user_id', p.user_id).order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
       if(!r || (r.error && /relationship/i.test(r.error.message || ''))){
-        r = await withTimeout(sb.from('tracks').select('*').eq('user_id', p.user_id).order('created_at', { ascending:false }), 8000).catch(() => null);
+        r = await withTimeout(sb.from('tracks').select('*').eq('user_id', p.user_id).order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
       }
       tr = (r && r.data) || [];
-      const fc = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id), 6000).catch(() => null);
+      const fc = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id), T_FAST).catch(() => null);
       fw = (fc && fc.count) || 0;
-      const uc = await withTimeout(sb.from('cards').select('*').eq('user_id', p.user_id).order('created_at'), 8000).catch(() => ({ data: null }));
+      const uc = await withTimeout(sb.from('cards').select('*').eq('user_id', p.user_id).order('created_at'), T_HEAVY).catch(() => ({ data: null }));
       uC = ((uc && uc.data) || []).filter(c => !c.hidden);
       saveCache('uprof_' + uname, { p: p, tracks: tr, followers: fw });
     }
@@ -1688,7 +1686,7 @@ async function openUserProfile(uname){
   $id('u-followers').textContent = fw;
   let myf = null;
   if(NET && REACHABLE){
-    const { data } = await withTimeout(sb.from('follows').select('*').match({ follower_id: me.id, following_id: p.user_id }).maybeSingle(), 6000).catch(() => ({ data: null }));
+    const { data } = await withTimeout(sb.from('follows').select('*').match({ follower_id: me.id, following_id: p.user_id }).maybeSingle(), T_FAST).catch(() => ({ data: null }));
     myf = data;
   }
   const btn = $id('subbtn');
@@ -1698,14 +1696,14 @@ async function openUserProfile(uname){
   btn.onclick = async () => {
     if(!NET || !REACHABLE) return toast('Нет сети — подписка недоступна офлайн', false);
     if(following){
-      await withTimeout(sb.from('follows').delete().match({ follower_id: me.id, following_id: p.user_id }), 6000).catch(() => {});
+      await withTimeout(sb.from('follows').delete().match({ follower_id: me.id, following_id: p.user_id }), T_FAST).catch(() => {});
       following = false;
     } else {
-      await withTimeout(sb.from('follows').insert({ follower_id: me.id, following_id: p.user_id }), 6000).catch(() => {});
+      await withTimeout(sb.from('follows').insert({ follower_id: me.id, following_id: p.user_id }), T_FAST).catch(() => {});
       following = true;
     }
     btn.textContent = following ? 'Отписаться' : 'Подписаться';
-    const fc2 = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id), 6000).catch(() => null);
+    const fc2 = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id), T_FAST).catch(() => null);
     if(fc2 && fc2.count !== null) $id('u-followers').textContent = fc2.count || 0;
   };
   setScreen('scr-user');
@@ -1719,7 +1717,7 @@ const NICON = {
 async function loadNotifs(render){
   if(!me || !NET || !REACHABLE) return;
   try{
-    const { data, error } = await withTimeout(sb.from('notifications').select('*').eq('user_id', me.id).order('created_at', { ascending:false }).limit(50), 8000);
+    const { data, error } = await withTimeout(sb.from('notifications').select('*').eq('user_id', me.id).order('created_at', { ascending:false }).limit(50), T_HEAVY);
     if(error) return;
     const list = data || [];
     const unread = list.filter(n => !n.read).length;
@@ -1784,12 +1782,12 @@ $id('up-publish').onclick = async () => {
   if(!title) return toast('Впиши название', false);
   showLoading(true);
   const path = me.id + '/' + Date.now() + '_' + audioF.name.replace(/[^\w.\-]/g, '_');
-  const e1 = await withTimeout(sb.storage.from('tracks').upload(path, audioF, { upsert:true }), 30000).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+  const e1 = await withTimeout(sb.storage.from('tracks').upload(path, audioF, { upsert:true }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
   if(e1.error){ showLoading(false); return toast('Не удалось загрузить аудио: ' + e1.error.message, false); }
   let coverPath = null;
   if(coverF){
     const cp = me.id + '/cover_' + Date.now() + '_' + coverF.name.replace(/[^\w.\-]/g, '_');
-    const e2 = await withTimeout(sb.storage.from('tracks').upload(cp, coverF, { upsert:true }), 15000).catch(() => ({ error: true }));
+    const e2 = await withTimeout(sb.storage.from('tracks').upload(cp, coverF, { upsert:true }), T_UPLOAD).catch(() => ({ error: true }));
     if(!e2.error) coverPath = cp;
   }
   const e3 = await withTimeout(sb.from('tracks').insert({
@@ -1798,7 +1796,7 @@ $id('up-publish').onclick = async () => {
     artist: artist || (meProfile && meProfile.display_name) || '',
     file_url: path,
     cover_url: coverPath
-  }), 8000).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+  }), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
   showLoading(false);
   if(e3.error){
     if(/can_publish|quota/i.test(e3.error.message || '')) return toast('Лимит публикаций исчерпан — нужна подписка', false);
@@ -1811,7 +1809,6 @@ $id('up-publish').onclick = async () => {
   $id('up-cover-name').textContent = 'Файл не выбран';
   toast('Трек опубликован!', true);
   loadFeed();
-  paintProfile();
   refreshLimits();
 };
 $id('btn-refresh').onclick = () => loadFeed();
@@ -1853,7 +1850,7 @@ $id('btn-refresh').onclick = () => loadFeed();
         const saved = loadSess();
         if(saved && saved.access_token){
           try{
-            const r = await withTimeout(sb.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token }), 8000);
+            const r = await withTimeout(sb.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token }), T_HEAVY);
             if(r && r.data && r.data.session){
               user = r.data.session.user;
               saveSess(r.data.session);
