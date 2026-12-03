@@ -520,7 +520,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .mini-progwrap{position:absolute;left:12px;right:12px;bottom:4px;height:3px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 #mini-prog{height:100%;width:0;background:linear-gradient(90deg,var(--ac1),var(--ac2))}
 
-.snow-particle{position:fixed;top:-8px;border-radius:50%;background:#fff;opacity:.75;z-index:1;pointer-events:none;animation:snowfall linear infinite}
+.snow-particle{position:fixed;top:-8px;border-radius:50%;background:#fff;opacity:.75;z-index:58;pointer-events:none;animation:snowfall linear infinite}
 @keyframes snowfall{to{transform:translate(var(--dx,0px),105vh)}}
 .cobweb-overlay{display:none;position:fixed;inset:0;pointer-events:none;z-index:2;
   background-image:
@@ -1924,12 +1924,16 @@ async function buyPlan(plan){
   showLoading(true);
   const r = await sb.rpc('buy_subscription', { p_plan: plan });
   showLoading(false);
+  if(r.error){
+    alertApp('Ошибка сервера: ' + r.error.message, false);
+    return;
+  }
   if(r.data === 'ok'){
     await loadProfile();
     loadSub();
     alertApp('Подписка активирована!', true);
   } else if(r.data === 'funds') alertApp('Не хватает FS на балансе', false);
-  else alertApp('Не удалось оформить' + (r.data ? (': ' + r.data) : ''), false);
+  else alertApp('Не удалось оформить' + (r.data ? (': ' + r.data) : '') + '. Проверь, что SQL-триггер обновлён.', false);
 }
 $id('sb-buy-snake').onclick = () => buyPlan('snake');
 $id('sb-buy-slowman').onclick = () => buyPlan('slowman');
@@ -1937,8 +1941,9 @@ $id('sb-cancel').onclick = async () => {
   if(!NET) return alertApp('Нет сети', false);
   if(!confirm('Отменить подписку?')) return;
   showLoading(true);
-  await sb.rpc('cancel_subscription');
+  const rr = await sb.rpc('cancel_subscription');
   showLoading(false);
+  if(rr.error){ alertApp('Ошибка: ' + rr.error.message, false); return; }
   await loadProfile();
   loadSub();
   alertApp('Подписка отменена', true);
