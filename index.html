@@ -151,7 +151,11 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .wlab{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 .wbal{font-size:34px;font-weight:800;margin:6px 0 4px}
 .subcur{border-radius:18px;padding:12px 14px;margin:12px 0;font-size:14px}
-.plancard{border-radius:22px;padding:16px;margin-bottom:12px}
+.subcur.active{border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
+.subcur .sok{color:#4ade80;font-weight:700}
+.plancard{border-radius:22px;padding:16px;margin-bottom:12px;position:relative}
+.plancard.locked{opacity:.55}
+.pl-owned{position:absolute;top:14px;right:14px;background:rgba(74,222,128,.16);color:#4ade80;border:1px solid rgba(74,222,128,.4);border-radius:10px;padding:4px 10px;font-size:11.5px;font-weight:700}
 .pl-title{font-weight:800;font-size:17px}
 .pl-desc{color:var(--mut);font-size:13px;margin:6px 0 4px;line-height:1.45}
 .pl-price{font-weight:800;font-size:16px;margin-bottom:4px}
@@ -196,25 +200,21 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 #cm-actions{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .cmrow{display:flex;gap:8px}
 .cmrow button{flex:1}
-/* ===== ПЛЕЕР: новый дизайн ===== */
 #sheetplayer{position:fixed;left:8px;right:8px;bottom:0;z-index:55;border-radius:22px 22px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform;overflow:hidden}
 #sp-bg{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(26px) brightness(.4) saturate(1.4);z-index:0}
 #sheetplayer>*:not(#sp-bg){position:relative;z-index:1}
 .grabzone{display:flex;align-items:center;gap:12px;padding-top:4px;position:relative;touch-action:none}
 .grabzone::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:42px;height:4px;border-radius:4px;background:rgba(255,255,255,.45)}
 #p-cover{width:54px;height:54px;border-radius:14px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2));flex-shrink:0;box-shadow:0 6px 18px rgba(0,0,0,.5)}
-#p-cover::before{content:''}
 #sp-mid{flex:1;min-width:0;cursor:pointer}
 #p-title{font-weight:700;font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #p-artist{color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-size:12.5px}
-#p-suser{display:block;color:var(--ac2);font-weight:600;font-size:12.5px;padding:2px 0 0}
 #p-like{flex-shrink:0;color:#fff}
 #p-likecount{font-size:13px}
 .pcontrols{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;position:relative;z-index:1}
 .ctl{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85)}
 .ctl svg{width:20px;height:20px;fill:currentColor}
 .ctl:active{background:rgba(255,255,255,.12)}
-.ctl.on{color:var(--ac2)}
 .pctl{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55);transition:color .2s}
 .pctl.on{color:var(--ac2)}
 .pctl svg{width:21px;height:21px;fill:currentColor}
@@ -234,13 +234,11 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .fpmeta{flex:1;min-width:0}
 #fp-title{font-size:22px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fp-artist{margin-top:2px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fp-suser{display:none}
 #fp-like{flex-shrink:0;color:#fff}
 #fp-likecount{font-size:13px}
-#fp-prog{width:100%;margin-top:16px;-webkit-appearance:none;appearance:none;height:4px;border-radius:3px;background:rgba(255,255,255,.25)}
-#fp-prog::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-#p-prog{width:100%;margin-top:8px;-webkit-appearance:none;appearance:none;height:4px;border-radius:3px;background:rgba(255,255,255,.25)}
-#p-prog::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff}
+#p-prog,#fp-prog{width:100%;margin-top:12px;-webkit-appearance:none;appearance:none;height:5px;border-radius:4px;background:rgba(255,255,255,.18);position:relative;z-index:1;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+#p-prog::-webkit-slider-thumb,#fp-prog::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.55),0 0 0 5px rgba(139,92,246,.25);cursor:pointer;transition:transform .12s}
+#p-prog:active::-webkit-slider-thumb,#fp-prog:active::-webkit-slider-thumb{transform:scale(1.25)}
 .ptime{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:rgba(255,255,255,.7);margin-top:3px}
 .fp-textbtn{margin-top:14px;text-align:center;color:rgba(255,255,255,.85);background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:13px}
 #mini{position:fixed;left:8px;right:8px;bottom:8px;z-index:45;display:none;align-items:center;gap:10px;border-radius:20px;padding:8px 10px 10px;overflow:hidden;animation:up .3s cubic-bezier(.2,.8,.2,1)}
@@ -397,13 +395,13 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
     <button id="sb-back" class="ghost back">Назад</button>
     <h2>Подписка</h2>
     <div id="sb-current" class="subcur glasslite"></div>
-    <div class="plancard glasslite">
+    <div class="plancard glasslite" id="pc-snake">
       <div class="pl-title">Змей</div>
       <div class="pl-desc">Навсегда. 10 публикаций в месяц. Открывает карту «Змей».</div>
       <div class="pl-price">35 FS</div>
       <button id="sb-buy-snake" class="btn grad">Купить</button>
     </div>
-    <div class="plancard glasslite">
+    <div class="plancard glasslite" id="pc-slowman">
       <div class="pl-title">Slowman</div>
       <div class="pl-desc">Навсегда. 18 публикаций на всё время, лимит не обновляется. Открывает темы карт: Хэллоуин, Горыныч, Новый год.</div>
       <div class="pl-price">100 FS</div>
@@ -614,8 +612,9 @@ let wvAct = ACTS.indexOf(localStorage.getItem('fs_wv_act')) >= 0 ? localStorage.
 let likeCountsMap = {};
 try{ likeCountsMap = JSON.parse(localStorage.getItem('fs_lc') || '{}'); }catch(e){ likeCountsMap = {}; }
 const audio = new Audio();
-audio.preload = 'metadata';
+audio.preload = 'auto';
 const PLANNAME = { none:'Без подписки', snake:'Змей', slowman:'Slowman' };
+const PLANLEVEL = { none:0, snake:1, slowman:2 };
 const THEMENAME = { basic:'Глянец', snake:'Змей', halloween:'Хэллоуин', gorynych:'Горыныч', new_year:'Новый год' };
 const THEME_GRAD = {
   basic:'linear-gradient(130deg,#2b2b34,#000)',
@@ -624,7 +623,7 @@ const THEME_GRAD = {
   gorynych:'linear-gradient(130deg,#3a0c0c,#ff7a18)',
   new_year:'linear-gradient(130deg,#1a4f8a,#071a33)'
 };
-function planLevel(p){ return p === 'slowman' ? 2 : p === 'snake' ? 1 : 0; }
+function planLevel(p){ return PLANLEVEL[p] || 0; }
 function themeAllowed(t){
   const lvl = planLevel(meProfile && meProfile.sub_plan);
   if(t === 'basic') return true;
@@ -756,12 +755,14 @@ function setImg(el, kind, path){
   if(!path){ el.src = PLACEHOLDER; return; }
   mediaFor(kind, path).then(src => { if(src && el.isConnected) el.src = src; });
 }
+// ---------- ФОНОВЫЙ КЭШ: ждёт паузу, чтобы не лагал звук ----------
 let _cachBusy = false;
-function cacheAllAudio(list){
+async function cacheAllAudio(list){
   if(!NET || !REACHABLE || _cachBusy || !list || !list.length) return;
   _cachBusy = true;
   (async () => {
     for(const t of list){
+      while(!audio.paused && playingId){ await new Promise(r => setTimeout(r, 1500)); if(!NET || !REACHABLE) break; }
       if(!NET || !REACHABLE) break;
       if(t.file_url) await mediaFor('aud', t.file_url);
       if(t.cover_url) await mediaFor('img', t.cover_url);
@@ -929,13 +930,13 @@ async function loadProfile(){
   saveCache('profile', created);
 }
 function paintAvatar(el, p){
+  if(!el) return;
   el.textContent = (p.display_name || 'F')[0].toUpperCase();
   el.style.backgroundImage = '';
   if(p.avatar_url){
-    const im = new Image();
-    im.onload = () => { el.style.backgroundImage = 'url(' + url(p.avatar_url) + ')'; el.textContent = ''; };
-    im.onerror = () => {};
-    im.src = url(p.avatar_url);
+    mediaFor('img', p.avatar_url).then(src => {
+      if(src && el.isConnected){ el.style.backgroundImage = 'url(' + src + ')'; el.textContent = ''; }
+    });
   }
 }
 function setBadge(el, p, cards){
@@ -1093,9 +1094,15 @@ async function toggleLike(t){
   }
   if($id('scr-liked').classList.contains('active')) loadLiked();
 }
+// ---------- ФОН ПЛЕЕРА: всегда цветной ----------
 function setPlayerBg(el, t){
   if(!el) return;
-  el.style.backgroundImage = t && t.cover_url ? 'url(' + url(t.cover_url) + ')' : 'linear-gradient(135deg,var(--ac1),var(--ac2))';
+  const grad = 'linear-gradient(135deg,var(--ac1),var(--ac2))';
+  if(!t || !t.cover_url){ el.style.backgroundImage = grad; return; }
+  const im = new Image();
+  im.onload = () => { if(el.isConnected) el.style.backgroundImage = 'url(' + url(t.cover_url) + ')'; };
+  im.onerror = () => { el.style.backgroundImage = grad; };
+  im.src = url(t.cover_url);
 }
 function applyTrackToSheet(t){
   setPlayerBg($id('sp-bg'), t);
@@ -1134,9 +1141,7 @@ function playCurrent(){
   playingId = t.id;
   mediaFor('aud', t.file_url).then(src => {
     if(playingId !== t.id || !src) return;
-    if(audio.src !== src && audio.src !== location.origin + '/' + src){
-      audio.src = src;
-    }
+    if(audio.src !== src) audio.src = src;
     audio.play().catch(() => {});
   });
 }
@@ -1221,10 +1226,20 @@ function bindSeek(id){
     if(!audio.duration) return;
     isSeeking = true;
     audio.currentTime = (el.value / 1000) * audio.duration;
+    seekFill();
   });
   el.addEventListener('change', () => { isSeeking = false; });
 }
 bindSeek('p-prog'); bindSeek('fp-prog');
+function seekFill(){
+  ['p-prog','fp-prog'].forEach(i => {
+    const el = $id(i);
+    if(!el || !audio.duration) return;
+    const p = (el.value / 1000) * 100;
+    el.style.background = 'linear-gradient(90deg, var(--ac1) 0%, var(--ac2) ' + p.toFixed(1) + '%, rgba(255,255,255,.18) ' + p.toFixed(1) + '%)';
+  });
+}
+setInterval(seekFill, 300);
 (function bindPlayerGestures(){
   const fp = $id('fullplayer');
   const spg = $id('sp-grab'), fpg = $id('fp-grab');
@@ -1296,7 +1311,7 @@ audio.addEventListener('timeupdate', () => {
 });
 audio.addEventListener('play', () => {
   updIcons();
-  $id('mini').classList.add('show');
+  const m = $id('mini'); if(m) m.classList.add('show');
   document.body.classList.add('mini-on');
   const t = pl[cur];
   if(!t || !NET || !REACHABLE || playedLocal[t.id]) return;
@@ -1492,6 +1507,86 @@ $id('playwave').onclick = () => {
   if(!wvList.length) return toast('Под эту волну треков нет', false);
   openSheetPlayer(0, wvList);
 };
+
+// ---------- ПОДПИСКА: без повторной покупки ----------
+function paintSubscription(){
+  setScreen('scr-sub');
+  const plan = (meProfile && meProfile.sub_plan) || 'none';
+  const lvl = planLevel(plan);
+  const cur = $id('sb-current');
+  if(cur){
+    if(plan !== 'none'){
+      cur.classList.add('active');
+      cur.innerHTML = '<span class="sok">Уже активна:</span> ' + PLANNAME[plan] + ' — навсегда. Покупать ещё раз не нужно';
+    } else {
+      cur.classList.remove('active');
+      cur.textContent = 'Подписка: нет — купи одну из ниже';
+    }
+  }
+  const sCard = $id('pc-snake');
+  const sBtn = $id('sb-buy-snake');
+  const wCard = $id('pc-slowman');
+  const wBtn = $id('sb-buy-slowman');
+  if(sCard){
+    sCard.classList.remove('locked');
+    const old = sCard.querySelector('.pl-owned');
+    if(old) old.remove();
+    if(lvl >= 1){
+      sCard.classList.add('locked');
+      sCard.insertAdjacentHTML('beforeend', '<div class="pl-owned">Уже активна</div>');
+      if(sBtn){ sBtn.style.display = 'none'; sBtn.disabled = true; }
+    } else if(sBtn){ sBtn.style.display = 'block'; sBtn.disabled = false; }
+  }
+  if(wCard){
+    wCard.classList.remove('locked');
+    const old = wCard.querySelector('.pl-owned');
+    if(old) old.remove();
+    if(lvl >= 2){
+      wCard.classList.add('locked');
+      wCard.insertAdjacentHTML('beforeend', '<div class="pl-owned">Уже активна</div>');
+      if(wBtn){ wBtn.style.display = 'none'; wBtn.disabled = true; }
+    } else if(wBtn){ wBtn.style.display = 'block'; wBtn.disabled = false; }
+  }
+}
+async function loadSub(){ paintSubscription(); }
+async function buyPlan(plan){
+  if(!NET || !REACHABLE) return toast('Нет сети — покупка недоступна офлайн', false);
+  const plan0 = (meProfile && meProfile.sub_plan) || 'none';
+  if(planLevel(plan) <= planLevel(plan0)){
+    toast('Подписка «' + PLANNAME[plan0] + '» уже активна — покупать не нужно', false);
+    paintSubscription();
+    return;
+  }
+  if(!confirm('Купить подписку? Деньги спишутся с первой карты.')) return;
+  showLoading(true);
+  const r = await withTimeout(sb.rpc('buy_subscription', { p_plan: plan }), T_HEAVY).catch(() => null);
+  showLoading(false);
+  if(!r) return toast('Сеть не отвечает', false);
+  if(r.error){ toast('Ошибка сервера: ' + r.error.message, false); return; }
+  if(r.data === 'ok'){
+    await loadProfile();
+    paintSubscription();
+    loadWallet();
+    toast('Подписка «' + PLANNAME[plan] + '» активирована навсегда!', true);
+  } else if(r.data === 'funds') toast('Не хватает FS на первой карте', false);
+  else if(r.data === 'nocard') toast('Сначала создай карту в разделе «Валюта»', false);
+  else if(r.data === 'already') toast('Подписка уже активна — повторно покупать не нужно', false);
+  else toast('Не удалось оформить' + (r.data ? (': ' + r.data) : ''), false);
+}
+$id('sb-buy-snake').onclick = () => buyPlan('snake');
+$id('sb-buy-slowman').onclick = () => buyPlan('slowman');
+$id('sb-cancel').onclick = async () => {
+  if(!NET || !REACHABLE) return toast('Нет сети', false);
+  if(!confirm('Отменить подписку? Темы карт и лимит перестанут действовать.')) return;
+  showLoading(true);
+  const rr = await withTimeout(sb.rpc('cancel_subscription'), T_HEAVY).catch(() => null);
+  showLoading(false);
+  if(!rr || rr.error){ toast('Ошибка сети', false); return; }
+  await loadProfile();
+  paintSubscription();
+  toast('Подписка отменена', true);
+};
+$id('sb-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 
 // ---------- КАРТЫ И КОШЕЛЁК ----------
 async function refreshMyCards(){
@@ -1708,42 +1803,7 @@ $id('w-newcard').onclick = async () => {
   else if(res === 'count') toast('Максимум 3 карты', false);
   else toast('Не удалось создать карту' + (res ? (': ' + res) : ''), false);
 };
-async function loadSub(){
-  setScreen('scr-sub');
-  setTxt('sb-current', 'Подписка: ' + (PLANNAME[meProfile ? meProfile.sub_plan : 'none']) + ' — навсегда');
-}
-async function buyPlan(plan){
-  if(!NET || !REACHABLE) return toast('Нет сети — покупка недоступна офлайн', false);
-  if(!confirm('Купить подписку? Деньги спишутся с первой карты.')) return;
-  showLoading(true);
-  const r = await withTimeout(sb.rpc('buy_subscription', { p_plan: plan }), T_HEAVY).catch(() => null);
-  showLoading(false);
-  if(!r) return toast('Сеть не отвечает', false);
-  if(r.error){ toast('Ошибка сервера: ' + r.error.message, false); return; }
-  if(r.data === 'ok'){
-    await loadProfile();
-    loadSub();
-    loadWallet();
-    toast('Подписка активирована навсегда!', true);
-  } else if(r.data === 'funds') toast('Не хватает FS на первой карте', false);
-  else if(r.data === 'nocard') toast('Сначала создай карту в разделе «Валюта»', false);
-  else toast('Не удалось оформить' + (r.data ? (': ' + r.data) : ''), false);
-}
-$id('sb-buy-snake').onclick = () => buyPlan('snake');
-$id('sb-buy-slowman').onclick = () => buyPlan('slowman');
-$id('sb-cancel').onclick = async () => {
-  if(!NET || !REACHABLE) return toast('Нет сети', false);
-  if(!confirm('Отменить подписку?')) return;
-  showLoading(true);
-  const rr = await withTimeout(sb.rpc('cancel_subscription'), T_HEAVY).catch(() => null);
-  showLoading(false);
-  if(!rr || rr.error){ toast('Ошибка сети', false); return; }
-  await loadProfile();
-  loadSub();
-  toast('Подписка отменена', true);
-};
 $id('wt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-$id('sb-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 async function loadStats(){
   setScreen('scr-stats');
   let tr = null, fw = null;
@@ -2055,7 +2115,7 @@ $id('mine-notif').onclick = async () => {
 $id('nt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 setInterval(() => loadNotifs(false), 45000);
 
-// ---------- ЗАГРУЗКА ТРЕКА ----------
+// ---------- ЗАГРУЗКА ТРЕКА: публикует даже без колонок разметки ----------
 function buildUpChips(){
   buildChips('up-mood', ['—'].concat(MOODS), upM || '—', v => { upM = v === '—' ? '' : v; buildUpChips(); });
   buildChips('up-genre', ['—'].concat(GENRES), upG || '—', v => { upG = v === '—' ? '' : v; buildUpChips(); });
@@ -2090,20 +2150,21 @@ $id('up-publish').onclick = async () => {
     const e2 = await withTimeout(sb.storage.from('tracks').upload(cp, coverF, { upsert:true }), T_UPLOAD).catch(() => ({ error: true }));
     if(!e2.error) coverPath = cp;
   }
-  const e3 = await withTimeout(sb.from('tracks').insert({
+  const base = {
     user_id: me.id,
     title: title,
     artist: artist || (meProfile && meProfile.display_name) || '',
     file_url: path,
-    cover_url: coverPath,
-    mood: upM,
-    genre: upG,
-    act: upA
-  }), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+    cover_url: coverPath
+  };
+  let e3 = await withTimeout(sb.from('tracks').insert(Object.assign({}, base, { mood: upM, genre: upG, act: upA })), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+  if(e3.error && /column|mood|genre|act|schema/i.test(e3.error.message || '')){
+    e3 = await withTimeout(sb.from('tracks').insert(base), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+  }
   showLoading(false);
   if(e3.error){
-    if(/column|mood|genre|act/i.test(e3.error.message || '')) return toast('Сначала выполни SQL: add column mood/genre/act', false);
     if(/can_publish|quota/i.test(e3.error.message || '')) return toast('Лимит публикаций исчерпан — нужна подписка', false);
+    if(/row-level|policy/i.test(e3.error.message || '')) return toast('База запретила запись: проверь политики таблицы tracks', false);
     return toast('Не удалось опубликовать: ' + e3.error.message, false);
   }
   $id('modal').classList.remove('show');
