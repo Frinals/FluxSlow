@@ -16,6 +16,8 @@
 html{background:var(--bg)}
 body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
 body.mini-on{padding-bottom:86px}
+body.nav-on{padding-bottom:170px}
+body.nav-on #mini{bottom:72px}
 svg{display:block}
 input,button{font:inherit;color:inherit;background:none;border:none;outline:none}
 button{cursor:pointer}
@@ -70,6 +72,12 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 #drawer button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-color:transparent}
 #drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:65;display:none}
 #drawer-overlay.show{display:block}
+#bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:46;display:none;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabitem{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 0;color:var(--mut);min-width:0}
+.tabitem svg{width:22px;height:22px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabitem .tlabel{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;font-weight:600;font-size:13.5px;transition:max-width .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.tabitem.on{color:var(--text)}
+.tabitem.on .tlabel{max-width:110px;opacity:1}
 #offbar{display:none;background:rgba(245,158,11,.2);color:var(--text);border-bottom:1px solid var(--glassbrd);font-size:12.5px;text-align:center;padding:6px 10px;font-weight:600}
 #offbar.show{display:block}
 .screen{display:none;padding:16px 16px 40px;position:relative;z-index:3}
@@ -126,6 +134,19 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .themeopt.on{border-color:var(--ac2)}
 .dot{width:22px;height:22px;border-radius:50%;flex-shrink:0}
 .ghost.back{margin-bottom:10px}
+.wavehero{border-radius:24px;padding:20px;margin:12px 0 4px;background:linear-gradient(135deg,var(--ac1),var(--ac2));color:#fff;position:relative;overflow:hidden}
+.wavehero::before{content:'';position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.14);top:-60px;right:-40px}
+.wavehero h2{font-size:22px;color:#fff}
+.wavehero .wh-sub{font-size:13px;opacity:.85;margin-top:4px;line-height:1.4}
+.wavehero .wh-meta{font-size:12.5px;opacity:.8;margin-top:10px;font-weight:600}
+.wavehero button.wreset{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:12px;padding:7px 12px;font-size:12.5px;font-weight:600}
+.wchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.wchip{padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--glassbrd);font-size:13.5px;font-weight:600;transition:transform .12s}
+.wchip:active{transform:scale(.94)}
+.wchip.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-color:transparent}
+.wsec{margin-top:14px}
+.wsel{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px}
+.wcount{font-size:13px;color:var(--mut);margin-top:12px;font-weight:600}
 .wallbox{border-radius:22px;padding:18px;margin:12px 0}
 .wlab{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
 .wbal{font-size:34px;font-weight:800;margin:6px 0 4px}
@@ -143,7 +164,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .tsheet{max-height:70vh;display:flex;flex-direction:column}
 .thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .thead h3{margin:0}
-#t-body{overflow:auto;font-size:14px;line-height:1.6;white-space:pre-wrap;padding-right:4px}
+#t-body{overflow:auto;font-size:14px;line-height:1.6;white-space:pre-wrap;padding-right:4px;flex:1}
 #tx-body{overflow:auto;font-size:14px;max-height:60vh;padding-right:4px}
 .txrow{display:flex;justify-content:space-between;gap:10px;padding:11px 4px;border-bottom:1px solid var(--glassbrd);font-size:14px}
 .txamt{font-weight:700;flex-shrink:0}
@@ -151,6 +172,11 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .txdate{color:var(--mut);font-size:11.5px;margin-top:2px}
 .xbtn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.09);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .xbtn svg{width:16px;height:16px}
+.lyline{font-size:16.5px;line-height:1.55;padding:7px 0;color:var(--mut);opacity:.55;transition:opacity .3s}
+.lyline.act{opacity:1}
+.lyline .ch{transition:color .08s linear}
+.lyline.act .ch{color:var(--text)}
+.lyline.act .ch.k-on{color:var(--ac2)}
 #cstage{display:flex;justify-content:center;padding:18px 0;perspective:1000px}
 .cardface{position:relative;width:min(78vw,320px);aspect-ratio:1.586/1;border-radius:18px;padding:16px;display:flex;flex-direction:column;color:#fff;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.55);cursor:grab;touch-action:none;will-change:transform;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .cardface::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 47%,rgba(255,255,255,.05) 53%,transparent 66%)}
@@ -281,6 +307,23 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
     <button id="btn-refresh" class="ghost">Обновить ленту</button>
   </section>
 
+  <section id="scr-wave" class="screen">
+    <button id="wv-back" class="ghost back">Назад</button>
+    <div class="wavehero">
+      <h2>Волна</h2>
+      <div class="wh-sub">Собери поток под себя: тип, настроение и занятие. Дальше пойдёт по-новому.</div>
+      <div class="wh-meta" id="wv-meta"></div>
+      <button id="wv-reset" class="wreset">Сбросить</button>
+    </div>
+    <div class="wsec"><div class="wsel">Тип</div><div class="wchips" id="wv-type"></div></div>
+    <div class="wsec"><div class="wsel">Настроение</div><div class="wchips" id="wv-mood"></div></div>
+    <div class="wsec"><div class="wsel">Занятие</div><div class="wchips" id="wv-act"></div></div>
+    <div class="wcount" id="wv-count"></div>
+    <button id="playwave" class="btn grad">Запустить волну</button>
+    <div id="wv-list" style="margin-top:16px"></div>
+    <div id="wv-empty" class="empty">Подходящих треков нет. Ослабь фильтры или разметь настроение у треков при загрузке</div>
+  </section>
+
   <section id="scr-prof" class="screen">
     <div id="p-banner" class="banner"></div>
     <div id="p-ava" class="ava">F</div>
@@ -298,6 +341,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
       <button id="mine-likes" class="glasslite">Понравившиеся</button>
       <button id="mine-theme" class="glasslite">Тема</button>
       <div id="themepanel" class="themepanel glass"></div>
+      <button id="mine-ui" class="glasslite">Интерфейс<span id="uimode" class="mut small" style="float:right"></span></button>
       <button id="mine-logout" class="glasslite danger">Выйти</button>
     </div>
   </section>
@@ -380,9 +424,18 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 <nav id="drawer" class="glass">
   <div class="dbrand">Flux<span>Slow</span></div>
   <button data-nav="scr-feed">Лента</button>
+  <button data-nav="scr-wave">Волна</button>
   <button data-nav="scr-prof">Моё</button>
   <button data-nav="scr-sub">Подписка</button>
   <button data-nav="scr-wallet">Валюта</button>
+</nav>
+
+<nav id="bottomnav" class="glass">
+  <button class="tabitem" data-nav="scr-feed"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg><span class="tlabel">Лента</span></button>
+  <button class="tabitem" data-nav="scr-wave"><svg viewBox="0 0 24 24"><path d="M3 12h3M9 7v10M15 4v16M19 9v6"/></svg><span class="tlabel">Волна</span></button>
+  <button class="tabitem" data-nav="scr-prof"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg><span class="tlabel">Моё</span></button>
+  <button class="tabitem" data-nav="scr-sub"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.1-5.6-3.2-5.6 3.2 1.3-6.1L3 9.6l6.3-.7z"/></svg><span class="tlabel">Подписка</span></button>
+  <button class="tabitem" data-nav="scr-wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg><span class="tlabel">Валюта</span></button>
 </nav>
 
 <div id="modal" class="modal">
@@ -396,6 +449,12 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
     <input id="up-cover" type="file" accept="image/*" hidden>
     <input id="up-name" placeholder="Название">
     <input id="up-artist" placeholder="Исполнитель (необязательно)">
+    <div class="wsel" style="margin-top:12px">Настроение</div>
+    <div class="wchips" id="up-mood"></div>
+    <div class="wsel">Жанр</div>
+    <div class="wchips" id="up-genre"></div>
+    <div class="wsel">Занятие</div>
+    <div class="wchips" id="up-act"></div>
     <button id="up-publish" class="btn grad">Опубликовать</button>
     <button id="up-cancel" class="ghost">Отмена</button>
   </div>
@@ -514,7 +573,6 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
   <button id="mini-play"><svg id="mini-playicon" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg></button>
   <div class="mini-progwrap"><div id="mini-prog"></div></div>
 </div>
-
 <script>
 const sb = window.supabase.createClient(
   'https://zftggwvbyhuflhsrzaqy.supabase.co',
@@ -526,6 +584,15 @@ let me = null, meProfile = null, currentTracks = [], likedIds = new Set();
 let myCards = [], pl = [], cur = -1, playingId = null, isSeeking = false;
 let playTimer = null, playedLocal = {}, explicitLogout = false;
 let theme = localStorage.getItem('fs_theme') || 'dark';
+let uiMode = localStorage.getItem('fs_ui') || 'new';
+const MOODS = ['Бодрое','Весёлое','Спокойное','Грустное','Злое'];
+const GENRES = ['Поп','Рок','Электронная','Хип-хоп','Инструментал','Другое'];
+const ACTS = ['В дороге','Работаю','Засыпаю','Тренируюсь','Отдыхаю'];
+const WAVETYPES = ['Популярное','Любимое','Новое'];
+let upM = '', upG = '', upA = '';
+let wvType = WAVETYPES.indexOf(localStorage.getItem('fs_wv_type')) >= 0 ? localStorage.getItem('fs_wv_type') : 'Популярное';
+let wvMood = MOODS.indexOf(localStorage.getItem('fs_wv_mood')) >= 0 ? localStorage.getItem('fs_wv_mood') : '';
+let wvAct = ACTS.indexOf(localStorage.getItem('fs_wv_act')) >= 0 ? localStorage.getItem('fs_wv_act') : '';
 let likeCountsMap = {};
 try{ likeCountsMap = JSON.parse(localStorage.getItem('fs_lc') || '{}'); }catch(e){ likeCountsMap = {}; }
 const audio = new Audio();
@@ -729,28 +796,43 @@ function renderWeb(){
   const o = document.querySelector('.cobweb-overlay');
   if(o) o.style.display = (theme === 'halloween') ? 'block' : 'none';
 }
+let activeScreen = 'scr-feed';
+function applyUIMode(){
+  const nav = uiMode === 'new';
+  document.body.classList.toggle('nav-on', nav);
+  $id('bottomnav').style.display = nav ? 'flex' : 'none';
+  $id('burger').style.display = nav ? 'none' : 'flex';
+  $id('drawer').style.display = nav ? 'none' : 'flex';
+  $id('uimode').textContent = nav ? 'новый' : 'классика';
+  document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.classList.toggle('on', b.dataset.nav === activeScreen));
+}
 function setScreen(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const sc = $id(id);
   if(sc) sc.classList.add('active');
   document.querySelectorAll('#drawer button').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
+  document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
+  activeScreen = id;
   $id('drawer').classList.remove('open');
   $id('drawer-overlay').classList.remove('show');
   window.scrollTo(0,0);
 }
 $id('burger').onclick = () => { $id('drawer').classList.add('open'); $id('drawer-overlay').classList.add('show'); };
 $id('drawer-overlay').onclick = () => { $id('drawer').classList.remove('open'); $id('drawer-overlay').classList.remove('show'); };
-document.querySelectorAll('#drawer button').forEach(b => b.onclick = () => {
-  const n = b.dataset.nav;
+function handleNav(n){
   if(n === 'scr-feed') loadFeed();
   if(n === 'scr-wallet') loadWallet();
   if(n === 'scr-sub') loadSub();
   if(n === 'scr-prof') paintProfile();
+  if(n === 'scr-wave') openWave();
   setScreen(n);
-});
+}
+document.querySelectorAll('#drawer button').forEach(b => b.onclick = () => handleNav(b.dataset.nav));
+document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.onclick = () => handleNav(b.dataset.nav));
 function revealApp(){
   $id('auth').classList.add('hidden');
   $id('app').classList.add('show');
+  applyUIMode();
   syncOffbar();
   paintProfile();
   loadFeed();
@@ -918,22 +1000,24 @@ async function refreshLikes(){
   if(!arr) arr = loadCache('mylikes') || [];
   likedIds = new Set(arr.map(l => l.track_id));
 }
-function renderTrackList(boxId, list){
+function renderTrackList(boxId, list, limit){
   const box = $id(boxId);
   if(!box) return;
   box.innerHTML = '';
+  const shown = limit ? list.slice(0, limit) : list;
   if(boxId === 'lk-list') $id('lk-empty').style.display = list.length ? 'none' : 'block';
-  list.forEach((t, idx) => {
+  shown.forEach((t, idx) => {
     const row = document.createElement('div');
     row.className = 'trow';
     const un = (t.profiles && t.profiles.username) || 'user';
     const dn = (t.profiles && t.profiles.display_name) || t.artist || 'Пользователь';
+    const tags = [t.mood, t.genre].filter(Boolean).map(x => '#' + x).join(' ');
     const del = (me && (t.user_id === me.id || (meProfile && meProfile.is_mod)))
       ? '<button class="delbtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>' : '';
     row.innerHTML =
       '<div class="art"><img src="' + PLACEHOLDER + '" data-path="' + (t.cover_url ? esc(t.cover_url) : '') + '"></div>' +
       '<div class="tinfo"><div class="tname">' + esc(t.title) + '</div>' +
-      '<div class="tsub">' + esc(dn) + ' <b class="tuser">@' + esc(un) + '</b></div></div>' +
+      '<div class="tsub">' + esc(dn) + ' <b class="tuser">@' + esc(un) + '</b>' + (tags ? ' · ' + esc(tags) : '') + '</div></div>' +
       '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
       '<button class="heart' + (likedIds.has(t.id) ? ' on' : '') + '" data-tid="' + t.id + '"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>' + likeCount(t) + '</span></button>' +
       del +
@@ -1156,6 +1240,7 @@ audio.addEventListener('timeupdate', () => {
     $id('fp-cur').textContent = fmt(audio.currentTime);
   }
   $id('mini-prog').style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
+  updateKaraoke();
 });
 audio.addEventListener('play', () => {
   updIcons();
@@ -1190,25 +1275,171 @@ function updIcons(){
 }
 $id('mini-play').onclick = () => { if(audio.paused) audio.play(); else audio.pause(); };
 $id('mini-mid').onclick = () => { if(cur >= 0){ openSheetPlayer(cur, pl); openFull(); } };
-$id('fp-text').onclick = async () => {
-  const t = pl[cur];
-  if(!t) return;
+
+// ---------- ТЕКСТ ПЕСНИ: LRCLIB + КАРАОКЕ ПО БУКВАМ ----------
+let lrcLines = null, lrcActive = -1;
+function parseLRC(text){
+  const out = [];
+  String(text || '').split('\n').forEach(line => {
+    const m = line.match(/^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\](.*)$/);
+    if(m){
+      const frac = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
+      out.push({ t: parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + frac, s: m[4].trim() });
+    }
+  });
+  return out.filter(L => L.s).sort((a, b) => a.t - b.t);
+}
+function renderLRC(src, synced){
+  const box = $id('t-body');
+  box.innerHTML = '';
+  lrcLines = parseLRC(src);
+  lrcActive = -1;
+  if(!synced || !lrcLines.length){ box.textContent = src; return; }
+  lrcLines.forEach(L => {
+    const d = document.createElement('div');
+    d.className = 'lyline';
+    L.el = d;
+    d.innerHTML = L.s.split('').map(ch => ch === ' ' ? ' ' : '<span class="ch">' + esc(ch) + '</span>').join('');
+    box.appendChild(d);
+  });
+}
+function updateKaraoke(){
+  if(!lrcLines || !lrcLines.length) return;
+  if(!$id('t-modal').classList.contains('show')) return;
+  const ct = audio.currentTime;
+  let ai = -1;
+  for(let i = 0; i < lrcLines.length; i++){
+    if(lrcLines[i].t <= ct) ai = i; else break;
+  }
+  if(ai !== lrcActive){
+    lrcActive = ai;
+    lrcLines.forEach((L, i) => { if(L.el) L.el.classList.toggle('act', i === ai); });
+    if(ai >= 0 && lrcLines[ai].el) lrcLines[ai].el.scrollIntoView({ block:'center', behavior:'smooth' });
+  }
+  if(ai >= 0 && lrcLines[ai].el){
+    const line = lrcLines[ai];
+    const nextT = lrcLines[ai + 1] ? lrcLines[ai + 1].t : line.t + 5;
+    const span = Math.max(0.8, nextT - line.t);
+    const p = Math.min(1, Math.max(0, (ct - line.t) / span));
+    const spans = line.el.querySelectorAll('.ch');
+    const cut = Math.floor(p * spans.length);
+    spans.forEach((sp, i) => sp.classList.toggle('k-on', i < cut));
+  }
+}
+async function loadLyrics(t){
+  lrcLines = null; lrcActive = -1;
   $id('t-modal').classList.add('show');
   const box = $id('t-body');
   const key = 'fs_lyr_' + t.id;
   const c = localStorage.getItem(key);
-  if(c){ box.textContent = c; return; }
+  if(c){
+    if(c.startsWith('LRC:')) renderLRC(c.slice(4), true);
+    else box.textContent = c;
+    return;
+  }
   if(!NET || !REACHABLE){ box.textContent = 'Нет сети — текст недоступен офлайн'; return; }
   box.textContent = 'Ищу текст песни...';
   try{
-    const r = await withTimeout(fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent((t.artist || '').trim()) + '/' + encodeURIComponent((t.title || '').trim())), T_HEAVY);
-    if(!r.ok) throw new Error();
-    const j = await r.json();
-    if(j.lyrics){ localStorage.setItem(key, j.lyrics); box.textContent = j.lyrics; }
-    else box.textContent = 'Текст не найден. Проверь название и исполнителя.';
+    const q = encodeURIComponent(((t.artist || '') + ' ' + (t.title || '')).trim());
+    const r = await withTimeout(fetch('https://lrclib.net/api/search?q=' + q), T_HEAVY);
+    const arr = await r.json();
+    const list = Array.isArray(arr) ? arr : [];
+    const titleLow = (t.title || '').toLowerCase();
+    const hit = list.find(x => x.syncedLyrics && (x.trackName || '').toLowerCase() === titleLow)
+      || list.find(x => x.syncedLyrics)
+      || list.find(x => x.plainLyrics);
+    if(hit && hit.syncedLyrics){
+      localStorage.setItem(key, 'LRC:' + hit.syncedLyrics);
+      renderLRC(hit.syncedLyrics, true);
+    } else if(hit && hit.plainLyrics){
+      localStorage.setItem(key, hit.plainLyrics);
+      box.textContent = hit.plainLyrics;
+    } else {
+      box.textContent = 'В открытой базе LRCLIB текста нет. Тексты своих записей в базу добавлять нельзя — это ограничение внешнего сервиса.';
+    }
   }catch(e){ box.textContent = 'Не удалось найти текст.'; }
-};
+}
+$id('fp-text').onclick = () => { const t = pl[cur]; if(t) loadLyrics(t); };
 $id('t-close').onclick = () => $id('t-modal').classList.remove('show');
+
+// ---------- ВОЛНА: УМНЫЙ ПОДБОР ----------
+function buildChips(boxId, items, current, onPick){
+  const box = $id(boxId);
+  if(!box) return;
+  box.innerHTML = '';
+  items.forEach(x => {
+    const b = document.createElement('button');
+    b.className = 'wchip' + (current === x ? ' on' : '');
+    b.textContent = x;
+    b.onclick = () => onPick(x);
+    box.appendChild(b);
+  });
+}
+let wvList = [];
+function saveWave(){
+  try{
+    localStorage.setItem('fs_wv_type', wvType);
+    localStorage.setItem('fs_wv_mood', wvMood);
+    localStorage.setItem('fs_wv_act', wvAct);
+  }catch(e){}
+}
+function waveScore(t){
+  let s = 0;
+  if(wvMood && t.mood === wvMood) s += 4;
+  if(wvAct && t.act === wvAct) s += 3;
+  if(wvType === 'Любимое'){
+    if(!likedIds.has(t.id)) return -1;
+    s += 2;
+  }
+  if(wvType === 'Популярное') s += Math.min(3, (t.plays_count || 0) * 0.5);
+  if(wvType === 'Новое'){
+    const days = (Date.now() - new Date(t.created_at || 0).getTime()) / 86400000;
+    s += Math.max(0, 3 - days);
+  }
+  s += Math.random() * 1.5;
+  return s;
+}
+function waveDesc(){
+  const parts = [];
+  parts.push(wvType.toLowerCase());
+  if(wvMood) parts.push('настроение: ' + wvMood.toLowerCase());
+  if(wvAct) parts.push(wvAct.toLowerCase());
+  return parts.join(' · ');
+}
+function openWave(){
+  buildChips('wv-type', WAVETYPES, wvType, v => { wvType = v; saveWave(); openWave(); });
+  buildChips('wv-mood', ['Любое'].concat(MOODS), wvMood || 'Любое', v => { wvMood = v === 'Любое' ? '' : v; saveWave(); openWave(); });
+  buildChips('wv-act', ['Любое'].concat(ACTS), wvAct || 'Любое', v => { wvAct = v === 'Любое' ? '' : v; saveWave(); openWave(); });
+  let pool = (currentTracks.length ? currentTracks : (loadCache('feed') || [])).slice();
+  if(wvMood || wvAct || wvType === 'Любимое'){
+    pool = pool.filter(t => {
+      if(wvMood && t.mood !== wvMood) return false;
+      if(wvAct && t.act !== wvAct) return false;
+      if(wvType === 'Любимое' && !likedIds.has(t.id)) return false;
+      return true;
+    });
+  }
+  wvList = pool.map(t => ({ t: t, s: waveScore(t) }))
+    .sort((a, b) => b.s - a.s)
+    .map(x => x.t);
+  $id('wv-meta').textContent = waveDesc();
+  const cnt = wvList.length;
+  $id('wv-count').textContent = cnt ? 'Подобрано: ' + cnt + ' ' + plural(cnt, 'трек', 'трека', 'треков') : '';
+  $id('wv-empty').style.display = cnt ? 'none' : 'block';
+  renderTrackList('wv-list', wvList, 60);
+}
+$id('wv-back').onclick = () => { setScreen('scr-feed'); loadFeed(); };
+$id('wv-reset').onclick = () => {
+  wvType = 'Популярное'; wvMood = ''; wvAct = '';
+  saveWave();
+  openWave();
+};
+$id('playwave').onclick = () => {
+  if(!wvList.length) return toast('Под эту волну треков нет', false);
+  openSheetPlayer(0, wvList);
+};
+
+// ---------- КАРТЫ И КОШЕЛЁК ----------
 async function refreshMyCards(){
   if(!me || !NET || !REACHABLE) return;
   try{
@@ -1576,6 +1807,12 @@ $id('mine-theme').onclick = () => {
   p.classList.toggle('open');
   if(p.classList.contains('open')) buildThemePanel();
 };
+$id('mine-ui').onclick = () => {
+  uiMode = uiMode === 'new' ? 'classic' : 'new';
+  localStorage.setItem('fs_ui', uiMode);
+  applyUIMode();
+  toast(uiMode === 'new' ? 'Новый интерфейс: меню снизу' : 'Классический интерфейс: меню слева', true);
+};
 $id('mine-logout').onclick = async () => {
   if(!NET || !REACHABLE){
     if(!confirm('Нет сети. Выйти офлайн-режимом? Приложение перезагрузится на экран входа.')) return;
@@ -1763,8 +2000,17 @@ $id('mine-notif').onclick = async () => {
 };
 $id('nt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 setInterval(() => loadNotifs(false), 45000);
+
+// ---------- ЗАГРУЗКА ТРЕКА С РАЗМЕТКОЙ ----------
+function buildUpChips(){
+  buildChips('up-mood', ['—'].concat(MOODS), upM || '—', v => { upM = v === '—' ? '' : v; buildUpChips(); });
+  buildChips('up-genre', ['—'].concat(GENRES), upG || '—', v => { upG = v === '—' ? '' : v; buildUpChips(); });
+  buildChips('up-act', ['—'].concat(ACTS), upA || '—', v => { upA = v === '—' ? '' : v; buildUpChips(); });
+}
 $id('mine-upload').onclick = () => {
   if(!NET || !REACHABLE) return toast('Нет сети — загрузка трека недоступна офлайн', false);
+  upM = ''; upG = ''; upA = '';
+  buildUpChips();
   $id('modal').classList.add('show');
 };
 $id('up-cancel').onclick = () => $id('modal').classList.remove('show');
@@ -1795,10 +2041,14 @@ $id('up-publish').onclick = async () => {
     title: title,
     artist: artist || (meProfile && meProfile.display_name) || '',
     file_url: path,
-    cover_url: coverPath
+    cover_url: coverPath,
+    mood: upM,
+    genre: upG,
+    act: upA
   }), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
   showLoading(false);
   if(e3.error){
+    if(/column|mood|genre|act/i.test(e3.error.message || '')) return toast('Сначала выполни SQL: add column mood/genre/act (инструкция была выше)', false);
     if(/can_publish|quota/i.test(e3.error.message || '')) return toast('Лимит публикаций исчерпан — нужна подписка', false);
     return toast('Не удалось опубликовать: ' + e3.error.message, false);
   }
