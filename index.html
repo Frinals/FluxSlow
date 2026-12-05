@@ -594,6 +594,26 @@ const sb = window.supabase.createClient(
   { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } }
 );
 const T_FAST = 6000, T_HEAVY = 8000, T_UPLOAD = 30000;
+// ---------- СЖАТИЕ КАРТИНОК: телефон не давится большими файлами ----------
+function compressImage(file, maxSide, cb){
+  if(!file || file.type.indexOf('image') !== 0) return cb(file);
+  const img = new Image();
+  const rd = new FileReader();
+  rd.onload = () => { img.src = rd.result; };
+  img.onload = () => {
+    try{
+      let w = img.width, h = img.height;
+      const k = Math.min(1, maxSide / Math.max(w, h));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(w * k);
+      cv.height = Math.round(h * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(b => cb(b && b.size < file.size ? new File([b], file.name.replace(/\.[^.]+$/, '.jpg'), { type:'image/jpeg' }) : file), 'image/jpeg', 0.85);
+    }catch(e){ cb(file); }
+  };
+  img.onerror = () => cb(file);
+  rd.readAsDataURL(file);
+}
 let me = null, meProfile = null, currentTracks = [], likedIds = new Set();
 let myCards = [], pl = [], cur = -1, playingId = null, isSeeking = false;
 let playTimer = null, playedLocal = {}, explicitLogout = false;
@@ -738,13 +758,13 @@ async function mediaPut(k, b){
   if(!d || !b) return;
   try{ d.transaction('files','readwrite').objectStore('files').put(b, k); }catch(e){}
 }
+const _om = {};
 async function mediaPurge(kind, path){
   const key = kind + '_' + path;
   if(_om[key]){ try{ URL.revokeObjectURL(_om[key]); }catch(e){} delete _om[key]; }
   const d = await mediaDb();
   if(d){ try{ d.transaction('files','readwrite').objectStore('files').delete(key); }catch(e){} }
 }
-const _om = {};
 async function mediaFor(kind, path){
   if(!path) return null;
   const key = kind + '_' + path;
@@ -760,7 +780,7 @@ function setImg(el, kind, path){
   if(!path){ el.src = PLACEHOLDER; return; }
   mediaFor(kind, path).then(src => { if(src && el.isConnected) el.src = src; });
 }
-// ---------- ФОНОВЫЙ КЭШ: качает только на паузе, звук не лагает ----------
+// ---------- ФОНОВЫЙ КЭШ: качает только когда музыка на паузе ----------
 let _cachBusy = false;
 async function cacheAllAudio(list){
   if(!NET || !REACHABLE || _cachBusy || !list || !list.length) return;
@@ -1099,7 +1119,7 @@ async function toggleLike(t){
   }
   if($id('scr-liked').classList.contains('active')) loadLiked();
 }
-// ---------- ФОН ПЛЕЕРА: всегда цветной, без прозрачности ----------
+// ---------- ФОН ПЛЕЕРА: всегда цветной ----------
 function setPlayerBg(el, t){
   if(!el) return;
   const grad = 'linear-gradient(135deg,var(--ac1),var(--ac2))';
@@ -1171,7 +1191,7 @@ audio.addEventListener('error', () => {
     return;
   }
   if(!NET || !REACHABLE) toast('Трек не докачан офлайн. Включи сеть — докачаю', false);
-  else toast('Не удалось воспроизвести трек', false);
+  else toast('Файл не читается: ' + (t.file_url || '?') + ' — возможно, загрузка не прошла', false);
 });
 function pickRandom(except){
   if(pl.length < 2) return cur;
@@ -1885,9 +1905,10 @@ $id('ed-save').onclick = async () => {
   if(dn) patch.display_name = dn;
   const up = async (file, name) => {
     if(!file) return null;
-    const path = me.id + '/' + name + '_' + Date.now();
-    let r = await withTimeout(sb.storage.from('tracks').upload(path, file, { upsert:true }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-    if(r.error) r = await withTimeout(sb.storage.from('tracks').upload(path, file, { upsert:true }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+    const small = await new Promise(res => compressImage(file, name === 'ava' ? 512 : 1600, res));
+    const path = me.id + '/' + name + '_' + Date.now() + '.jpg';
+    let r = await withTimeout(sb.storage.from('tracks').upload(path, small, { upsert:true, contentType:'image/jpeg' }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+    if(r.error) r = await withTimeout(sb.storage.from('tracks').upload(path, small, { upsert:true, contentType:'image/jpeg' }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
     if(r.error){ toast('Не удалось загрузить ' + (name === 'ava' ? 'аватар' : 'обложку') + ': ' + r.error.message, false); return null; }
     return path;
   };
@@ -2132,14 +2153,14 @@ $id('mine-notif').onclick = async () => {
 $id('nt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
 setInterval(() => loadNotifs(false), 45000);
 
-// ---------- ЗАГРУЗКА ТРЕКА: повторы, таймаут 30 сек, честные ошибки ----------
+// ---------- ЗАГРУЗКА ТРЕКА: сжатие обложки, повторы, честные ошибки ----------
 function buildUpChips(){
   buildChips('up-mood', ['—'].concat(MOODS), upM || '—', v => { upM = v === '—' ? '' : v; buildUpChips(); });
   buildChips('up-genre', ['—'].concat(GENRES), upG || '—', v => { upG = v === '—' ? '' : v; buildUpChips(); });
   buildChips('up-act', ['—'].concat(ACTS), upA || '—', v => { upA = v === '—' ? '' : v; buildUpChips(); });
 }
 $id('mine-upload').onclick = () => {
-  if(!NET || !REACHABLE) return toast('Нет сети — загрузка трека недоступна офлайн', false);
+  if(!NET || !REACHABLE) return toast('Нет сети — загрузка недоступна офлайн', false);
   upM = ''; upG = ''; upA = '';
   buildUpChips();
   $id('modal').classList.add('show');
@@ -2164,10 +2185,11 @@ $id('up-publish').onclick = async () => {
   if(e1.error){ showLoading(false); return toast('Не удалось загрузить аудио: ' + e1.error.message, false); }
   let coverPath = null;
   if(coverF){
-    const cp = me.id + '/cover_' + Date.now() + '_' + coverF.name.replace(/[^\w.\-]/g, '_');
-    let e2 = await withTimeout(sb.storage.from('tracks').upload(cp, coverF, { upsert:true }), T_UPLOAD).catch(() => ({ error: true }));
-    if(e2.error) e2 = await withTimeout(sb.storage.from('tracks').upload(cp, coverF, { upsert:true }), T_UPLOAD).catch(() => ({ error: true }));
-    if(e2.error) toast('Обложка не загрузилась — трек выйдет без неё, попробуй ещё раз позже', false);
+    const small = await new Promise(res => compressImage(coverF, 1024, res));
+    const cp = me.id + '/cover_' + Date.now() + '.jpg';
+    let e2 = await withTimeout(sb.storage.from('tracks').upload(cp, small, { upsert:true, contentType:'image/jpeg' }), T_UPLOAD).catch(() => ({ error: true }));
+    if(e2.error) e2 = await withTimeout(sb.storage.from('tracks').upload(cp, small, { upsert:true, contentType:'image/jpeg' }), T_UPLOAD).catch(() => ({ error: true }));
+    if(e2.error) toast('Обложка не загрузилась: ' + (e2.error && e2.error.message ? e2.error.message : 'нет прав или сеть'), false);
     else coverPath = cp;
   }
   const base = {
