@@ -3,7 +3,32 @@
 <head>
     <!-- ============================================================
          FLUXSLOW — МУЗЫКАЛЬНАЯ СОЦИАЛЬНАЯ СЕТЬ
+         разметка и оформление
+         ------------------------------------------------------------
+         Структура файла:
+           1. Мета-теги и подключение Supabase
+           2. Переменные темы
+           3. Базовые стили
+           4. Фон: сияние и звёзды
+           5. Шапка
+           6. Экраны
+           7. Экран входа
+           8. Поля ввода
+           9. Кнопки
+          10. Поиск и вкладки
+          11. Карточки
+          12. Блок загрузки
+          13. Карточка трека
+          14. Эквалайзер
+          15. Плеер
+          16. Профиль
+          17. Кошелёк
+          18. Модальное окно
+          19. Навигация
+          20. Тост-уведомления
+          21. Прочее и адаптив
          ============================================================ -->
+
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#05070d">
@@ -15,9 +40,9 @@
 
     <style>
         /* ============================================================
-           ПЕРЕМЕННЫЕ ТЕМЫ
-           Здесь живут все цвета и параметры дизайна.
-           Меняем здесь — меняется везде.
+           2. ПЕРЕМЕННЫЕ ТЕМЫ
+           Все цвета и параметры дизайна живут здесь.
+           Меняешь значение — меняется весь интерфейс.
            ============================================================ */
         :root {
             /* Фон и поверхности */
@@ -43,28 +68,31 @@
             --purple: #7c3aed;
             --red: #f87171;
             --green: #34d399;
+            --amber: #fbbf24;
 
             /* Градиенты */
             --grad: linear-gradient(135deg, #3b82f6, #22d3ee);
             --grad-pink: linear-gradient(135deg, #7c3aed, #ec4899);
+            --grad-warm: linear-gradient(135deg, #f59e0b, #ec4899);
 
             /* Тени */
             --shadow-soft: 0 6px 22px rgba(34, 211, 238, 0.25);
             --shadow-deep: 0 14px 44px rgba(0, 0, 0, 0.55);
+            --shadow-glow: 0 0 30px rgba(34, 211, 238, 0.15);
 
             /* Скругления */
             --radius: 18px;
             --radius-big: 26px;
             --radius-small: 12px;
 
-            /* Прочее */
+            /* Размеры и тайминги */
             --topbar-h: 56px;
             --nav-h: 64px;
             --anim: 0.25s;
         }
 
         /* ============================================================
-           БАЗОВЫЕ СТИЛИ
+           3. БАЗОВЫЕ СТИЛИ
            ============================================================ */
         * {
             box-sizing: border-box;
@@ -85,10 +113,13 @@
             font-size: 15px;
             line-height: 1.45;
             overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
+        /* Подсветка выделенного текста в цвет бренда */
         ::selection {
             background: rgba(34, 211, 238, 0.35);
+            color: var(--txt-bright);
         }
 
         /* ---------- СКРОЛЛБАР ---------- */
@@ -110,8 +141,9 @@
         }
 
         /* ============================================================
-           ФОН: ГРАДИЕНТНОЕ СИЯНИЕ И ЗВЁЗДЫ
-           Звёзды генерируются скриптом в блоке #stars.
+           4. ФОН: ГРАДИЕНТНОЕ СИЯНИЕ И ЗВЁЗДЫ
+           Контейнер #stars заполняется точками из скрипта.
+           Слои сияния создают глубину тёмного неба.
            ============================================================ */
         #stars {
             position: fixed;
@@ -134,14 +166,17 @@
             animation: tw 3s infinite ease-in-out;
         }
 
+        /* Крупные звёзды — редкие и заметные */
         .star.big {
             width: 4px;
             height: 4px;
             opacity: 0.7;
         }
 
+        /* Мерцание: звезда разгорается и гаснет */
         @keyframes tw {
-            0%, 100% {
+            0%,
+            100% {
                 opacity: 0.1;
                 transform: scale(0.6);
             }
@@ -153,7 +188,9 @@
         }
 
         /* ============================================================
-           ШАПКА
+           5. ШАПКА
+           Липкая, с размытием фона. Справа — ничего: чип пользователя
+           убран по решению дизайна, шапка остаётся чистой.
            ============================================================ */
         .topbar {
             position: sticky;
@@ -161,7 +198,6 @@
             z-index: 50;
             display: flex;
             align-items: center;
-            justify-content: space-between;
             padding: 12px 16px;
             background: rgba(8, 12, 22, 0.78);
             backdrop-filter: blur(16px);
@@ -182,27 +218,10 @@
             user-select: none;
         }
 
-        .chip {
-            padding: 6px 14px;
-            border-radius: 999px;
-            font-size: 13px;
-            color: var(--ac2);
-            border: 1px solid rgba(34, 211, 238, 0.35);
-            background: rgba(34, 211, 238, 0.08);
-            cursor: pointer;
-            max-width: 180px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            transition: var(--anim);
-        }
-
-        .chip:hover {
-            background: rgba(34, 211, 238, 0.16);
-        }
-
         /* ============================================================
-           ЭКРАНЫ
+           6. ЭКРАНЫ
+           Общий контейнер для всех секций приложения.
+           Появление экрана — плавный фейд.
            ============================================================ */
         .screen {
             position: relative;
@@ -224,7 +243,7 @@
         }
 
         /* ============================================================
-           ЭКРАН ВХОДА / РЕГИСТРАЦИИ
+           7. ЭКРАН ВХОДА / РЕГИСТРАЦИИ
            ============================================================ */
         .auth-card {
             margin: 14vh auto 0;
@@ -253,9 +272,10 @@
             color: var(--mut);
         }
 
-        /* ---------- ПОЛЯ ВВОДА ---------- */
-        input,
-        input[type="range"] {
+        /* ============================================================
+           8. ПОЛЯ ВВОДА
+           ============================================================ */
+        input {
             width: 100%;
             margin: 8px 0;
             padding: 13px 15px;
@@ -269,6 +289,7 @@
             transition: border var(--anim), background var(--anim);
         }
 
+        /* Ползунок громкости — без рамки, с системным акцентом */
         input[type="range"] {
             padding: 0;
             margin: 0;
@@ -287,7 +308,9 @@
             color: var(--mut-dim);
         }
 
-        /* ---------- КНОПКИ ---------- */
+        /* ============================================================
+           9. КНОПКИ
+           ============================================================ */
         .btn {
             display: block;
             width: 100%;
@@ -304,6 +327,7 @@
             user-select: none;
         }
 
+        /* Основная кнопка — градиентная */
         .btn.grad {
             background: var(--grad);
             box-shadow: var(--shadow-soft);
@@ -313,6 +337,7 @@
             transform: scale(0.98);
         }
 
+        /* Вторичная — прозрачная с рамкой */
         .btn.ghost {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--line);
@@ -323,6 +348,7 @@
             background: rgba(255, 255, 255, 0.09);
         }
 
+        /* Опасная — красная, для удаления и выхода */
         .btn.danger {
             background: rgba(248, 113, 113, 0.15);
             border: 1px solid rgba(248, 113, 113, 0.4);
@@ -346,7 +372,7 @@
         }
 
         /* ============================================================
-           ПОИСК И ВКЛАДКИ
+           10. ПОИСК И ВКЛАДКИ
            ============================================================ */
         .searchbar {
             display: flex;
@@ -402,7 +428,7 @@
         }
 
         /* ============================================================
-           КАРТОЧКИ
+           11. КАРТОЧКИ
            ============================================================ */
         .card {
             padding: 14px;
@@ -417,7 +443,9 @@
             border-color: var(--line-strong);
         }
 
-        /* ---------- БЛОК ЗАГРУЗКИ ---------- */
+        /* ============================================================
+           12. БЛОК ЗАГРУЗКИ ТРЕКА
+           ============================================================ */
         .upload {
             display: grid;
             gap: 8px;
@@ -429,6 +457,7 @@
             gap: 8px;
         }
 
+        /* Кнопка-пикер файла: пунктирная рамка до выбора */
         .pick {
             display: flex;
             align-items: center;
@@ -448,6 +477,7 @@
             text-overflow: ellipsis;
         }
 
+        /* После выбора файла рамка становится сплошной */
         .pick.filled {
             border-style: solid;
             background: rgba(34, 211, 238, 0.14);
@@ -458,7 +488,7 @@
         }
 
         /* ============================================================
-           КАРТОЧКА ТРЕКА
+           13. КАРТОЧКА ТРЕКА
            ============================================================ */
         .track {
             display: flex;
@@ -479,6 +509,7 @@
             }
         }
 
+        /* Обложка: картинка или градиент-заглушка */
         .art {
             flex: none;
             width: 56px;
@@ -521,16 +552,6 @@
             font-weight: 600;
         }
 
-        .dur {
-            flex: none;
-            font-size: 11px;
-            color: var(--mut);
-            padding: 3px 8px;
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.04);
-        }
-
         .t-acts {
             display: flex;
             align-items: center;
@@ -538,6 +559,7 @@
             flex: none;
         }
 
+        /* Сердечко */
         .like {
             display: flex;
             align-items: center;
@@ -557,6 +579,7 @@
             color: var(--pink);
         }
 
+        /* Корзина */
         .del {
             color: #6b7a99;
             cursor: pointer;
@@ -569,6 +592,7 @@
             color: var(--red);
         }
 
+        /* Кнопка воспроизведения */
         .play {
             flex: none;
             width: 46px;
@@ -588,7 +612,10 @@
             transform: scale(0.9);
         }
 
-        /* ---------- ЭКВАЛАЙЗЕР У ИГРАЮЩЕГО ТРЕКА ---------- */
+        /* ============================================================
+           14. ЭКВАЛАЙЗЕР
+           Три полоски рядом с названием играющего трека.
+           ============================================================ */
         .eq {
             display: inline-flex;
             gap: 2px;
@@ -613,7 +640,8 @@
         }
 
         @keyframes eq {
-            0%, 100% {
+            0%,
+            100% {
                 height: 4px;
             }
 
@@ -623,7 +651,9 @@
         }
 
         /* ============================================================
-           ПЛЕЕР ВНИЗУ ЭКРАНА
+           15. ПЛЕЕР
+           Фиксированная панель над навигацией: обложка, название,
+           управление, прогресс, громкость, шаффл и повтор.
            ============================================================ */
         .player {
             position: fixed;
@@ -684,6 +714,7 @@
             gap: 10px;
         }
 
+        /* Маленькие кнопки плеера: перемотка, шаффл, повтор */
         .p-mini {
             border: 0;
             background: transparent;
@@ -700,12 +731,13 @@
             opacity: 1;
         }
 
+        /* Активное состояние шаффла и повтора */
         .p-mini.on {
             color: var(--ac2);
             opacity: 1;
         }
 
-        /* ---------- ГРОМКОСТЬ И ПРОГРЕСС ---------- */
+        /* Ряд с громкостью и переключателями */
         .p-extras {
             display: flex;
             align-items: center;
@@ -724,10 +756,9 @@
 
         .p-vol input {
             width: 100%;
-            padding: 0;
-            margin: 0;
         }
 
+        /* Прогресс: время, полоса, длительность */
         .progress {
             margin-top: 8px;
             display: flex;
@@ -756,7 +787,7 @@
         }
 
         /* ============================================================
-           ПРОФИЛЬ
+           16. ПРОФИЛЬ
            ============================================================ */
         .pf-head {
             display: flex;
@@ -803,6 +834,7 @@
             color: var(--mut);
         }
 
+        /* Заголовок подраздела внутри карточки */
         .sect {
             font-size: 13px;
             font-weight: 700;
@@ -813,7 +845,7 @@
         }
 
         /* ============================================================
-           КОШЕЛЁК
+           17. КОШЕЛЁК
            ============================================================ */
         .wallet-big {
             padding: 28px 16px;
@@ -873,7 +905,9 @@
         }
 
         /* ============================================================
-           МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ
+           18. МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ
+           Свой confirm: тёмная подложка, плавный масштаб.
+           Клик по подложке = отмена.
            ============================================================ */
         #modal {
             position: fixed;
@@ -884,6 +918,7 @@
             justify-content: center;
             background: rgba(3, 5, 10, 0.7);
             backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             opacity: 0;
             pointer-events: none;
             transition: opacity var(--anim);
@@ -926,7 +961,8 @@
         }
 
         /* ============================================================
-           НАВИГАЦИЯ
+           19. НАВИГАЦИЯ
+           Фиксированная нижняя панель с пятью разделами.
            ============================================================ */
         .nav {
             position: fixed;
@@ -972,7 +1008,8 @@
         }
 
         /* ============================================================
-           ТОСТ-УВЕДОМЛЕНИЯ
+           20. ТОСТ-УВЕДОМЛЕНИЯ
+           Красный — ошибка, зелёный — успех.
            ============================================================ */
         #toast {
             position: fixed;
@@ -1004,20 +1041,23 @@
         }
 
         /* ============================================================
-           ПРОЧЕЕ: ПУСТЫЕ СОСТОЯНИЯ, ЗАГЛУШКИ
+           21. ПРОЧЕЕ И АДАПТИВ
            ============================================================ */
+
+        /* Пустое состояние раздела */
         .empty {
             padding: 34px 10px;
             text-align: center;
             color: var(--mut);
         }
 
+        /* Кнопка обновления ленты */
         .refresh {
             max-width: 260px;
             margin: 4px auto;
         }
 
-        /* ---------- АДАПТИВ ---------- */
+        /* Планшет: плеер и экраны уже */
         @media (min-width: 700px) {
             .screen {
                 padding-bottom: 160px;
@@ -1029,7 +1069,7 @@
             }
         }
 
-        /* ---------- УВАЖЕНИЕ К СИСТЕМНЫМ НАСТРОЙКАМ АНИМАЦИЙ ---------- */
+        /* Уважение к системным настройкам анимаций */
         @media (prefers-reduced-motion: reduce) {
 
             *,
@@ -1045,10 +1085,9 @@
     <!-- Звёздный фон -->
     <div id="stars"></div>
 
-    <!-- Шапка -->
+    <!-- Шапка: только логотип -->
     <header class="topbar">
         <div class="logo" onclick="go('feed')">FluxSlow</div>
-        <div id="userChip" class="chip" onclick="go('profile')" hidden></div>
     </header>
 
     <!-- ============================================================
@@ -1078,7 +1117,7 @@
                     <circle cx="11" cy="11" r="7" />
                     <path d="M21 21l-4-4" />
                 </svg>
-                <input id="search" placeholder="Поиск треков и людей" oninput="renderFeed()">
+                <input id="search" placeholder="Поиск треков и людей" oninput="onSearch()">
             </div>
 
             <div class="tabs">
@@ -1226,7 +1265,7 @@
         </nav>
     </main>
 
-    <!-- Окно подтверждения (вместо стандартного confirm) -->
+    <!-- Модальное окно подтверждения -->
     <div id="modal">
         <div class="modal-box">
             <p id="modalText"></p>
@@ -1245,17 +1284,52 @@
 <script>
     /* ============================================================
        FLUXSLOW — ЛОГИКА ПРИЛОЖЕНИЯ
+       скрипт
+       ------------------------------------------------------------
+       Структура файла:
+         1. Настройки и подключение к Supabase
+         2. Хелперы: $, esc, fileUrl, fmt, toast
+         3. Модальное окно подтверждения
+         4. Состояние приложения
+         5. Звёзды на фоне
+         6. Поиск с паузой
+         7. Вход / регистрация
+         8. Действия после входа и выход
+         9. Загрузка всех данных
+        10. Навигация
+        11. Выбор файлов
+        12. Сжатие обложек
+        13. Загрузка трека
+        14. Отрисовка карточки трека
+        15. Лента: вкладки и рендер
+        16. Волны: сортировка и рендер
+        17. Лайки
+        18. Удаление трека
+        19. Плеер: воспроизведение и события
+        20. Избранное
+        21. Профиль и имя
+        22. Кошелёк
+        23. Старт
        ============================================================ */
 
-    /* ================= НАСТРОЙКИ ================= */
+    /* ============================================================
+       1. НАСТРОЙКИ И ПОДКЛЮЧЕНИЕ К SUPABASE
+       Ключ публичный (anon): он рассчитан на работу из браузера,
+       настоящую защиту данных делают политики RLS в базе.
+       ============================================================ */
     const URL_ = 'https://zftggwvbyhuflhsrzaqy.supabase.co';
     const KEY = 'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q';
     const sb = supabase.createClient(URL_, KEY);
 
-    /* ================= ХЕЛПЕРЫ ================= */
+    /* ============================================================
+       2. ХЕЛПЕРЫ
+       ============================================================ */
+
+    /* Короткий доступ к элементу по id */
     const $ = id => document.getElementById(id);
 
-    /* Экранирование: чтобы введённый текст не сломал разметку */
+    /* Экранирование: введённый текст не должен сломать разметку
+       или открыть путь к XSS-вставке */
     const esc = s => (s || '').replace(/[&<>"']/g, c => ({
         '&': '&amp;',
         '<': '&lt;',
@@ -1264,15 +1338,18 @@
         "'": '&#39;'
     }[c]));
 
-    /* Полная ссылка на файл: bucket + путь (пути в базе всегда с префиксом tracks/) */
+    /* Полная ссылка на файл. Пути в базе всегда с префиксом tracks/,
+       поэтому к ним достаточно добавить адрес хранилища */
     const fileUrl = p => URL_ + '/storage/v1/object/public/' + p;
 
     /* Время в формате 3:07 */
     const fmt = s => isNaN(s) ? '0:00' :
         Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2);
 
-    /* Тост-уведомление сверху */
+    /* Тост-уведомление сверху. Красный по умолчанию, зелёный —
+       вторым аргументом true */
     let toastTimer;
+
     function toast(msg, ok) {
         const t = $('toast');
         t.textContent = msg;
@@ -1281,8 +1358,11 @@
         toastTimer = setTimeout(() => t.classList.remove('show'), 4200);
     }
 
-    /* ================= МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ================= */
-    /* Свой confirm вместо системного: красивее и в стиле приложения */
+    /* ============================================================
+       3. МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ
+       Свой confirm вместо системного: тот же стиль, клик по
+       тёмной подложке работает как «Отмена».
+       ============================================================ */
     let modalResolve = null;
 
     function askConfirm(text) {
@@ -1293,21 +1373,25 @@
 
     function modalAnswer(ans) {
         $('modal').classList.remove('show');
-        if (modalResolve) { modalResolve(ans); modalResolve = null; }
+        if (modalResolve) {
+            modalResolve(ans);
+            modalResolve = null;
+        }
     }
 
-    /* Клик по тёмной подложке — как «Отмена» */
     $('modal').addEventListener('click', e => {
         if (e.target === $('modal')) modalAnswer(false);
     });
 
-    /* ================= СОСТОЯНИЕ ================= */
-    let ME = null;        // текущий пользователь (auth)
-    let feed = [];        // все треки (свежие сначала)
+    /* ============================================================
+       4. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+       Все изменяемые данные собраны в одном месте.
+       ============================================================ */
+    let ME = null;        // текущий пользователь (объект auth)
+    let feed = [];        // все треки, свежие сверху
     let likeCnt = {};     // id трека -> сколько лайков
     let prof = {};        // id юзера -> username
-    let profRaw = {};     // id юзера -> весь профиль целиком
-    let fav = new Set();  // id треков, которые я лайкнул
+    let fav = new Set();  // id треков, которые лайкнул я
     let tab = 'tracks';   // вкладка ленты: tracks | people
     let sort = 'new';     // сортировка волн: new | pop | az
     let aPick = null;     // выбранный аудиофайл
@@ -1317,7 +1401,11 @@
     let shuffle = false;  // перемешивание
     let repeat = false;   // повтор трека
 
-    /* ================= ЗВЁЗДЫ НА ФОНЕ ================= */
+    /* ============================================================
+       5. ЗВЁЗДЫ НА ФОНЕ
+       70 точек со случайным положением и разной скоростью
+       мерцания. Каждая пятая — крупная и заметнее.
+       ============================================================ */
     (function () {
         for (let i = 0; i < 70; i++) {
             const s = document.createElement('div');
@@ -1330,9 +1418,23 @@
         }
     })();
 
-    /* ================= ВХОД / РЕГИСТРАЦИЯ ================= */
-    /* Логика: сначала пробуем войти. Если аккаунта нет — регистрируем
-       с тем же email и паролем и создаём профиль. */
+    /* ============================================================
+       6. ПОИСК С ПАУЗОЙ
+       Перерисовка ленты запускается через 150 мс после последнего
+       нажатия клавиши, а не на каждую букву — так поиск не лагает.
+       ============================================================ */
+    let searchTimer;
+
+    function onSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(renderFeed, 150);
+    }
+
+    /* ============================================================
+       7. ВХОД / РЕГИСТРАЦИЯ
+       Логика: сначала пробуем войти. Если аккаунта нет —
+       регистрируем с тем же email и паролем и создаём профиль.
+       ============================================================ */
     $('authPass').addEventListener('keydown', e => {
         if (e.key === 'Enter') authSubmit();
     });
@@ -1342,14 +1444,21 @@
         const pass = $('authPass').value;
         const msg = $('authMsg');
 
-        if (!email || !pass) { msg.textContent = 'Заполни email и пароль'; return; }
-        if (pass.length < 6) { msg.textContent = 'Пароль — минимум 6 символов'; return; }
+        if (!email || !pass) {
+            msg.textContent = 'Заполни email и пароль';
+            return;
+        }
+        if (pass.length < 6) {
+            msg.textContent = 'Пароль — минимум 6 символов';
+            return;
+        }
 
         msg.textContent = 'Проверяю…';
         $('authBtn').disabled = true;
 
-        /* Попытка 1: войти */
+        /* Попытка 1: войти существующим пользователем */
         let { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+
         if (!error && data.user) {
             msg.textContent = '';
             $('authBtn').disabled = false;
@@ -1357,6 +1466,7 @@
             return;
         }
 
+        /* Отдельно различаем неверный пароль: регистрировать нельзя */
         if (error && (error.message || '').includes('Invalid login')) {
             msg.textContent = 'Неверный пароль';
             $('authBtn').disabled = false;
@@ -1374,45 +1484,56 @@
         }
 
         if (data.user) {
-            await sb.from('profiles').insert({ id: data.user.id, username: email.split('@')[0] });
+            /* Создаём профиль с именем из начала email */
+            await sb.from('profiles').insert({
+                id: data.user.id,
+                username: email.split('@')[0]
+            });
             msg.textContent = '';
             $('authBtn').disabled = false;
             await afterAuth();
         } else {
+            /* Supabase просит подтвердить почту — значит, пользователя
+               создали, но вход отложен до подтверждения */
             msg.textContent = 'Проверь почту: нужно подтвердить регистрацию';
             $('authBtn').disabled = false;
         }
     }
 
-    /* Действия после входа: шапка, профиль, кошелёк, загрузка данных */
+    /* ============================================================
+       8. ДЕЙСТВИЯ ПОСЛЕ ВХОДА И ВЫХОД
+       ============================================================ */
     async function afterAuth() {
         const { data: { user } } = await sb.auth.getUser();
         if (!user) return;
         ME = user;
 
         /* Профиль: если не создался при регистрации — создаём сейчас */
-        let { data: p } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+        let { data: p } = await sb.from('profiles')
+            .select('*').eq('id', user.id).maybeSingle();
+
         if (!p) {
-            await sb.from('profiles').insert({ id: user.id, username: user.email.split('@')[0] });
+            await sb.from('profiles').insert({
+                id: user.id,
+                username: user.email.split('@')[0]
+            });
             p = { username: user.email.split('@')[0] };
         }
-        profRaw[user.id] = p;
 
         const un = p.username || user.email.split('@')[0];
 
+        /* Показываем приложение, заполняем профиль */
         $('screenAuth').hidden = true;
         $('app').hidden = false;
-        $('userChip').hidden = false;
-        $('userChip').textContent = '@' + un;
         $('pfAva').textContent = un[0].toUpperCase();
         $('pfName').textContent = '@' + un;
         $('pfEmail').textContent = user.email;
 
-        /* Кошелёк хранится локально, пока не появится серверная таблица */
+        /* Кошелёк хранится локально, пока нет серверной таблицы */
         wallet = +(localStorage.getItem('flux_wallet_' + user.id) || 25);
         $('wBalance').textContent = wallet + ' FluxCoins';
 
-        /* Громкость: сохранённая в прошлый раз */
+        /* Громкость, сохранённая в прошлый раз */
         const savedVol = localStorage.getItem('flux_vol');
         if (savedVol !== null) $('volume').value = savedVol;
         $('audio').volume = $('volume').value / 100;
@@ -1426,26 +1547,32 @@
         ME = null;
         feed = [];
         prof = {};
-        profRaw = {};
         fav = new Set();
         likeCnt = {};
         cur = null;
         $('app').hidden = true;
         $('screenAuth').hidden = false;
-        $('userChip').hidden = true;
         $('newUsername').value = '';
         const a = $('audio');
         a.pause();
         a.removeAttribute('src');
     }
 
-    /* ================= ЗАГРУЗКА ВСЕХ ДАННЫХ ================= */
-    /* Один проход: треки + лайки + профили, потом перерисовка всех экранов */
+    /* ============================================================
+       9. ЗАГРУЗКА ВСЕХ ДАННЫХ
+       Один проход: треки, лайки и профили, затем перерисовка
+       всех экранов. Вызывается после входа и по кнопке обновления.
+       ============================================================ */
     async function loadAll() {
         if (!ME) return;
+
         const { data: tracks, error } = await sb.from('tracks')
             .select('*').order('created_at', { ascending: false }).limit(200);
-        if (error) { toast('Лента не загрузилась: ' + error.message); return; }
+
+        if (error) {
+            toast('Лента не загрузилась: ' + error.message);
+            return;
+        }
         feed = tracks || [];
 
         /* Лайки: считаем по всем и запоминаем, чьи — мои */
@@ -1460,11 +1587,9 @@
         /* Профили авторов треков */
         const ids = [...new Set(feed.map(t => t.user_id))];
         if (ids.length) {
-            const { data: ps } = await sb.from('profiles').select('id, username').in('id', ids);
-            (ps || []).forEach(p => {
-                prof[p.id] = p.username;
-                profRaw[p.id] = p;
-            });
+            const { data: ps } = await sb.from('profiles')
+                .select('id, username').in('id', ids);
+            (ps || []).forEach(p => prof[p.id] = p.username);
         }
 
         renderFeed();
@@ -1473,9 +1598,13 @@
         renderProfile();
     }
 
+    /* Имя пользователя по id с запасным вариантом */
     const uname = uid => prof[uid] || 'user';
 
-    /* ================= НАВИГАЦИЯ ================= */
+    /* ============================================================
+       10. НАВИГАЦИЯ
+       Пять экранов, переключение скрытием и подсветка кнопки.
+       ============================================================ */
     const SCR = ['Feed', 'Waves', 'Profile', 'Fav', 'Wallet'];
 
     function go(name) {
@@ -1490,12 +1619,15 @@
         window.scrollTo(0, 0);
     }
 
-    /* ================= ВЫБОР ФАЙЛОВ ================= */
+    /* ============================================================
+       11. ВЫБОР ФАЙЛОВ
+       После выбора подпись кнопки показывает имя файла,
+       рамка становится сплошной.
+       ============================================================ */
     function pickAudio(inp) {
         aPick = inp.files[0] || null;
         const label = $('pickAudio');
         label.classList.toggle('filled', !!aPick);
-        /* Перезаписываем текст подписи, не трогая сам input внутри */
         label.childNodes[label.childNodes.length - 1].textContent =
             aPick ? ' 🎵 ' + aPick.name : ' 🎵 Выбрать аудио';
     }
@@ -1508,9 +1640,11 @@
             cPick ? ' 🖼 ' + cPick.name : ' 🖼 Обложка';
     }
 
-    /* ================= СЖАТИЕ ОБЛОЖКИ ================= */
-    /* Уменьшаем до maxSide по большей стороне и жмём в JPEG:
-       лента грузится быстрее, в Storage не копятся мегабайты */
+    /* ============================================================
+       12. СЖАТИЕ ОБЛОЖЕК
+       Уменьшаем до maxSide по большей стороне и жмём в JPEG:
+       лента грузится быстрее, в хранилище не копятся мегабайты.
+       ============================================================ */
     function compressCover(file, maxSide) {
         return new Promise((ok, bad) => {
             const img = new Image();
@@ -1520,18 +1654,27 @@
                 c.width = Math.round(img.width * sc);
                 c.height = Math.round(img.height * sc);
                 c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                c.toBlob(b => b ? ok(b) : bad(new Error('сжатие не удалось')), 'image/jpeg', 0.82);
+                c.toBlob(
+                    b => b ? ok(b) : bad(new Error('сжатие не удалось')),
+                    'image/jpeg',
+                    0.82
+                );
             };
             img.onerror = () => bad(new Error('картинка не читается'));
             img.src = URL.createObjectURL(file);
         });
     }
 
-    /* ================= ЗАГРУЗКА ТРЕКА ================= */
-    /* Загрузка в Storage с повторами при сбое сети */
+    /* ============================================================
+       13. ЗАГРУЗКА ТРЕКА
+       Два шага: файлы в хранилище, затем строка в таблицу.
+       Путь ВСЕГДА начинается с tracks/ — иначе публичная ссылка
+       не соберётся. Загрузка с повторами при сбое сети.
+       ============================================================ */
     async function uploadWithRetry(path, blob, tries) {
         for (let i = 1; i <= tries; i++) {
-            const { error } = await sb.storage.from('tracks').upload(path, blob, { upsert: true });
+            const { error } = await sb.storage.from('tracks')
+                .upload(path, blob, { upsert: true });
             if (!error) return;
             if (i === tries) throw new Error('загрузка не прошла: ' + error.message);
             await new Promise(r => setTimeout(r, 1200 * i));
@@ -1549,7 +1692,8 @@
         $('uploadBtn').disabled = true;
 
         try {
-            /* Путь ВСЕГДА начинается с tracks/ — иначе ссылки не откроются */
+            /* Префикс tracks/ + id пользователя + метка времени.
+               Имя файла чистим: только буквы, цифры, точка, дефис */
             const base = 'tracks/' + ME.id + '/' + Date.now() + '_';
             const safeName = aPick.name.replace(/[^\w.\-]+/g, '_');
             const audioPath = base + safeName;
@@ -1557,6 +1701,7 @@
             $('upInfo').textContent = 'Загружаю музыку…';
             await uploadWithRetry(audioPath, aPick, 3);
 
+            /* Обложка: сжимаем, если выбрана */
             let coverPath = null;
             if (cPick) {
                 $('upInfo').textContent = 'Сжимаю обложку…';
@@ -1597,7 +1742,11 @@
         $('uploadBtn').disabled = false;
     }
 
-    /* ================= РИСОВАНИЕ КАРТОЧКИ ТРЕКА ================= */
+    /* ============================================================
+       14. ОТРИСОВКА КАРТОЧКИ ТРЕКА
+       ============================================================ */
+
+    /* Обложка: картинка из хранилища или градиент-заглушка */
     function artHTML(t) {
         return t.cover_url
             ? '<div class="art" style="background-image:url(' + fileUrl(t.cover_url) + ')"></div>'
@@ -1615,12 +1764,19 @@
             '<div class="t-acts">' +
             '<span class="like' + (liked ? ' on' : '') + '" onclick="toggleLike(\'' + t.id + '\')">' +
             (liked ? '♥' : '♡') + ' ' + (likeCnt[t.id] || 0) + '</span>' +
-            (ME && t.user_id === ME.id ? '<span class="del" onclick="delTrack(\'' + t.id + '\')">🗑</span>' : '') +
-            '<button class="play" onclick="playTrack(\'' + t.id + '\')">' + (playing ? '❚❚' : '▶') + '</button>' +
+            (ME && t.user_id === ME.id
+                ? '<span class="del" onclick="delTrack(\'' + t.id + '\')">🗑</span>'
+                : '') +
+            '<button class="play" onclick="playTrack(\'' + t.id + '\')">' +
+            (playing ? '❚❚' : '▶') + '</button>' +
             '</div></div>';
     }
 
-    /* ================= ЛЕНТА ================= */
+    /* ============================================================
+       15. ЛЕНТА
+       Вкладка «Треки»: фильтр по названию, исполнителю, автору.
+       Вкладка «Люди»: треки сгруппированы по авторам.
+       ============================================================ */
     function setTab(t) {
         tab = t;
         $('tabTracks').classList.toggle('active', t === 'tracks');
@@ -1631,25 +1787,29 @@
     function renderFeed() {
         const q = ($('search').value || '').toLowerCase().trim();
 
-        /* Вкладка «Люди»: группируем треки по авторам */
+        /* Вкладка «Люди» */
         if (tab === 'people') {
             const byUser = {};
-            feed.forEach(t => { (byUser[t.user_id] = byUser[t.user_id] || []).push(t); });
+            feed.forEach(t => {
+                (byUser[t.user_id] = byUser[t.user_id] || []).push(t);
+            });
             let h = '';
             Object.keys(byUser).forEach(uid => {
                 const u = uname(uid);
                 if (q && !u.toLowerCase().includes(q)) return;
                 const likes = byUser[uid].reduce((s, t) => s + (likeCnt[t.id] || 0), 0);
                 h += '<div class="card track">' +
-                    '<div class="art" style="background:var(--grad)">' + esc((u[0] || 'F').toUpperCase()) + '</div>' +
+                    '<div class="art" style="background:var(--grad)">' +
+                    esc((u[0] || 'F').toUpperCase()) + '</div>' +
                     '<div class="t-meta"><div class="t-title">@' + esc(u) + '</div>' +
-                    '<div class="t-sub">треков: ' + byUser[uid].length + ' · лайков: ' + likes + '</div></div></div>';
+                    '<div class="t-sub">треков: ' + byUser[uid].length +
+                    ' · лайков: ' + likes + '</div></div></div>';
             });
             $('feed').innerHTML = h || '<div class="empty">Никого не найдено</div>';
             return;
         }
 
-        /* Вкладка «Треки»: фильтр по названию, исполнителю, автору */
+        /* Вкладка «Треки» */
         const list = feed.filter(t =>
             !q ||
             (t.title || '').toLowerCase().includes(q) ||
@@ -1659,7 +1819,10 @@
             '<div class="empty">Треков пока нет — загрузи первый!</div>';
     }
 
-    /* ================= ВОЛНЫ ================= */
+    /* ============================================================
+       16. ВОЛНЫ
+       Три сортировки: новые, по лайкам, по алфавиту.
+       ============================================================ */
     function setSort(s) {
         sort = s;
         $('wNew').classList.toggle('active', s === 'new');
@@ -1670,33 +1833,52 @@
 
     function renderWaves() {
         const list = [...feed];
-        if (sort === 'pop') list.sort((a, b) => (likeCnt[b.id] || 0) - (likeCnt[a.id] || 0));
-        if (sort === 'az') list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ru'));
-        $('wavesList').innerHTML = list.map(trackCard).join('') || '<div class="empty">Пока пусто</div>';
+        if (sort === 'pop') {
+            list.sort((a, b) => (likeCnt[b.id] || 0) - (likeCnt[a.id] || 0));
+        }
+        if (sort === 'az') {
+            list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ru'));
+        }
+        $('wavesList').innerHTML = list.map(trackCard).join('') ||
+            '<div class="empty">Пока пусто</div>';
     }
 
-    /* ================= ЛАЙКИ ================= */
+    /* ============================================================
+       17. ЛАЙКИ
+       Счётчик хранится в таблице likes: одна строка — один лайк
+       одного пользователя на один трек.
+       ============================================================ */
     async function toggleLike(id) {
         if (!ME) return;
 
         if (fav.has(id)) {
-            const { error } = await sb.from('likes').delete().eq('track_id', id).eq('user_id', ME.id);
+            /* Снять лайк */
+            const { error } = await sb.from('likes')
+                .delete().eq('track_id', id).eq('user_id', ME.id);
             if (error) return toast('Не получилось снять лайк');
             fav.delete(id);
             likeCnt[id] = Math.max(0, (likeCnt[id] || 1) - 1);
         } else {
-            const { error } = await sb.from('likes').upsert({ track_id: id, user_id: ME.id });
+            /* Поставить лайк */
+            const { error } = await sb.from('likes')
+                .upsert({ track_id: id, user_id: ME.id });
             if (error) return toast('Лайк не поставился: ' + error.message);
             fav.add(id);
             likeCnt[id] = (likeCnt[id] || 0) + 1;
         }
+
         renderFeed();
         renderWaves();
         renderFav();
         renderProfile();
     }
 
-    /* ================= УДАЛЕНИЕ ТРЕКА ================= */
+    /* ============================================================
+       18. УДАЛЕНИЕ ТРЕКА
+       Подтверждение в модальном окне, затем файлы из хранилища
+       и строка из таблицы. Из хранилища путь передаётся без
+       префикса tracks/ — имя бакета указывается отдельно.
+       ============================================================ */
     async function delTrack(id) {
         if (!ME) return;
         const ok = await askConfirm('Удалить трек? Восстановить будет нельзя.');
@@ -1704,20 +1886,26 @@
 
         const t = feed.find(x => x.id === id);
         if (t) {
-            /* Из Storage путь передаётся без префикса tracks/ — bucket указан отдельно */
-            const rm = p => p && sb.storage.from('tracks').remove([p.replace(/^tracks\//, '')]);
+            const rm = p => p && sb.storage.from('tracks')
+                .remove([p.replace(/^tracks\//, '')]);
             rm(t.file_url);
             rm(t.cover_url);
             if (cur && cur.id === id) stopPlayback();
         }
 
-        const { error } = await sb.from('tracks').delete().eq('id', id).eq('user_id', ME.id);
+        const { error } = await sb.from('tracks')
+            .delete().eq('id', id).eq('user_id', ME.id);
         if (error) return toast('Не удалилось: ' + error.message);
+
         toast('Удалено', true);
         loadAll();
     }
 
-    /* ================= ПЛЕЕР ================= */
+    /* ============================================================
+       19. ПЛЕЕР
+       Воспроизведение, перемотка, громкость, шаффл, повтор,
+       переходы между треками.
+       ============================================================ */
     function stopPlayback() {
         const a = $('audio');
         a.pause();
@@ -1734,31 +1922,39 @@
         if (!t) return;
         const a = $('audio');
 
-        /* Тот же трек: пауза / продолжить */
+        /* Тот же трек играет — ставим паузу */
         if (cur && cur.id === id && !a.paused) {
             a.pause();
             $('pBtn').textContent = '▶';
             renderFeed();
             return;
         }
+
+        /* Тот же трек на паузе — продолжаем */
         if (cur && cur.id === id && a.paused) {
-            try { await a.play(); $('pBtn').textContent = '❚❚'; } catch (_) { }
+            try {
+                await a.play();
+                $('pBtn').textContent = '❚❚';
+            } catch (_) { }
             renderFeed();
             return;
         }
 
-        /* Новый трек */
+        /* Новый трек: показываем плеер и запускаем */
         cur = t;
         $('player').hidden = false;
         $('pTitle').textContent = t.title;
         $('pArtist').textContent = t.artist || '@' + uname(t.user_id);
-        $('pArt').style.backgroundImage = t.cover_url ? 'url(' + fileUrl(t.cover_url) + ')' : '';
+        $('pArt').style.backgroundImage = t.cover_url
+            ? 'url(' + fileUrl(t.cover_url) + ')'
+            : '';
         a.src = fileUrl(t.file_url);
         $('pBtn').textContent = '❚❚';
 
         try {
             await a.play();
         } catch (_) {
+            /* Браузер требует жест пользователя: просим нажать ещё раз */
             $('pBtn').textContent = '▶';
             toast('Нажми ещё раз, чтобы разрешить звук');
         }
@@ -1781,7 +1977,7 @@
         }
     }
 
-    /* Следующий / предыдущий. При шаффле — случайный трек */
+    /* Следующий / предыдущий. При шаффле — случайный, но не тот же */
     function playNext(dir) {
         if (!feed.length) return;
 
@@ -1802,13 +1998,11 @@
     function toggleShuffle() {
         shuffle = !shuffle;
         $('pShuffle').classList.toggle('on', shuffle);
-        toast(shuffle ? 'Перемешивание включено' : 'Перемешивание выключено', shuffle);
     }
 
     function toggleRepeat() {
         repeat = !repeat;
         $('pRepeat').classList.toggle('on', repeat);
-        toast(repeat ? 'Повтор трека включён' : 'Повтор трека выключен', repeat);
     }
 
     function setVolume(v) {
@@ -1818,17 +2012,20 @@
 
     const audioEl = $('audio');
 
+    /* Трек кончился: повтор или следующий по списку */
     audioEl.addEventListener('ended', () => {
         $('pBtn').textContent = '▶';
         if (repeat) {
-            /* Повтор: запускаем тот же трек заново */
             audioEl.currentTime = 0;
-            audioEl.play().then(() => { $('pBtn').textContent = '❚❚'; }).catch(() => { });
+            audioEl.play().then(() => {
+                $('pBtn').textContent = '❚❚';
+            }).catch(() => { });
         } else {
             playNext(1);
         }
     });
 
+    /* Прогресс и время */
     audioEl.addEventListener('timeupdate', () => {
         if (!audioEl.duration) return;
         $('pFill').style.width = (audioEl.currentTime / audioEl.duration * 100) + '%';
@@ -1836,6 +2033,7 @@
         $('pDur').textContent = fmt(audioEl.duration);
     });
 
+    /* Файл не читается: сообщаем и показываем кнопку play */
     audioEl.addEventListener('error', () => {
         if (cur) {
             toast('Файл не читается: ' + (cur.file_url || ''));
@@ -1850,14 +2048,20 @@
         audioEl.currentTime = (e.clientX - r.left) / r.width * audioEl.duration;
     });
 
-    /* ================= ИЗБРАННОЕ ================= */
+    /* ============================================================
+       20. ИЗБРАННОЕ
+       Всё, что я лайкнул, собирается в один список.
+       ============================================================ */
     function renderFav() {
         const liked = feed.filter(t => fav.has(t.id));
         $('favList').innerHTML = liked.map(trackCard).join('') ||
             '<div class="empty">Отметь треки сердечком — они появятся здесь</div>';
     }
 
-    /* ================= ПРОФИЛЬ ================= */
+    /* ============================================================
+       21. ПРОФИЛЬ И ИМЯ
+       Статистика считается по живым данным из лайков.
+       ============================================================ */
     function renderProfile() {
         if (!ME) return;
         const mine = feed.filter(t => t.user_id === ME.id);
@@ -1867,33 +2071,38 @@
             '<div class="empty">Ты ещё ничего не загрузил</div>';
     }
 
-    /* Сохранение имени профиля */
+    /* Сохранение имени: латиница, цифры, _ . - , от 3 до 24 символов,
+       проверка на занятость другим пользователем */
     async function saveUsername() {
         if (!ME) return;
         const un = $('newUsername').value.trim().toLowerCase();
+
         if (!un) return toast('Введи новое имя');
         if (!/^[a-z0-9_.-]{3,24}$/.test(un)) {
             return toast('Имя: латиница, цифры, _ . -, от 3 до 24 символов');
         }
 
-        /* Проверка: не занято ли имя другим пользователем */
         const { data: taken } = await sb.from('profiles')
             .select('id').eq('username', un).neq('id', ME.id).maybeSingle();
         if (taken) return toast('Это имя уже занято — придумай другое');
 
-        const { error } = await sb.from('profiles').update({ username: un }).eq('id', ME.id);
+        const { error } = await sb.from('profiles')
+            .update({ username: un }).eq('id', ME.id);
         if (error) return toast('Не сохранилось: ' + error.message);
 
         prof[ME.id] = un;
         $('pfName').textContent = '@' + un;
-        $('userChip').textContent = '@' + un;
         $('pfAva').textContent = un[0].toUpperCase();
         $('newUsername').value = '';
         toast('Имя сохранено ✅', true);
         loadAll();
     }
 
-    /* ================= КОШЕЛЁК ================= */
+    /* ============================================================
+       22. КОШЕЛЁК
+       Пока баланс локальный: в localStorage по id пользователя.
+       Бонус один раз в сутки.
+       ============================================================ */
     function claimBonus() {
         if (!ME) return;
         const today = new Date().toDateString();
@@ -1907,8 +2116,11 @@
         toast('+10 FluxCoins 🎉', true);
     }
 
-    /* ================= СТАРТ ================= */
-    /* Если пользователь уже входил раньше — открываем сразу приложение */
+    /* ============================================================
+       23. СТАРТ
+       Если пользователь уже входил раньше — открываем приложение
+       сразу, без повторного входа.
+       ============================================================ */
     (async () => {
         const { data: { user } } = await sb.auth.getUser();
         if (user) await afterAuth();
