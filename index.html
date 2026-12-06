@@ -1,4 +1,122 @@
 <!DOCTYPE html>
+<!--
+============================================================
+FluxSlow — полный файл со всеми изменениями
+1) Новый дизайн плеера (стекло, ореол, плавность, перемотка пальцем)
+2) Улучшенный поиск текста песни (LRCLIB, чистка названий, кэш)
+3) Фикс ошибки "new row violates row-level security policy"
+
+ВАЖНО: перед первым запуском выполни в Supabase SQL Editor весь блок SQL,
+который идёт ниже между ===SQL=== и ===/SQL===. Без него загрузка песен
+и всё остальное работать не будет. Ключи проекта приложение спросит само
+при первом открытии и сохранит их в браузере.
+============================================================
+===SQL===
+-- ПРОФИЛИ
+create table if not exists profiles (
+  id uuid primary key references auth.users on delete cascade,
+  name text default '', nick text default '',
+  avatar_url text, cover_url text, plan text default 'none',
+  created_at timestamptz default now()
+);
+alter table profiles enable row level security;
+create policy "prof_sel" on profiles for select using (true);
+create policy "prof_ins" on profiles for insert with check (auth.uid() = id);
+create policy "prof_upd" on profiles for update using (auth.uid() = id);
+
+-- ТРЕКИ
+create table if not exists tracks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null, artist text default '',
+  audio_url text not null, cover_url text,
+  mood text, genre text, activity text,
+  created_at timestamptz default now()
+);
+alter table tracks enable row level security;
+create policy "tr_sel" on tracks for select using (true);
+create policy "tr_ins" on tracks for insert with check (auth.uid() = user_id);
+create policy "tr_upd" on tracks for update using (auth.uid() = user_id);
+create policy "tr_del" on tracks for delete using (auth.uid() = user_id);
+
+-- ЛАЙКИ
+create table if not exists likes (
+  user_id uuid references auth.users(id) on delete cascade,
+  track_id uuid references tracks(id) on delete cascade,
+  created_at timestamptz default now(),
+  primary key (user_id, track_id)
+);
+alter table likes enable row level security;
+create policy "lk_sel" on likes for select using (true);
+create policy "lk_ins" on likes for insert with check (auth.uid() = user_id);
+create policy "lk_del" on likes for delete using (auth.uid() = user_id);
+
+-- ПОДПИСКИ
+create table if not exists follows (
+  follower uuid references auth.users(id) on delete cascade,
+  following uuid references auth.users(id) on delete cascade,
+  created_at timestamptz default now(),
+  primary key (follower, following)
+);
+alter table follows enable row level security;
+create policy "fl_sel" on follows for select using (true);
+create policy "fl_ins" on follows for insert with check (auth.uid() = follower);
+create policy "fl_del" on follows for delete using (auth.uid() = follower);
+
+-- ПРОСЛУШИВАНИЯ
+create table if not exists plays (
+  id uuid primary key default gen_random_uuid(),
+  track_id uuid references tracks(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete cascade,
+  created_at timestamptz default now()
+);
+alter table plays enable row level security;
+create policy "pl_sel" on plays for select using (true);
+create policy "pl_ins" on plays for insert with check (auth.uid() = user_id);
+
+-- КАРТЫ И ОПЕРАЦИИ
+create table if not exists cards (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  balance int not null default 0, theme text default 'classic',
+  created_at timestamptz default now()
+);
+alter table cards enable row level security;
+create policy "cd_sel" on cards for select using (auth.uid() = user_id);
+create policy "cd_ins" on cards for insert with check (auth.uid() = user_id);
+create policy "cd_upd" on cards for update using (auth.uid() = user_id);
+create policy "cd_del" on cards for delete using (auth.uid() = user_id);
+
+create table if not exists transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  kind text, amount int default 0, note text,
+  created_at timestamptz default now()
+);
+alter table transactions enable row level security;
+create policy "tx_sel" on transactions for select using (auth.uid() = user_id);
+create policy "tx_ins" on transactions for insert with check (auth.uid() = user_id);
+
+-- УВЕДОМЛЕНИЯ
+create table if not exists notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  text text not null, created_at timestamptz default now()
+);
+alter table notifications enable row level security;
+create policy "nt_sel" on notifications for select using (auth.uid() = user_id);
+create policy "nt_ins" on notifications for insert with check (true);
+
+-- ХРАНИЛИЩЕ: бакеты для аудио и обложек
+insert into storage.buckets (id, name, public) values ('tracks','tracks', true) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public) values ('covers','covers', true) on conflict (id) do nothing;
+create policy "st_read" on storage.objects for select using (bucket_id in ('tracks','covers'));
+create policy "st_up" on storage.objects for insert with check (
+  bucket_id in ('tracks','covers') and auth.uid()::text = (storage.foldername(name))[1]);
+create policy "st_del" on storage.objects for delete using (
+  bucket_id in ('tracks','covers') and auth.uid()::text = (storage.foldername(name))[1]);
+===/SQL===
+-->
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
@@ -6,2286 +124,1201 @@
 <title>FluxSlow</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-:root{--bg:#000;--text:#f2eef7;--mut:#9a8fb0;--glass:rgba(255,255,255,.055);--glassbrd:rgba(255,255,255,.12);--b1:rgba(139,92,246,.16);--b2:rgba(236,72,153,.12);--ac1:#8b5cf6;--ac2:#ec4899}
-[data-theme=light]{--bg:#eef0f6;--text:#14101c;--mut:#5f5774;--glass:rgba(255,255,255,.62);--glassbrd:rgba(255,255,255,.85);--b1:rgba(124,58,237,.2);--b2:rgba(236,72,153,.16)}
-[data-theme=violet]{--bg:#0d0618;--b1:rgba(168,85,247,.22);--b2:rgba(124,58,237,.16);--ac1:#a855f7;--ac2:#7c3aed}
-[data-theme=cyberpunk]{--bg:#06080f;--b1:rgba(255,0,127,.18);--b2:rgba(0,240,255,.13);--ac1:#ff007f;--ac2:#00f0ff}
-[data-theme=halloween]{--bg:#0d0802;--b1:rgba(255,85,0,.2);--b2:rgba(255,153,0,.14);--ac1:#ff5500;--ac2:#ff9900}
-[data-theme=new_year]{--bg:#050b14;--b1:rgba(59,130,246,.2);--b2:rgba(100,255,218,.14);--ac1:#3b82f6;--ac2:#64ffda}
-html{background:var(--bg)}
-body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
-body.mini-on{padding-bottom:96px}
-body.nav-on{padding-bottom:176px}
-body.nav-on #mini{bottom:76px}
-svg{display:block}
-input,button{font:inherit;color:inherit;background:none;border:none;outline:none}
-button{cursor:pointer}
-h2{font-size:20px;margin-top:6px}
-.mut{color:var(--mut)}
-.small{font-size:12px}
-.blob{position:fixed;border-radius:50%;filter:blur(70px);z-index:0;pointer-events:none;will-change:transform}
-.blob-a{width:62vw;height:62vw;left:-22vw;top:-12vw;background:var(--b1);animation:drift1 26s ease-in-out infinite alternate}
-.blob-b{width:56vw;height:56vw;right:-20vw;bottom:6vh;background:var(--b2);animation:drift2 32s ease-in-out infinite alternate}
-@keyframes drift1{from{transform:translate(0,0)}to{transform:translate(9vw,7vh)}}
-@keyframes drift2{from{transform:translate(0,0)}to{transform:translate(-8vw,-9vh)}}
-.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid var(--glassbrd);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 34px rgba(0,0,0,.35)}
-[data-theme=light] .glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 30px rgba(30,20,60,.12)}
-.glasslite{background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);border:1px solid var(--glassbrd);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 16px rgba(0,0,0,.22)}
-#auth{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background:var(--bg)}
-#auth.hidden{display:none}
-.authwrap{width:100%;max-width:420px}
-.logo{width:92px;height:92px;border-radius:26px;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 10px 40px rgba(139,92,246,.45)}
-.logo svg{width:44px;height:44px;fill:#fff;stroke:#fff}
-.brand{text-align:center;font-size:34px}
-.brand span{color:var(--ac2)}
-.sub{text-align:center;color:var(--mut);margin:8px 0 22px;font-size:14.5px;line-height:1.45}
-.card{padding:20px;border-radius:24px}
-#tabs{display:flex;background:rgba(0,0,0,.25);border-radius:16px;padding:4px;margin-bottom:6px}
-#tabs button{flex:1;padding:11px;border-radius:12px;color:var(--mut);font-weight:600}
-#tabs button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
-form label{display:block;font-size:12px;color:var(--mut);margin:14px 0 6px}
-form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--glassbrd)}
-.hint{min-height:18px;font-size:12px;margin-top:6px}
-.hint.ok{color:#4ade80}.hint.bad{color:#f87171}
-.alert{display:none;margin-top:12px;padding:12px 14px;border-radius:12px;font-size:13px}
-.alert.show{display:block}
-.alert.bad{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.35)}
-.alert.good{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
-#appa{margin:12px 20px 0;position:relative;z-index:5}
-.btn{display:block;width:100%;padding:15px;border-radius:16px;font-weight:600;margin-top:16px}
-.grad{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;box-shadow:0 8px 24px rgba(139,92,246,.35)}
-.ghost{background:rgba(255,255,255,.06);border:1px solid var(--glassbrd);border-radius:14px;padding:12px}
-#app{display:none;position:relative;z-index:3}
-#app.show{display:block}
-.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top));border-radius:0 0 22px 22px;border-top:none}
-.burgerbtn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--text)}
-.burgerbtn svg{width:22px;height:22px}
-.topbrand{flex:1;text-align:center;font-weight:800;font-size:18px}
-.topbrand span{color:var(--ac2)}
-.topspacer{width:40px}
-#drawer{position:fixed;top:0;left:0;bottom:0;width:min(74vw,300px);z-index:70;transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:18px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;border-radius:0 26px 26px 0}
-#drawer.open{transform:translateX(0)}
-#drawer .dbrand{font-weight:800;font-size:22px;margin:6px 0 14px}
-#drawer .dbrand span{color:var(--ac2)}
-#drawer button{text-align:left;padding:14px 16px;background:rgba(255,255,255,.05);border:1px solid var(--glassbrd);border-radius:16px;font-weight:600}
-#drawer button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-color:transparent}
-#drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:65;display:none}
-#drawer-overlay.show{display:block}
-#bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:46;display:none;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-.tabitem{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 0;color:var(--mut);min-width:0}
-.tabitem svg{width:22px;height:22px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tabitem .tlabel{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;font-weight:600;font-size:13.5px;transition:max-width .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
-.tabitem.on{color:var(--text)}
-.tabitem.on .tlabel{max-width:110px;opacity:1}
-#offbar{display:none;background:rgba(245,158,11,.2);color:var(--text);border-bottom:1px solid var(--glassbrd);font-size:12.5px;text-align:center;padding:6px 10px;font-weight:600}
-#offbar.show{display:block}
-.screen{display:none;padding:16px 16px 40px;position:relative;z-index:3}
-.screen.active{display:block}
-#loading{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:60}
-#loading.show{display:flex}
-.spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-#fsearch{margin-bottom:12px}
-#feedtabs{display:flex;border-radius:16px;padding:4px;margin-bottom:14px;overflow:hidden}
-#feedtabs button{flex:1;padding:10px;border-radius:12px;color:var(--mut);font-weight:600}
-#feedtabs button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff}
-#feedtracks{display:flex;flex-direction:column;gap:10px}
-.trow{display:flex;align-items:center;gap:12px;border-radius:18px;padding:10px;background:var(--glass);border:1px solid var(--glassbrd);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 14px rgba(0,0,0,.2)}
-.art{width:52px;height:52px;border-radius:14px;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,var(--ac1),var(--ac2))}
-.art img{width:100%;height:100%;object-fit:cover}
-.tinfo{flex:1;min-width:0;cursor:pointer}
-.tname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tsub{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tuser{color:var(--ac2);font-weight:600;cursor:pointer}
-.heart{display:flex;align-items:center;gap:5px;color:var(--mut);padding:8px;border-radius:12px;font-size:13px;transition:transform .15s}
-.heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;transition:fill .15s}
-.heart.on{color:#ec4899}.heart.on svg{fill:#ec4899}
-.heart:active{transform:scale(1.25)}
-.delbtn{color:var(--mut);padding:8px;border-radius:12px}
-.delbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
-.playmini{width:40px;height:40px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px rgba(139,92,246,.4)}
-.playmini svg{width:18px;height:18px;fill:currentColor;margin-left:1px}
-.prow{display:flex;align-items:center;gap:12px;border-radius:18px;padding:12px;margin-bottom:10px;background:var(--glass);border:1px solid var(--glassbrd)}
-.pava{width:44px;height:44px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
-.psee{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-radius:12px;padding:8px 14px;font-size:13px;font-weight:600}
-.empty{display:none;text-align:center;color:var(--mut);padding:40px 20px}
-.banner{height:110px;border-radius:0 0 22px 22px;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center}
-.ava{width:72px;height:72px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:-36px 0 8px 16px;border:3px solid rgba(255,255,255,.15)}
-.userrow{display:flex;align-items:center;gap:8px}
-.cbadge{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25);box-shadow:0 1px 4px rgba(0,0,0,.4);flex-shrink:0;padding:0}
-.stats{display:flex;gap:8px;margin:16px 0}
-.stats>div{flex:1;border-radius:18px;padding:12px;text-align:center}
-.stats b{display:block;font-size:18px}
-.stats span{font-size:11.5px;color:var(--mut)}
-.menu{display:flex;flex-direction:column;gap:8px}
-.menu button{text-align:left;padding:14px 16px;border-radius:18px}
-.menu button.danger{color:#f87171}
-.nbadge{display:none;min-width:20px;height:20px;border-radius:10px;background:var(--ac2);color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;padding:0 5px;margin-left:6px}
-.nrow{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:12px;margin-bottom:10px;background:var(--glass);border:1px solid var(--glassbrd)}
-.nico{width:38px;height:38px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.nico svg{width:18px;height:18px;fill:#fff}
-.ntext{font-size:14px;line-height:1.4;word-break:break-word}
-.ndate{font-size:11.5px;color:var(--mut);margin-top:3px}
-.themepanel{display:none;flex-direction:column;gap:8px;padding:12px;border-radius:16px}
-.themepanel.open{display:flex}
-.themeopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--glassbrd);font-size:14px}
-.themeopt.on{border-color:var(--ac2)}
-.dot{width:22px;height:22px;border-radius:50%;flex-shrink:0}
-.ghost.back{margin-bottom:10px}
-.wavehero{border-radius:24px;padding:20px;margin:12px 0 4px;background:linear-gradient(135deg,var(--ac1),var(--ac2));color:#fff;position:relative;overflow:hidden}
-.wavehero::before{content:'';position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.14);top:-60px;right:-40px}
-.wavehero h2{font-size:22px;color:#fff}
-.wavehero .wh-sub{font-size:13px;opacity:.85;margin-top:4px;line-height:1.4}
-.wavehero .wh-meta{font-size:12.5px;opacity:.8;margin-top:10px;font-weight:600}
-.wavehero button.wreset{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:12px;padding:7px 12px;font-size:12.5px;font-weight:600}
-.wchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.wchip{padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--glassbrd);font-size:13.5px;font-weight:600;transition:transform .12s}
-.wchip:active{transform:scale(.94)}
-.wchip.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-color:transparent}
-.wsec{margin-top:14px}
-.wsel{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px}
-.wcount{font-size:13px;color:var(--mut);margin-top:12px;font-weight:600}
-.wallbox{border-radius:22px;padding:18px;margin:12px 0}
-.wlab{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
-.wbal{font-size:34px;font-weight:800;margin:6px 0 4px}
-.subcur{border-radius:18px;padding:12px 14px;margin:12px 0;font-size:14px}
-.subcur.active{border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08)}
-.subcur .sok{color:#4ade80;font-weight:700}
-.plancard{border-radius:22px;padding:16px;margin-bottom:12px;position:relative}
-.plancard.locked{opacity:.55}
-.pl-owned{position:absolute;top:14px;right:14px;background:rgba(74,222,128,.16);color:#4ade80;border:1px solid rgba(74,222,128,.4);border-radius:10px;padding:4px 10px;font-size:11.5px;font-weight:700}
-.pl-title{font-weight:800;font-size:17px}
-.pl-desc{color:var(--mut);font-size:13px;margin:6px 0 4px;line-height:1.45}
-.pl-price{font-weight:800;font-size:16px;margin-bottom:4px}
-.modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;background:rgba(0,0,0,.5)}
-.modal.show{display:flex}
-.sheet{width:100%;border-radius:26px 26px 0 0;padding:20px;animation:up .35s cubic-bezier(.2,.8,.2,1)}
-@keyframes up{from{transform:translateY(60px);opacity:0}}
-.sheet h3{margin-bottom:14px;font-size:18px}
-.pick{width:100%;text-align:center;margin-top:10px}
-.tsheet{max-height:70vh;display:flex;flex-direction:column}
-.thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.thead h3{margin:0}
-#t-body{overflow:auto;font-size:14px;line-height:1.6;white-space:pre-wrap;padding-right:4px;flex:1}
-#tx-body{overflow:auto;font-size:14px;max-height:60vh;padding-right:4px}
-.txrow{display:flex;justify-content:space-between;gap:10px;padding:11px 4px;border-bottom:1px solid var(--glassbrd);font-size:14px}
-.txamt{font-weight:700;flex-shrink:0}
-.txamt.plus{color:#4ade80}.txamt.minus{color:#f87171}
-.txdate{color:var(--mut);font-size:11.5px;margin-top:2px}
-.xbtn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.09);color:var(--mut);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.xbtn svg{width:16px;height:16px}
-.lyline{font-size:16.5px;line-height:1.55;padding:7px 0;color:var(--mut);opacity:.55;transition:opacity .3s}
-.lyline.act{opacity:1}
-.lyline .ch{transition:color .08s linear}
-.lyline.act .ch{color:var(--text)}
-.lyline.act .ch.k-on{color:var(--ac2)}
-#cstage{display:flex;justify-content:center;padding:18px 0;perspective:1000px}
-.cardface{position:relative;width:min(78vw,320px);aspect-ratio:1.586/1;border-radius:18px;padding:16px;display:flex;flex-direction:column;color:#fff;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.55);cursor:grab;touch-action:none;will-change:transform;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.cardface::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 47%,rgba(255,255,255,.05) 53%,transparent 66%)}
-.cchip{width:44px;height:32px;border-radius:7px;background:linear-gradient(135deg,#f7d774,#c9a13b);box-shadow:inset 0 0 0 1px rgba(0,0,0,.3);margin-bottom:auto}
-.cbrand{position:absolute;top:14px;right:16px;font-weight:800;letter-spacing:1.5px;font-size:15px;opacity:.9}
-.cbal{font-size:28px;font-weight:800;text-shadow:0 1px 6px rgba(0,0,0,.45)}
-.cbal span:last-child{font-size:13px;font-weight:600;opacity:.75;margin-left:5px}
-.cname{margin-top:10px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cnick{font-size:12px;opacity:.8}
-.cf-basic{background:linear-gradient(130deg,#2b2b34 0%,#101014 55%,#000 100%)}
-.cf-snake{background:radial-gradient(ellipse 26px 17px at 50% 0,rgba(190,255,150,.3) 38%,transparent 42%),radial-gradient(ellipse 26px 17px at 0 16px,rgba(190,255,150,.22) 38%,transparent 42%),radial-gradient(ellipse 26px 17px at 100% 16px,rgba(190,255,150,.22) 38%,transparent 42%),radial-gradient(ellipse 26px 17px at 50% 32px,rgba(190,255,150,.3) 38%,transparent 42%),radial-gradient(ellipse 26px 17px at 0 48px,rgba(190,255,150,.22) 38%,transparent 42%),radial-gradient(ellipse 26px 17px at 100% 48px,rgba(190,255,150,.22) 38%,transparent 42%),linear-gradient(160deg,#1c6b3a 0%,#0a3d1e 55%,#052312 100%);background-size:64px 64px,64px 64px,64px 64px,64px 64px,64px 64px,64px 64px,auto}
-.cf-halloween{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M0 0L120 0M0 0L0 120M0 0L60 120M0 0L120 60M0 0L120 120' stroke='%23ff9900' stroke-opacity='.3' stroke-width='1.3' fill='none'/%3E%3C/svg%3E"),radial-gradient(circle at 85% 15%,rgba(255,120,20,.5),transparent 40%),radial-gradient(circle at 10% 90%,rgba(120,20,160,.5),transparent 45%),linear-gradient(130deg,#2b0a2e,#9a3412)}
-.cf-gorynych{background:radial-gradient(circle at 15% 88%,rgba(255,150,0,.55),transparent 38%),radial-gradient(circle at 50% 96%,rgba(255,60,0,.6),transparent 42%),radial-gradient(circle at 85% 84%,rgba(255,210,0,.4),transparent 38%),linear-gradient(135deg,#3a0c0c,#100303)}
-.cf-new_year{background:radial-gradient(circle 3px at 12% 22%,rgba(255,255,255,.9) 40%,transparent 45%),radial-gradient(circle 2px at 30% 64%,rgba(255,255,255,.8) 40%,transparent 45%),radial-gradient(circle 3px at 52% 30%,rgba(255,255,255,.85) 40%,transparent 45%),radial-gradient(circle 2px at 74% 58%,rgba(255,255,255,.8) 40%,transparent 45%),radial-gradient(circle 3px at 88% 34%,rgba(255,255,255,.9) 40%,transparent 45%),radial-gradient(ellipse 60px 26px at 8% 2%,rgba(255,255,255,.5),transparent 60%),radial-gradient(ellipse 50px 20px at 96% 10%,rgba(255,255,255,.45),transparent 60%),radial-gradient(ellipse 70px 24px at 90% 98%,rgba(255,255,255,.5),transparent 60%),radial-gradient(ellipse 46px 18px at 4% 94%,rgba(255,255,255,.4),transparent 60%),linear-gradient(160deg,#1a4f8a 0%,#0d2b52 50%,#071a33 100%)}
-.cf-new_year::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M17 2l2.4 5.8L25 10l-5.6 2.2L17 18l-2.4-5.8L9 10l5.6-2.2z' fill='%23ffffff' fill-opacity='.5'/%3E%3C/svg%3E");background-size:34px 34px;animation:twk 3.2s ease-in-out infinite alternate}
-@keyframes twk{from{opacity:.25}to{opacity:.7}}
-#cm-actions{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.cmrow{display:flex;gap:8px}
-.cmrow button{flex:1}
-#sheetplayer{position:fixed;left:8px;right:8px;bottom:0;z-index:55;border-radius:22px 22px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform;overflow:hidden}
-#sp-bg{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(26px) brightness(.4) saturate(1.4);z-index:0}
-#sheetplayer>*:not(#sp-bg){position:relative;z-index:1}
-.grabzone{display:flex;align-items:center;gap:12px;padding-top:4px;position:relative;touch-action:none}
-.grabzone::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:42px;height:4px;border-radius:4px;background:rgba(255,255,255,.45)}
-#p-cover{width:54px;height:54px;border-radius:14px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2));flex-shrink:0;box-shadow:0 6px 18px rgba(0,0,0,.5)}
-#sp-mid{flex:1;min-width:0;cursor:pointer}
-#p-title{font-weight:700;font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#p-artist{color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-size:12.5px}
-#p-like{flex-shrink:0;color:#fff}
-#p-likecount{font-size:13px}
-.pcontrols{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;position:relative;z-index:1}
-.ctl{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85)}
-.ctl svg{width:20px;height:20px;fill:currentColor}
-.ctl:active{background:rgba(255,255,255,.12)}
-.pctl{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55);transition:color .2s}
-.pctl.on{color:var(--ac2)}
-.pctl svg{width:21px;height:21px;fill:currentColor}
-.pplay{width:60px;height:60px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px rgba(139,92,246,.55);transition:transform .15s;flex-shrink:0}
-.pplay:active{transform:scale(.9)}
-.pplay svg{width:26px;height:26px;fill:#fff;margin-left:2px}
-#fullplayer{position:fixed;left:0;right:0;top:0;bottom:0;z-index:56;border-radius:0;padding:0 22px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .42s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden;will-change:transform}
-#fullplayer.show{transform:translateY(0)}
-#fp-bg{position:absolute;inset:-48px;background-size:cover;background-position:center;filter:blur(54px) brightness(.42) saturate(1.5);z-index:0}
-#fullplayer>*:not(#fp-bg){position:relative;z-index:1}
-.fphead{display:flex;align-items:center;justify-content:space-between;padding-top:calc(10px + env(safe-area-inset-top));touch-action:none}
-.fpheadtitle{font-size:12px;color:rgba(255,255,255,.7);font-weight:600;letter-spacing:.5px;text-transform:uppercase}
-#fullplayer .xbtn{background:rgba(0,0,0,.28);color:#fff}
-.fpcoverwrap{width:min(70vw,290px);margin:auto 0;align-self:center}
-#fp-cover{width:100%;aspect-ratio:1/1;border-radius:28px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2));box-shadow:0 26px 70px rgba(0,0,0,.7)}
-.fpinfo{display:flex;align-items:center;gap:12px;margin-top:18px}
-.fpmeta{flex:1;min-width:0}
-#fp-title{font-size:22px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fp-artist{margin-top:2px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fp-like{flex-shrink:0;color:#fff}
-#fp-likecount{font-size:13px}
-#p-prog,#fp-prog{width:100%;margin-top:12px;-webkit-appearance:none;appearance:none;height:5px;border-radius:4px;background:rgba(255,255,255,.18);position:relative;z-index:1;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
-#p-prog::-webkit-slider-thumb,#fp-prog::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.55),0 0 0 5px rgba(139,92,246,.25);cursor:pointer;transition:transform .12s}
-#p-prog:active::-webkit-slider-thumb,#fp-prog:active::-webkit-slider-thumb{transform:scale(1.25)}
-.ptime{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:rgba(255,255,255,.7);margin-top:3px}
-.fp-textbtn{margin-top:14px;text-align:center;color:rgba(255,255,255,.85);background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:13px}
-#mini{position:fixed;left:8px;right:8px;bottom:8px;z-index:45;display:none;align-items:center;gap:10px;border-radius:20px;padding:8px 10px 10px;overflow:hidden;animation:up .3s cubic-bezier(.2,.8,.2,1)}
-#mini.show{display:flex}
-#mini-art{width:44px;height:44px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2))}
-#mini-mid{flex:1;min-width:0;cursor:pointer;position:relative;z-index:1}
-#mini-title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mini-artist{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mini-play{width:40px;height:40px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:1}
-#mini-play svg{width:18px;height:18px;fill:#fff;margin-left:1px}
-.mini-progwrap{position:absolute;left:12px;right:12px;bottom:4px;height:3px;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden;z-index:1}
-#mini-prog{height:100%;width:0;background:linear-gradient(90deg,var(--ac1),var(--ac2));transition:width .2s linear}
-.snow-particle{position:fixed;top:-8px;border-radius:50%;background:#fff;opacity:.75;z-index:58;pointer-events:none;animation:snowfall linear infinite}
-@keyframes snowfall{to{transform:translate(var(--dx,0px),105vh)}}
-.cobweb-overlay{display:none;position:fixed;inset:0;pointer-events:none;z-index:2;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cpath d='M0 0L140 0M0 0L0 140M0 0L70 140M0 0L140 70M0 0L140 140M0 0L70 60M0 0L60 70' stroke='%23ff9900' stroke-opacity='.28' stroke-width='1.4' fill='none'/%3E%3C/svg%3E")}
+:root{
+  --bg:#07090f; --card:#0d1220; --card2:#111830;
+  --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.16);
+  --txt:#eef2ff; --mut:#8b93a7; --acc:#3b82f6; --acc2:#22d3ee;
+  --pink:#ec4899; --ok:#34d399; --danger:#f87171;
+  --radius:14px; --radius-big:22px; --shadow-deep:0 12px 40px rgba(0,0,0,.55);
+}
+html[data-theme="light"]{
+  --bg:#f2f5fb; --card:#ffffff; --card2:#eef2fb;
+  --line:rgba(10,20,50,.10); --line-strong:rgba(10,20,50,.18);
+  --txt:#101728; --mut:#5c6780; --shadow-deep:0 12px 40px rgba(30,50,90,.15);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  background:var(--bg); color:var(--txt);
+  font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  min-height:100vh; padding-bottom:150px;
+  overflow-x:hidden;
+}
+button{font-family:inherit;cursor:pointer;border:0}
+input,select,textarea{
+  width:100%;padding:12px 14px;border-radius:var(--radius);
+  border:1px solid var(--line-strong);background:var(--card2);
+  color:var(--txt);font-size:15px;outline:none;
+  transition:border-color .25s;
+}
+input:focus,select:focus{border-color:var(--acc)}
+label{display:block;font-size:12.5px;color:var(--mut);margin:12px 0 6px;letter-spacing:.02em}
+.btn{
+  display:block;width:100%;padding:13px;border-radius:var(--radius);
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;font-size:15px;font-weight:600;
+  transition:transform .25s cubic-bezier(.22,1,.36,1),opacity .25s,filter .25s;
+}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;border:1px solid var(--line-strong);color:var(--txt)}
+.btn.danger{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+.card, .btn, .tab, .pick {
+  transition: transform .25s cubic-bezier(.22,1,.36,1), opacity .25s, border-color .25s, background .25s;
+}
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius-big);padding:14px;margin-bottom:12px;
+}
+.mut{color:var(--mut);font-size:13px}
+.small{font-size:12px;color:var(--mut)}
+h1{font-size:26px;letter-spacing:.02em}
+h2{font-size:20px;margin-bottom:10px}
+
+/* ---------- ЭКРАНЫ ---------- */
+.screen{display:none;padding:16px;max-width:560px;margin:0 auto;animation:screenIn .35s cubic-bezier(.22,1,.36,1)}
+.screen.on{display:block}
+@keyframes screenIn{from{opacity:0;transform:translateY(14px)}}
+
+/* ---------- АВТОРИЗАЦИЯ ---------- */
+#authScr{display:none;min-height:100vh;padding:40px 24px;max-width:400px;margin:0 auto;flex-direction:column;justify-content:center}
+#authScr.on{display:flex}
+#authScr .logo{font-size:34px;font-weight:800;text-align:center;
+  background:linear-gradient(135deg,var(--acc),var(--acc2),var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:6px}
+#authScr .tag{text-align:center;color:var(--mut);margin-bottom:26px}
+
+/* ---------- ШАПКА ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  padding:14px 16px calc(14px);
+  background:linear-gradient(var(--bg) 70%,transparent);
+  max-width:560px;margin:0 auto;
+}
+.topbar .brand{
+  font-size:22px;font-weight:800;letter-spacing:.02em;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  display:inline-block;
+}
+
+/* ---------- ВКЛАДКИ И ПОИСК ---------- */
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{
+  flex:1;padding:10px;border-radius:var(--radius);text-align:center;
+  background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:14px;
+}
+.tab.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+
+/* ---------- КАРТОЧКА ТРЕКА ---------- */
+.tcard{display:flex;gap:12px;align-items:center}
+.tcard img{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--card2)}
+.tcard .mid{flex:1;min-width:0}
+.tcard .tt{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .ta{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .acts{display:flex;gap:6px;align-items:center}
+.ico{
+  width:36px;height:36px;border-radius:12px;background:var(--card2);
+  border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font-size:15px;color:var(--txt);flex:none;
+}
+.ico.liked{color:var(--pink);border-color:var(--pink)}
+.del{font-size:14px;opacity:.55;padding:4px}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;
+  background:var(--card2);border:1px solid var(--line);color:var(--mut);margin-right:4px}
+
+/* ---------- КАРТОЧКА ЧЕЛОВЕКА ---------- */
+.pcard{display:flex;gap:12px;align-items:center}
+.pcard img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--card2)}
+
+/* ---------- ВОЛНА ---------- */
+.wave-hero{padding:18px;border-radius:var(--radius-big);margin-bottom:14px;
+  background:linear-gradient(135deg,rgba(59,130,246,.18),rgba(236,72,153,.14));
+  border:1px solid var(--line)}
+
+/* ---------- ПРОФИЛЬ ---------- */
+.pstats{display:flex;gap:8px;margin:14px 0}
+.pstats .cell{flex:1;text-align:center;padding:12px 4px;border-radius:var(--radius);
+  background:var(--card);border:1px solid var(--line)}
+.pstats .num{font-size:19px;font-weight:700}
+.pstats .lbl{font-size:11px;color:var(--mut)}
+.menu{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.menu button{
+  text-align:left;padding:14px;border-radius:var(--radius);
+  background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:15px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.menu button:active{transform:scale(.985)}
+
+/* ---------- КАРТА FS ---------- */
+.fscard{perspective:900px;height:150px;margin-bottom:14px;cursor:pointer}
+.fscard .inner{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.22,1,.36,1);transform-style:preserve-3d}
+.fscard.flip .inner{transform:rotateY(180deg)}
+.fscard .face{
+  position:absolute;inset:0;border-radius:var(--radius-big);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;padding:16px;
+  border:1px solid var(--line-strong);overflow:hidden;
+}
+.fscard .front{background:linear-gradient(135deg,#16204a,#0b1020)}
+.fscard .back{transform:rotateY(180deg);background:linear-gradient(135deg,#1b1240,#0b1020)}
+.fscard .bnum{font-size:17px;font-weight:800;letter-spacing:.12em}
+.fscard[data-theme="halloween"] .front{background:linear-gradient(135deg,#4a1620,#120b0e)}
+.fscard[data-theme="gorynych"] .front{background:linear-gradient(135deg,#4a2a10,#180f06)}
+.fscard[data-theme="ny"] .front{background:linear-gradient(135deg,#0e3a4a,#0a0f18)}
+
+/* ---------- ПЛЕЕР — НОВЫЙ ДИЗАЙН ---------- */
+.player{
+  position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));
+  z-index:60;padding:12px 14px;border-radius:26px;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(12,16,28,.72);
+  backdrop-filter:blur(20px) saturate(1.4);
+  -webkit-backdrop-filter:blur(20px) saturate(1.4);
+  box-shadow:var(--shadow-deep);overflow:hidden;
+  animation:playerIn .4s cubic-bezier(.22,1,.36,1);
+}
+@keyframes playerIn{from{opacity:0;transform:translateY(24px)}}
+.player::before{
+  content:'';position:absolute;inset:-60%;z-index:-1;
+  background:conic-gradient(from 0deg,
+    rgba(59,130,246,.30),rgba(124,58,237,.30),rgba(236,72,153,.30),
+    rgba(34,211,238,.30),rgba(59,130,246,.30));
+  filter:blur(36px);opacity:.45;animation:pSpin 14s linear infinite;
+}
+@keyframes pSpin{to{transform:rotate(360deg)}}
+.p-wrap{display:flex;gap:12px;align-items:center}
+.p-art{width:52px;height:52px;border-radius:16px;object-fit:cover;background:var(--card2);box-shadow:0 4px 14px rgba(0,0,0,.45);flex:none}
+.p-mid{flex:1;min-width:0}
+.p-tit{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-sub{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);cursor:pointer;touch-action:none}
+.bar i{display:block;height:100%;width:0%;border-radius:3px;
+  background:linear-gradient(90deg,#3b82f6,#22d3ee,#ec4899);
+  background-size:200% 100%;animation:pFlow 4s linear infinite;transition:width .2s linear}
+@keyframes pFlow{to{background-position:200% 0}}
+.p-times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);margin-top:3px}
+.p-ctrl{display:flex;gap:8px;align-items:center;flex:none}
+.play{
+  width:48px;height:48px;border-radius:50%;
+  background:linear-gradient(135deg,#3b82f6,#22d3ee);
+  color:#fff;font-size:17px;box-shadow:0 4px 18px rgba(34,211,238,.4);
+  transition:transform .25s cubic-bezier(.22,1,.36,1);
+}
+.play:active{transform:scale(.88)}
+.p-mini{
+  width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);
+  color:var(--txt);font-size:15px;border:1px solid var(--line-strong);
+}
+.p-mini.act{border-color:var(--acc2);color:var(--acc2)}
+
+/* ---------- НИЖНЯЯ НАВИГАЦИЯ ---------- */
+#nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:70;
+  background:rgba(10,14,26,.85);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+}
+.nav-in{display:flex;max-width:560px;margin:0 auto;gap:4px}
+.nav-in button{
+  flex:1;background:none;color:var(--mut);font-size:11px;padding:6px 2px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px;
+}
+.nav-in button .ni{font-size:19px}
+.nav-in button.on{color:var(--acc2)}
+
+/* ---------- МОДАЛКИ ---------- */
+.modal{
+  position:fixed;inset:0;z-index:95;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(3,5,10,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.modal.on{display:flex}
+.sheet{
+  width:100%;max-width:560px;max-height:88vh;overflow-y:auto;
+  background:var(--card);border-radius:24px 24px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));
+  border:1px solid var(--line-strong);animation:sheetIn .35s cubic-bezier(.22,1,.36,1);
+}
+@keyframes sheetIn{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin-bottom:14px}
+
+/* ---------- ТЕКСТ ПЕСНИ ---------- */
+#lyrModal{align-items:center;padding:16px}
+.lyr-box{
+  width:100%;max-width:420px;max-height:76vh;display:flex;flex-direction:column;
+  padding:16px;background:var(--card);border:1px solid var(--line-strong);
+  border-radius:var(--radius-big);box-shadow:var(--shadow-deep);
+}
+.lyr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex:none}
+#lyrText{margin:0;overflow-y:auto;white-space:pre-wrap;font-family:inherit;font-size:14.5px;line-height:1.6;color:var(--txt)}
+
+/* ---------- ТОСТ ---------- */
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(140px + env(safe-area-inset-bottom));z-index:200;
+  background:var(--card2);border:1px solid var(--line-strong);color:var(--txt);
+  padding:11px 18px;border-radius:20px;font-size:13.5px;box-shadow:var(--shadow-deep);
+  animation:screenIn .3s;
+}
+
+/* ---------- ПЛАН ---------- */
+.plan{position:relative;overflow:hidden}
+.plan .price{font-size:22px;font-weight:800;margin:6px 0}
+.plan .feat{color:var(--mut);font-size:13px;margin-bottom:12px}
+.empty{color:var(--mut);font-size:14px;text-align:center;padding:26px 10px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
 </style>
 </head>
 <body>
-<div class="blob blob-a"></div>
-<div class="blob blob-b"></div>
-<div id="snowbox"></div>
-<div class="cobweb-overlay"></div>
 
-<div id="auth">
-  <div class="authwrap">
-    <div class="logo"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
-    <h1 class="brand">Flux<span>Slow</span></h1>
-    <p class="sub">Музыка, которую слушают все. Войдите, чтобы продолжить</p>
-    <div class="card glass">
-      <div id="tabs">
-        <button data-f="login" class="on">Вход</button>
-        <button data-f="signup">Регистрация</button>
-      </div>
-      <form id="f-login">
-        <label>Эл. почта</label>
-        <input id="li-email" type="email" required placeholder="you@mail.ru">
-        <label>Пароль</label>
-        <input id="li-pass" type="password" required placeholder="••••••••">
-        <button class="btn grad" type="submit">Войти</button>
-      </form>
-      <form id="f-signup" style="display:none">
-        <label>Имя</label>
-        <input id="su-name" placeholder="Как тебя зовут">
-        <label>Ник (латиница)</label>
-        <input id="su-user" placeholder="nickname" autocomplete="off">
-        <div id="u-hint" class="hint"></div>
-        <label>Эл. почта</label>
-        <input id="su-email" type="email" required>
-        <label>Пароль</label>
-        <input id="su-pass" type="password" required>
-        <label>Повтори пароль</label>
-        <input id="su-pass2" type="password" required>
-        <button class="btn grad" type="submit">Создать аккаунт</button>
-      </form>
-      <div id="a-auth" class="alert"></div>
-    </div>
+<!-- НАСТРОЙКА ПРОЕКТА -->
+<div id="setupModal" class="modal on">
+  <div class="sheet" style="margin:auto;border-radius:24px;max-width:420px">
+    <h3>Настройка Supabase</h3>
+    <p class="mut">Вставь данные своего проекта. SQL из комментария в начале этого файла выполни в SQL Editor один раз.</p>
+    <label>Project URL</label>
+    <input id="suUrl" placeholder="https://xxxx.supabase.co">
+    <label>Anon public key</label>
+    <input id="suKey" placeholder="eyJhbGci...">
+    <br><br>
+    <button class="btn" onclick="saveSetup()">Сохранить и открыть FluxSlow</button>
   </div>
 </div>
 
-<div id="app">
-  <header class="topbar glass">
-    <button id="burger" class="burgerbtn" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
-    <div class="topbrand">Flux<span>Slow</span></div>
-    <div class="topspacer"></div>
-  </header>
-  <div id="offbar"></div>
-  <div id="appa" class="alert"></div>
-  <div id="loading"><div class="spin"></div></div>
+<!-- АВТОРИЗАЦИЯ -->
+<div id="authScr" class="screen on">
+  <div class="logo">FluxSlow</div>
+  <div class="tag">Музыка, которую слушают все</div>
+  <div class="card">
+    <button class="btn ghost" onclick="switchAuth('login')">Вход</button>
+    <br>
+    <button class="btn ghost" onclick="switchAuth('reg')">Регистрация</button>
+  </div>
+  <div class="card" id="liBox">
+    <label>Эл. почта</label><input id="liEmail" type="email">
+    <label>Пароль</label><input id="liPass" type="password">
+    <br><button class="btn" onclick="doLogin()">Войти</button>
+  </div>
+  <div class="card" id="rgBox" style="display:none">
+    <label>Имя</label><input id="rName">
+    <label>Ник (латиница)</label><input id="rNick">
+    <label>Эл. почта</label><input id="rEmail" type="email">
+    <label>Пароль</label><input id="rPass" type="password">
+    <label>Повтори пароль</label><input id="rPass2" type="password">
+    <br><button class="btn" onclick="doRegister()">Создать аккаунт</button>
+  </div>
+</div>
 
-  <section id="scr-feed" class="screen active">
-    <input id="fsearch" placeholder="Поиск треков и людей">
-    <div id="feedtabs" class="glasslite">
-      <button data-ftab="tracks" class="on">Треки</button>
-      <button data-ftab="people">Люди</button>
+<!-- ШАПКА -->
+<div id="appTop" style="display:none">
+  <div class="topbar"><span class="brand">FluxSlow</span></div>
+
+  <!-- ЛЕНТА -->
+  <div id="feedScr" class="screen on">
+    <div class="tabs">
+      <button class="tab on" id="tabTracks" onclick="switchFeedTab('tracks')">Треки</button>
+      <button class="tab" id="tabPeople" onclick="switchFeedTab('people')">Люди</button>
     </div>
-    <div id="peoplebox" style="display:none"></div>
-    <div id="feedtracks"></div>
-    <div id="feedempty" class="empty">Пока тихо... Загрузи первый трек в разделе «Моё»</div>
-    <button id="btn-refresh" class="ghost">Обновить ленту</button>
-  </section>
-
-  <section id="scr-wave" class="screen">
-    <button id="wv-back" class="ghost back">Назад</button>
-    <div class="wavehero">
-      <h2>Волна</h2>
-      <div class="wh-sub">Собери поток под себя: тип, настроение и занятие. Дальше пойдёт по-новому.</div>
-      <div class="wh-meta" id="wv-meta"></div>
-      <button id="wv-reset" class="wreset">Сбросить</button>
+    <input id="feedSearch" placeholder="Поиск по названию, исполнителю, имени..." oninput="feedDebounce()">
+    <br><br>
+    <div id="feedList"></div>
+    <div id="peopleList" style="display:none"></div>
+    <div style="text-align:center;margin:14px 0">
+      <button class="btn ghost" style="display:inline-block;width:auto;padding:11px 26px" onclick="loadFeed()">Обновить ленту</button>
     </div>
-    <div class="wsec"><div class="wsel">Тип</div><div class="wchips" id="wv-type"></div></div>
-    <div class="wsec"><div class="wsel">Настроение</div><div class="wchips" id="wv-mood"></div></div>
-    <div class="wsec"><div class="wsel">Занятие</div><div class="wchips" id="wv-act"></div></div>
-    <div class="wcount" id="wv-count"></div>
-    <button id="playwave" class="btn grad">Запустить волну</button>
-    <div id="wv-list" style="margin-top:16px"></div>
-    <div id="wv-empty" class="empty">Подходящих треков нет. Ослабь фильтры или разметь настроение у треков при загрузке</div>
-  </section>
+  </div>
 
-  <section id="scr-prof" class="screen">
-    <div id="p-banner" class="banner"></div>
-    <div id="p-ava" class="ava">F</div>
-    <h2 id="p-name"></h2>
-    <div class="userrow"><div id="p-user" class="mut"></div><button id="p-badge" class="cbadge" style="display:none" aria-label="Карта"></button></div>
-    <div class="stats">
-      <div class="glasslite"><b id="st-tracks">0</b><span>треков</span></div>
-      <div class="glasslite"><b id="st-plays">0</b><span>прослушиваний</span></div>
+  <!-- ВОЛНА -->
+  <div id="waveScr" class="screen">
+    <h2>Волна</h2>
+    <p class="mut">Собери поток под себя: тип, настроение и занятие. Дальше пойдёт по-новому.</p>
+    <div class="wave-hero">
+      <label>Тип</label>
+      <select id="wType"><option value="">Любой</option><option>Трек</option><option>Бит</option><option>Ремикс</option></select>
+      <label>Настроение</label>
+      <select id="wMood"><option value="">Любое</option><option>Спокойное</option><option>Весёлое</option><option>Грустное</option><option>Энергия</option><option>Ночная езда</option></select>
+      <label>Занятие</label>
+      <select id="wAct"><option value="">Любое</option><option>Учёба</option><option>Спорт</option><option>Дорога</option><option>Сон</option><option>Работа</option></select>
+      <br>
+      <button class="btn" onclick="runWave()">Запустить волну</button>
+      <br>
+      <button class="btn ghost" onclick="resetWave()">Сбросить</button>
+    </div>
+    <div id="waveList"></div>
+  </div>
+
+  <!-- МОЁ -->
+  <div id="mineScr" class="screen">
+    <div class="card" style="text-align:center">
+      <img id="myAva" src="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--card2)">
+      <h2 id="myName" style="margin-top:10px"></h2>
+      <div class="mut" id="myNick"></div>
+      <div class="pstats">
+        <div class="cell"><div class="num" id="mTracks">0</div><div class="lbl">треков</div></div>
+        <div class="cell"><div class="num" id="mPlays">0</div><div class="lbl">прослушиваний</div></div>
+        <div class="cell"><div class="num" id="mSubs">0</div><div class="lbl">подписчиков</div></div>
+      </div>
+      <button class="btn" onclick="openModal('uploadModal')">Загрузить трек</button>
     </div>
     <div class="menu">
-      <button id="mine-upload" class="glasslite">Загрузить трек<span id="uplim" class="mut small" style="float:right"></span></button>
-      <button id="mine-stats" class="glasslite">Статистика</button>
-      <button id="mine-notif" class="glasslite">Уведомления<span id="notifbadge" class="nbadge"></span></button>
-      <button id="mine-edit" class="glasslite">Редактировать профиль</button>
-      <button id="mine-likes" class="glasslite">Понравившиеся</button>
-      <button id="mine-theme" class="glasslite">Тема</button>
-      <div id="themepanel" class="themepanel glass"></div>
-      <button id="mine-ui" class="glasslite">Интерфейс<span id="uimode" class="mut small" style="float:right"></span></button>
-      <button id="mine-logout" class="glasslite danger">Выйти</button>
+      <button onclick="showScreen('statsScr')">Статистика <span>→</span></button>
+      <button onclick="openNotif()">Уведомления <span>→</span></button>
+      <button onclick="openEdit()">Редактировать профиль <span>→</span></button>
+      <button onclick="showScreen('likedScr')">Понравившиеся <span>→</span></button>
+      <button onclick="toggleTheme()">Тема <span id="themeLbl">🌙</span></button>
+      <button onclick="showScreen('uiScr')">Интерфейс <span>→</span></button>
+      <button class="danger" style="color:var(--danger)" onclick="doLogout()">Выйти <span>→</span></button>
     </div>
-  </section>
+  </div>
 
-  <section id="scr-stats" class="screen">
-    <button id="stx-back" class="ghost back">Назад</button>
-    <h2>Статистика</h2>
-    <div class="stats">
-      <div class="glasslite"><b id="sx-tracks">0</b><span>треков</span></div>
-      <div class="glasslite"><b id="sx-plays">0</b><span>прослушиваний</span></div>
-      <div class="glasslite"><b id="sx-followers">0</b><span>подписчиков</span></div>
-    </div>
-    <div id="sx-list"></div>
-    <div id="sx-empty" class="empty">Нет треков для статистики</div>
-  </section>
-
-  <section id="scr-notif" class="screen">
-    <button id="nt-back" class="ghost back">Назад</button>
-    <h2>Уведомления</h2>
-    <div id="nt-list" style="margin-top:12px"></div>
-    <div id="nt-empty" class="empty">Пока нет уведомлений</div>
-  </section>
-
-  <section id="scr-wallet" class="screen">
-    <button id="wt-back" class="ghost back">Назад</button>
-    <h2>Валюта FS</h2>
-    <div class="wallbox glasslite">
-      <div class="wlab">Всего на картах</div>
-      <div class="wbal"><b id="w-bal">0</b> FS</div>
-      <div class="mut small">Пополнение — только через Supabase SQL, подделать нельзя</div>
-    </div>
-    <div id="w-cards"></div>
-    <button id="w-newcard" class="btn grad">Создать карту</button>
-    <div class="mut small" style="margin-top:8px">Первая карта бесплатна. Следующая — если суммарно на картах есть 8 FS. Максимум 3.</div>
-  </section>
-
-  <section id="scr-sub" class="screen">
-    <button id="sb-back" class="ghost back">Назад</button>
+  <!-- ПОДПИСКА -->
+  <div id="subScr" class="screen">
     <h2>Подписка</h2>
-    <div id="sb-current" class="subcur glasslite"></div>
-    <div class="plancard glasslite" id="pc-snake">
-      <div class="pl-title">Змей</div>
-      <div class="pl-desc">Навсегда. 10 публикаций в месяц. Открывает карту «Змей».</div>
-      <div class="pl-price">35 FS</div>
-      <button id="sb-buy-snake" class="btn grad">Купить</button>
+    <div class="card plan" data-theme="zmey">
+      <h3>Змей</h3>
+      <div class="price">35 FS</div>
+      <div class="feat">Навсегда. 10 публикаций в месяц. Открывает карту «Змей».</div>
+      <button class="btn" onclick="buyPlan('zmey')">Купить</button>
     </div>
-    <div class="plancard glasslite" id="pc-slowman">
-      <div class="pl-title">Slowman</div>
-      <div class="pl-desc">Навсегда. 18 публикаций на всё время, лимит не обновляется. Открывает темы карт: Хэллоуин, Горыныч, Новый год.</div>
-      <div class="pl-price">100 FS</div>
-      <button id="sb-buy-slowman" class="btn grad">Купить</button>
+    <div class="card plan">
+      <h3>Slowman</h3>
+      <div class="price">100 FS</div>
+      <div class="feat">Навсегда. 18 публикаций на всё время, лимит не обновляется. Открывает темы карт: Хэллоуин, Горыныч, Новый год.</div>
+      <button class="btn" onclick="buyPlan('slowman')">Купить</button>
     </div>
-    <button id="sb-cancel" class="ghost" style="margin-top:10px;color:#f87171">Отменить подписку</button>
-  </section>
+    <br>
+    <button class="btn danger" onclick="cancelPlan()">Отменить подписку</button>
+    <br><br>
+    <button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
+  </div>
 
-  <section id="scr-liked" class="screen">
-    <button id="lk-back" class="ghost back">Назад</button>
+  <!-- ВАЛЮТА -->
+  <div id="walletScr" class="screen">
+    <h2>Валюта FS</h2>
+    <p class="mut">Всего на картах</p>
+    <div style="font-size:30px;font-weight:800;margin-bottom:10px"><span id="walletTotal">0</span> FS</div>
+    <div id="cardsList"></div>
+    <button class="btn" onclick="createCard()">Создать карту</button>
+    <p class="small" style="margin-top:8px">Первая карта бесплатна. Следующая — если суммарно на картах есть 8 FS. Максимум 3.</p>
+    <br>
+    <button class="btn ghost" onclick="openTransfer()">Перевести FS</button>
+    <h2 style="margin-top:20px">Транзакции</h2>
+    <div id="txList"></div>
+    <br>
+    <button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
+  </div>
+
+  <!-- ПОНРАВИВШИЕСЯ -->
+  <div id="likedScr" class="screen">
     <h2>Понравившиеся</h2>
-    <div id="lk-list" style="margin-top:12px"></div>
-    <div id="lk-empty" class="empty">Пусто. Поставь лайк чему-нибудь в ленте</div>
-  </section>
+    <div id="likedList"></div>
+    <br><button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
+  </div>
 
-  <section id="scr-user" class="screen">
-    <button id="ub-back" class="ghost back">Назад</button>
-    <div id="u-banner" class="banner"></div>
-    <div id="u-ava" class="ava">?</div>
-    <h2 id="u-name"></h2>
-    <div class="userrow"><div id="u-user" class="mut"></div><button id="u-badge" class="cbadge" style="display:none" aria-label="Карта"></button></div>
-    <div class="stats">
-      <div class="glasslite"><b id="u-tracks">0</b><span>треков</span></div>
-      <div class="glasslite"><b id="u-plays">0</b><span>прослушиваний</span></div>
-      <div class="glasslite"><b id="u-followers">0</b><span>подписчиков</span></div>
+  <!-- СТАТИСТИКА -->
+  <div id="statsScr" class="screen">
+    <h2>Статистика</h2>
+    <div class="pstats">
+      <div class="cell"><div class="num" id="sTracks">0</div><div class="lbl">треков</div></div>
+      <div class="cell"><div class="num" id="sPlays">0</div><div class="lbl">прослушиваний</div></div>
+      <div class="cell"><div class="num" id="sSubs">0</div><div class="lbl">подписчиков</div></div>
     </div>
-    <button id="subbtn" class="btn grad">Подписаться</button>
-    <div id="u-tracks-list" style="margin-top:14px"></div>
-  </section>
-</div>
-
-<div id="drawer-overlay"></div>
-<nav id="drawer" class="glass">
-  <div class="dbrand">Flux<span>Slow</span></div>
-  <button data-nav="scr-feed">Лента</button>
-  <button data-nav="scr-wave">Волна</button>
-  <button data-nav="scr-prof">Моё</button>
-  <button data-nav="scr-sub">Подписка</button>
-  <button data-nav="scr-wallet">Валюта</button>
-</nav>
-
-<nav id="bottomnav" class="glass">
-  <button class="tabitem" data-nav="scr-feed"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg><span class="tlabel">Лента</span></button>
-  <button class="tabitem" data-nav="scr-wave"><svg viewBox="0 0 24 24"><path d="M3 12h3M9 7v10M15 4v16M19 9v6"/></svg><span class="tlabel">Волна</span></button>
-  <button class="tabitem" data-nav="scr-prof"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg><span class="tlabel">Моё</span></button>
-  <button class="tabitem" data-nav="scr-sub"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.1-5.6-3.2-5.6 3.2 1.3-6.1L3 9.6l6.3-.7z"/></svg><span class="tlabel">Подписка</span></button>
-  <button class="tabitem" data-nav="scr-wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg><span class="tlabel">Валюта</span></button>
-</nav>
-
-<div id="modal" class="modal">
-  <div class="sheet glass">
-    <h3>Новый трек</h3>
-    <button id="pick-audio" class="ghost pick">Выбрать аудио</button>
-    <div id="up-audio-name" class="mut small">Файл не выбран</div>
-    <button id="pick-cover" class="ghost pick">Выбрать обложку</button>
-    <div id="up-cover-name" class="mut small">Файл не выбран</div>
-    <input id="up-audio" type="file" accept="audio/*" hidden>
-    <input id="up-cover" type="file" accept="image/*" hidden>
-    <input id="up-name" placeholder="Название">
-    <input id="up-artist" placeholder="Исполнитель (необязательно)">
-    <div class="wsel" style="margin-top:12px">Настроение</div>
-    <div class="wchips" id="up-mood"></div>
-    <div class="wsel">Жанр</div>
-    <div class="wchips" id="up-genre"></div>
-    <div class="wsel">Занятие</div>
-    <div class="wchips" id="up-act"></div>
-    <button id="up-publish" class="btn grad">Опубликовать</button>
-    <button id="up-cancel" class="ghost">Отмена</button>
+    <div id="statsList"></div>
+    <br><button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
   </div>
-</div>
 
-<div id="editmodal" class="modal">
-  <div class="sheet glass">
-    <h3>Профиль</h3>
-    <button id="ed-pick-ava" class="ghost pick">Аватар</button>
-    <div id="ed-ava-name" class="mut small">Не выбрана</div>
-    <button id="ed-pick-banner" class="ghost pick">Обложка профиля</button>
-    <div id="ed-banner-name" class="mut small">Не выбран</div>
-    <input id="ed-ava" type="file" accept="image/*" hidden>
-    <input id="ed-banner" type="file" accept="image/*" hidden>
-    <input id="ed-name" placeholder="Имя">
-    <input id="ed-user" placeholder="Ник" autocomplete="off">
-    <button id="ed-save" class="btn grad">Сохранить</button>
-    <button id="ed-cancel" class="ghost">Отмена</button>
+  <!-- УВЕДОМЛЕНИЯ -->
+  <div id="notifScr" class="screen">
+    <h2>Уведомления</h2>
+    <div id="notifList"></div>
+    <br><button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
   </div>
-</div>
 
-<div id="sendmodal" class="modal">
-  <div class="sheet glass">
-    <h3>Перевести FS</h3>
-    <div class="mut small">С карты: <b id="send-from"></b> · Баланс: <b id="send-bal">0</b> FS</div>
-    <input id="send-nick" placeholder="Ник получателя (@ник)">
-    <input id="send-amount" type="number" min="1" placeholder="Сумма FS">
-    <button id="send-go" class="btn grad">Перевести</button>
-    <button id="send-cancel" class="ghost">Отмена</button>
+  <!-- ИНТЕРФЕЙС -->
+  <div id="uiScr" class="screen">
+    <h2>Интерфейс</h2>
+    <div class="card">
+      <label style="display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--txt)">
+        Анимации <input type="checkbox" id="uiAnim" checked style="width:auto" onchange="toggleAnim()">
+      </label>
+      <label style="display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--txt)">
+        Компактный режим <input type="checkbox" id="uiCompact" style="width:auto" onchange="toggleCompact()">
+      </label>
+    </div>
+    <button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
   </div>
-</div>
 
-<div id="t-modal" class="modal">
-  <div class="sheet glass tsheet">
-    <div class="thead"><h3>Текст песни</h3><button id="t-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
-    <div id="t-body"></div>
-  </div>
-</div>
-
-<div id="tx-modal" class="modal">
-  <div class="sheet glass tsheet">
-    <div class="thead"><h3>Транзакции</h3><button id="tx-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
-    <div id="tx-body"></div>
-    <div id="tx-empty" class="empty">Операций пока нет</div>
-  </div>
-</div>
-
-<div id="cardmodal" class="modal">
-  <div class="sheet glass">
-    <div class="thead"><h3 id="cm-title">Карта</h3><button id="cm-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>
-    <div id="cstage">
-      <div id="cface" class="cardface cf-basic">
-        <div class="cchip"></div>
-        <div class="cbrand">FS</div>
-        <div class="cbal"><span id="cm-bal">0</span><span>FS</span></div>
-        <div class="cname" id="cm-name"></div>
-        <div class="cnick" id="cm-nick"></div>
+  <!-- ПРОФИЛЬ ДРУГОГО ЧЕЛОВЕКА -->
+  <div id="userScr" class="screen">
+    <div class="card" style="text-align:center">
+      <img id="uAva" src="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--card2)">
+      <h2 id="uName" style="margin-top:10px"></h2>
+      <div class="mut" id="uNick"></div>
+      <div class="pstats">
+        <div class="cell"><div class="num" id="uTracks">0</div><div class="lbl">треков</div></div>
+        <div class="cell"><div class="num" id="uPlays">0</div><div class="lbl">прослушиваний</div></div>
+        <div class="cell"><div class="num" id="uSubs">0</div><div class="lbl">подписчиков</div></div>
       </div>
+      <button class="btn" id="btnFollow" onclick="toggleFollow()">Подписаться</button>
     </div>
-    <div class="mut small" style="text-align:center;margin-top:10px">Покрути карту пальцем</div>
-    <div id="cm-actions"></div>
+    <div id="uTrackList"></div>
+    <br><button class="btn ghost" onclick="goBack()">Назад</button>
   </div>
 </div>
 
-<div id="sheetplayer" class="glass">
-  <div id="sp-bg"></div>
-  <div id="sp-grab" class="grabzone">
-    <img id="p-cover" alt="">
-    <div id="sp-mid">
-      <div id="p-title"></div>
-      <div id="p-artist"></div>
-    </div>
-    <button id="p-like" class="heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span id="p-likecount">0</span></button>
-    <button id="p-play" class="pplay"><svg id="p-playicon" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg></button>
-  </div>
-  <input id="p-prog" type="range" min="0" max="1000" value="0">
-  <div class="pcontrols">
-    <button id="p-prev" class="ctl"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5l-11 7 11 7z"/></svg></button>
-    <button id="p-shuffle" class="pctl"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
-    <button id="p-next" class="ctl"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
-    <button id="p-rep" class="pctl"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+<!-- НИЖНЯЯ НАВИГАЦИЯ -->
+<div id="nav" style="display:none">
+  <div class="nav-in">
+    <button id="nv_feed" onclick="showScreen('feedScr')"><span class="ni">🎵</span>Лента</button>
+    <button id="nv_wave" onclick="showScreen('waveScr')"><span class="ni">🌊</span>Волна</button>
+    <button id="nv_mine" onclick="showScreen('mineScr')"><span class="ni">👤</span>Моё</button>
+    <button id="nv_sub" onclick="showScreen('subScr')"><span class="ni">⭐</span>Подписка</button>
+    <button id="nv_wallet" onclick="showScreen('walletScr')"><span class="ni">💳</span>Валюта</button>
   </div>
 </div>
 
-<div id="fullplayer">
-  <div id="fp-bg"></div>
-  <div id="fp-grab" class="fphead">
-    <button id="fp-collapse" class="xbtn" aria-label="Свернуть"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
-    <span class="fpheadtitle">Играет сейчас</span>
-    <button id="fp-close" class="xbtn" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
+<!-- ЗАГРУЗКА ТРЕКА -->
+<div id="uploadModal" class="modal">
+  <div class="sheet">
+    <h3>Новый трек</h3>
+    <label>Выбрать аудио</label>
+    <input type="file" id="upAudio" accept="audio/*">
+    <label>Выбрать обложку</label>
+    <input type="file" id="upCover" accept="image/*">
+    <label>Название</label><input id="upTitle" placeholder="Название трека">
+    <label>Исполнитель</label><input id="upArtist" placeholder="Кто исполняет">
+    <label>Настроение</label>
+    <select id="upMood"><option value="">—</option><option>Спокойное</option><option>Весёлое</option><option>Грустное</option><option>Энергия</option><option>Ночная езда</option></select>
+    <label>Жанр</label>
+    <select id="upGenre"><option value="">—</option><option>Рэп</option><option>Поп</option><option>Рок</option><option>Электроника</option><option>Инди</option><option>Классика</option></select>
+    <label>Занятие</label>
+    <select id="upAct"><option value="">—</option><option>Учёба</option><option>Спорт</option><option>Дорога</option><option>Сон</option><option>Работа</option></select>
+    <br>
+    <button class="btn" id="btnPublish" onclick="publish()">Опубликовать</button>
+    <br>
+    <button class="btn ghost" onclick="closeModal('uploadModal')">Отмена</button>
   </div>
-  <div class="fpcoverwrap"><img id="fp-cover" alt=""></div>
-  <div class="fpinfo">
-    <div class="fpmeta">
-      <div id="fp-title"></div>
-      <div id="fp-artist"></div>
-    </div>
-    <button id="fp-like" class="heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span id="fp-likecount">0</span></button>
-  </div>
-  <input id="fp-prog" type="range" min="0" max="1000" value="0">
-  <div class="ptime"><span id="fp-cur">0:00</span><span id="fp-plays" class="small" style="color:rgba(255,255,255,.6)"></span><span id="fp-dur">0:00</span></div>
-  <div class="pcontrols">
-    <button id="fp-shuffle" class="pctl"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
-    <button id="fp-prev" class="ctl"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5l-11 7 11 7z"/></svg></button>
-    <button id="fp-play" class="pplay"><svg id="fp-playicon" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg></button>
-    <button id="fp-next" class="ctl"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
-    <button id="fp-rep" class="pctl"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
-  </div>
-  <button id="fp-text" class="fp-textbtn">Текст песни</button>
 </div>
 
-<div id="mini" class="glass">
-  <img id="mini-art" alt="">
-  <div id="mini-mid">
-    <div id="mini-title"></div>
-    <div id="mini-artist"></div>
+<!-- РЕДАКТИРОВАНИЕ ПРОФИЛЯ -->
+<div id="editModal" class="modal">
+  <div class="sheet">
+    <h3>Профиль</h3>
+    <label>Аватар</label>
+    <input type="file" id="eAva" accept="image/*">
+    <label>Обложка профиля</label>
+    <input type="file" id="eCover" accept="image/*">
+    <label>Имя</label><input id="eName">
+    <label>Ник (латиница)</label><input id="eNick">
+    <br>
+    <button class="btn" onclick="saveProfile()">Сохранить</button>
+    <br>
+    <button class="btn ghost" onclick="closeModal('editModal')">Отмена</button>
   </div>
-  <button id="mini-play"><svg id="mini-playicon" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/></svg></button>
-  <div class="mini-progwrap"><div id="mini-prog"></div></div>
 </div>
+
+<!-- ПЕРЕВОД FS -->
+<div id="transferModal" class="modal">
+  <div class="sheet">
+    <h3>Перевести FS</h3>
+    <label>С карты</label><select id="tfFrom"></select>
+    <label id="tfBalLbl" class="mut">Баланс: 0 FS</label>
+    <label>Куда (ник получателя)</label><input id="tfNick" placeholder="ник латиницей">
+    <label>Сколько FS</label><input id="tfAmount" type="number" min="1" value="1">
+    <br>
+    <button class="btn" onclick="doTransfer()">Перевести</button>
+    <br>
+    <button class="btn ghost" onclick="closeModal('transferModal')">Отмена</button>
+  </div>
+</div>
+
+<!-- ТЕКСТ ПЕСНИ -->
+<div id="lyrModal" class="modal">
+  <div class="lyr-box">
+    <div class="lyr-head">
+      <b id="lyrTitle"></b>
+      <button class="p-mini" onclick="closeModal('lyrModal')">✕</button>
+    </div>
+    <pre id="lyrText"></pre>
+  </div>
+</div>
+
+<audio id="audio"></audio>
+
+<!-- ПЛЕЕР -->
+<div id="player" class="player" style="display:none">
+  <div class="p-wrap">
+    <img id="pArt" class="p-art" src="">
+    <div class="p-mid">
+      <div class="p-tit" id="pTit"></div>
+      <div class="p-sub" id="pSub"></div>
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+      <div class="p-times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+    </div>
+    <div class="p-ctrl">
+      <button class="p-mini" id="btnShuffle" onclick="toggleShuffle()">🔀</button>
+      <button class="play" id="btnPlay" onclick="togglePlay()">▶</button>
+      <button class="p-mini" onclick="showLyrics(curTrackId)">📝</button>
+    </div>
+  </div>
+</div>
+
 <script>
-const sb = window.supabase.createClient(
-  'https://zftggwvbyhuflhsrzaqy.supabase.co',
-  'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q',
-  { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } }
-);
-const T_FAST = 6000, T_HEAVY = 8000, T_UPLOAD = 30000;
-// ---------- СЖАТИЕ КАРТИНОК: телефон не давится большими файлами ----------
-function compressImage(file, maxSide, cb){
-  if(!file || file.type.indexOf('image') !== 0) return cb(file);
-  const img = new Image();
-  const rd = new FileReader();
-  rd.onload = () => { img.src = rd.result; };
-  img.onload = () => {
-    try{
-      let w = img.width, h = img.height;
-      const k = Math.min(1, maxSide / Math.max(w, h));
-      const cv = document.createElement('canvas');
-      cv.width = Math.round(w * k);
-      cv.height = Math.round(h * k);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      cv.toBlob(b => cb(b && b.size < file.size ? new File([b], file.name.replace(/\.[^.]+$/, '.jpg'), { type:'image/jpeg' }) : file), 'image/jpeg', 0.85);
-    }catch(e){ cb(file); }
-  };
-  img.onerror = () => cb(file);
-  rd.readAsDataURL(file);
+/* ==================== БАЗА ==================== */
+const $ = id => document.getElementById(id);
+const esc = s => (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let sb = null, ME = null, feed = [], people = [], likesSet = new Set(),
+    followsSet = new Set(), myCards = [], curTrackId = null, playing = false,
+    shuffleOn = false, feedTab = 'tracks', lastScreen = 'feedScr', feedTimer = null;
+
+function toast(msg){
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
 }
-let me = null, meProfile = null, currentTracks = [], likedIds = new Set();
-let myCards = [], pl = [], cur = -1, playingId = null, isSeeking = false;
-let playTimer = null, playedLocal = {}, explicitLogout = false;
-let shuffleOn = false, repeatOn = false;
-let theme = localStorage.getItem('fs_theme') || 'dark';
-let uiMode = localStorage.getItem('fs_ui') || 'new';
-const MOODS = ['Бодрое','Весёлое','Спокойное','Грустное','Злое'];
-const GENRES = ['Поп','Рок','Электронная','Хип-хоп','Инструментал','Другое'];
-const ACTS = ['В дороге','Работаю','Засыпаю','Тренируюсь','Отдыхаю'];
-const WAVETYPES = ['Популярное','Любимое','Новое'];
-let upM = '', upG = '', upA = '';
-let wvType = WAVETYPES.indexOf(localStorage.getItem('fs_wv_type')) >= 0 ? localStorage.getItem('fs_wv_type') : 'Популярное';
-let wvMood = MOODS.indexOf(localStorage.getItem('fs_wv_mood')) >= 0 ? localStorage.getItem('fs_wv_mood') : '';
-let wvAct = ACTS.indexOf(localStorage.getItem('fs_wv_act')) >= 0 ? localStorage.getItem('fs_wv_act') : '';
-let likeCountsMap = {};
-try{ likeCountsMap = JSON.parse(localStorage.getItem('fs_lc') || '{}'); }catch(e){ likeCountsMap = {}; }
-const audio = new Audio();
-audio.preload = 'auto';
-const PLANNAME = { none:'Без подписки', snake:'Змей', slowman:'Slowman' };
-const PLANLEVEL = { none:0, snake:1, slowman:2 };
-const THEMENAME = { basic:'Глянец', snake:'Змей', halloween:'Хэллоуин', gorynych:'Горыныч', new_year:'Новый год' };
-const THEME_GRAD = {
-  basic:'linear-gradient(130deg,#2b2b34,#000)',
-  snake:'linear-gradient(130deg,#1c6b3a,#052312)',
-  halloween:'linear-gradient(130deg,#2b0a2e,#9a3412)',
-  gorynych:'linear-gradient(130deg,#3a0c0c,#ff7a18)',
-  new_year:'linear-gradient(130deg,#1a4f8a,#071a33)'
-};
-function planLevel(p){ return PLANLEVEL[p] || 0; }
-function themeAllowed(t){
-  const lvl = planLevel(meProfile && meProfile.sub_plan);
-  if(t === 'basic') return true;
-  if(t === 'snake') return lvl >= 1;
-  return lvl >= 2;
+function openModal(id){ $(id).classList.add('on'); }
+function closeModal(id){ $(id).classList.remove('on'); }
+function fmt(s){
+  if (!isFinite(s)) return '0:00';
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return m + ':' + String(r).padStart(2, '0');
 }
-function $id(x){ return document.getElementById(x); }
-function setTxt(id, v){ const e = $id(id); if(e) e.textContent = v; }
-function url(p){ return 'https://zftggwvbyhuflhsrzaqy.supabase.co/storage/v1/object/public/' + p; }
-function fmt(s){ s = Math.max(0, Math.floor(s||0)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
-function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function numFmt(n){ return (n || 0).toLocaleString('ru-RU'); }
-function showLoading(v){ const e = $id('loading'); if(e) e.classList.toggle('show', v); }
-function withTimeout(p, ms){
-  return Promise.race([
-    Promise.resolve(p),
-    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
-  ]);
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  $(id).classList.add('on');
+  ['feedScr','waveScr','mineScr','subScr','walletScr'].forEach(s => $('nv_' + s.slice(0,-3)).classList.remove('on'));
+  const map = { feedScr:'nv_feed', waveScr:'nv_wave', mineScr:'nv_mine', subScr:'nv_sub', walletScr:'nv_wallet' };
+  if (map[id]) $(map[id]).classList.add('on');
+  lastScreen = ['feedScr','waveScr','mineScr','subScr','walletScr'].includes(id) ? id : lastScreen;
+  window.scrollTo(0, 0);
+  if (id === 'feedScr') loadFeed();
+  if (id === 'walletScr') loadWallet();
+  if (id === 'statsScr') loadStats();
+  if (id === 'notifScr') loadNotifs();
+  if (id === 'likedScr') loadLiked();
 }
-function plural(n, one, few, many){
-  const m10 = n % 10, m100 = n % 100;
-  if(m10 === 1 && m100 !== 11) return one;
-  if(m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
+function goBack(){ showScreen(lastScreen || 'feedScr'); }
+
+/* ==================== НАСТРОЙКА И ВХОД ==================== */
+function saveSetup(){
+  const u = $('suUrl').value.trim().replace(/\/+$/, '');
+  const k = $('suKey').value.trim();
+  if (!u.startsWith('https://') || k.length < 20) return toast('Проверь URL и ключ');
+  localStorage.setItem('fs_url', u);
+  localStorage.setItem('fs_key', k);
+  location.reload();
 }
-function playsText(n){ return n + ' ' + plural(n, 'прослушивание', 'прослушивания', 'прослушиваний'); }
-function likeCount(t){ return t._likes !== undefined ? t._likes : (likeCountsMap[t.id] || 0); }
-function totalBal(){ return myCards.reduce((s, c) => s + (c.balance || 0), 0); }
-const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><path d="M63 24v32.5a11 11 0 1 1-6-9.8V32l-17 4.2v32.3a11 11 0 1 1-6-9.8V28z" fill="#ffffff" opacity=".9"/></svg>');
-function toast(msg, ok){
-  const a = $id('appa');
-  if(!a) return;
-  a.textContent = msg;
-  a.className = 'alert show ' + (ok ? 'good' : 'bad');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => a.classList.remove('show'), 4500);
+function switchAuth(which){
+  $('liBox').style.display = which === 'login' ? 'block' : 'none';
+  $('rgBox').style.display = which === 'reg' ? 'block' : 'none';
 }
-window.onerror = (m, s, l) => { try{ toast('Ошибка кода: ' + m + ' (строка ' + l + ')', false); }catch(e){} };
-function loadPlayedLocal(){
-  try{ playedLocal = JSON.parse(localStorage.getItem('fs_played_' + (me ? me.id : '')) || '{}'); }
-  catch(e){ playedLocal = {}; }
+async function doLogin(){
+  const e = $('liEmail').value.trim(), p = $('liPass').value;
+  if (!e || !p) return toast('Заполни оба поля');
+  const { error } = await sb.auth.signInWithPassword({ email: e, password: p });
+  if (error) return toast('Ошибка: ' + error.message);
+  toast('С возвращением!');
 }
-function savePlayedLocal(){
-  try{ localStorage.setItem('fs_played_' + (me ? me.id : ''), JSON.stringify(playedLocal)); }catch(e){}
+async function doRegister(){
+  const n = $('rName').value.trim(), nk = $('rNick').value.trim().toLowerCase();
+  const e = $('rEmail').value.trim(), p = $('rPass').value, p2 = $('rPass2').value;
+  if (!n || !nk || !e || !p) return toast('Заполни все поля');
+  if (!/^[a-z0-9_]+$/.test(nk)) return toast('Ник — только латиница, цифры и _');
+  if (p !== p2) return toast('Пароли не совпадают');
+  if (p.length < 6) return toast('Пароль — минимум 6 символов');
+  const { data, error } = await sb.auth.signUp({ email: e, password: p, options: { data: { name: n, nick: nk } } });
+  if (error) return toast('Ошибка: ' + error.message);
+  toast('Готово! Если нужно — подтверди почту по письму.');
+  switchAuth('login');
 }
-function saveMyId(){ try{ if(me) localStorage.setItem('fs_me_id', me.id); }catch(e){} }
-let NET = navigator.onLine;
-let REACHABLE = true;
-function probeNetwork(){
-  if(!NET){ REACHABLE = false; syncOffbar(); return; }
-  let settled = false;
-  const done = ok => {
-    if(settled) return;
-    settled = true;
-    REACHABLE = ok;
-    syncOffbar();
-    if(ok && me) loadFeed();
-  };
-  const t = setTimeout(() => done(false), 5000);
-  fetch(url('probe/ping_' + Date.now() + '.png'), { mode:'no-cors', cache:'no-store' })
-    .then(() => { clearTimeout(t); done(true); })
-    .catch(() => { clearTimeout(t); done(false); });
+async function doLogout(){
+  await sb.auth.signOut();
+  ME = null;
+  $('appTop').style.display = 'none';
+  $('nav').style.display = 'none';
+  showScreen('authScr');
 }
-function saveCache(k, d){ try{ localStorage.setItem('fs_c_' + k, JSON.stringify(d)); localStorage.setItem('fs_c_ts', String(Date.now())); }catch(e){} }
-function loadCache(k){ try{ const r = localStorage.getItem('fs_c_' + k); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
-function saveSess(s){ try{ localStorage.setItem('fs_sess', JSON.stringify(s)); }catch(e){} }
-function loadSess(){ try{ const r = localStorage.getItem('fs_sess'); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
-function clearSess(){ try{ localStorage.removeItem('fs_sess'); }catch(e){} }
-function syncOffbar(){
-  if(!me) return;
-  const b = $id('offbar');
-  if(!b) return;
-  if(!NET || !REACHABLE){
-    const ts = parseInt(localStorage.getItem('fs_c_ts') || '0', 10);
-    b.textContent = (!NET ? 'Нет сети' : 'Сеть недоступна') + (ts ? ' · данные на ' + new Date(ts).toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}) : ' · офлайн-режим');
-    b.classList.add('show');
-  } else b.classList.remove('show');
-}
-window.addEventListener('online', () => {
-  NET = true; probeNetwork();
-  if(me) toast('Сеть вернулась — синхронизирую', true);
-});
-window.addEventListener('offline', () => {
-  NET = false; REACHABLE = false; syncOffbar();
-  if(me) toast('Нет сети — слушаем музыку из кэша', false);
-});
-let _dbP = null;
-function mediaDb(){
-  if(_dbP) return _dbP;
-  _dbP = new Promise(res => {
-    try{
-      const r = indexedDB.open('fsmedia', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('files');
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => res(null);
-    }catch(e){ res(null); }
-  });
-  return _dbP;
-}
-async function mediaGet(k){
-  const d = await mediaDb();
-  if(!d) return null;
-  return new Promise(res => {
-    try{
-      const rq = d.transaction('files','readonly').objectStore('files').get(k);
-      rq.onsuccess = () => res(rq.result || null);
-      rq.onerror = () => res(null);
-    }catch(e){ res(null); }
-  });
-}
-async function mediaPut(k, b){
-  const d = await mediaDb();
-  if(!d || !b) return;
-  try{ d.transaction('files','readwrite').objectStore('files').put(b, k); }catch(e){}
-}
-const _om = {};
-async function mediaPurge(kind, path){
-  const key = kind + '_' + path;
-  if(_om[key]){ try{ URL.revokeObjectURL(_om[key]); }catch(e){} delete _om[key]; }
-  const d = await mediaDb();
-  if(d){ try{ d.transaction('files','readwrite').objectStore('files').delete(key); }catch(e){} }
-}
-async function mediaFor(kind, path){
-  if(!path) return null;
-  const key = kind + '_' + path;
-  if(_om[key]) return _om[key];
-  const blob = await mediaGet(key);
-  if(blob){ _om[key] = URL.createObjectURL(blob); return _om[key]; }
-  if(NET && REACHABLE) fetch(url(path)).then(r => r.ok ? r.blob() : null).then(b => b && mediaPut(key, b)).catch(() => {});
-  return url(path);
-}
-function setImg(el, kind, path){
-  if(!el) return;
-  el.onerror = () => { if(el.src !== PLACEHOLDER) el.src = PLACEHOLDER; };
-  if(!path){ el.src = PLACEHOLDER; return; }
-  mediaFor(kind, path).then(src => { if(src && el.isConnected) el.src = src; });
-}
-// ---------- ФОНОВЫЙ КЭШ: качает только когда музыка на паузе ----------
-let _cachBusy = false;
-async function cacheAllAudio(list){
-  if(!NET || !REACHABLE || _cachBusy || !list || !list.length) return;
-  _cachBusy = true;
-  (async () => {
-    for(const t of list){
-      while(!audio.paused && playingId){ await new Promise(r => setTimeout(r, 1500)); if(!NET || !REACHABLE) break; }
-      if(!NET || !REACHABLE) break;
-      if(t.file_url) await mediaFor('aud', t.file_url);
-      if(t.cover_url) await mediaFor('img', t.cover_url);
-    }
-    _cachBusy = false;
-  })();
-}
-const THEMES = {
-  dark:{n:'Чёрная',c:'linear-gradient(120deg,#3a3a3a,#000)'},
-  light:{n:'Светлая',c:'linear-gradient(120deg,#2563eb,#3b82f6)'},
-  violet:{n:'Виолет',c:'linear-gradient(120deg,#8b5cf6,#a855f7)'},
-  cyberpunk:{n:'Киберпанк',c:'linear-gradient(120deg,#ff007f,#00f0ff)'},
-  halloween:{n:'Хэллоуин',c:'linear-gradient(120deg,#ff5500,#ff9900)'},
-  new_year:{n:'Новый год',c:'linear-gradient(120deg,#3b82f6,#64ffda)'}
-};
-function applyTheme(t){
-  if(!THEMES[t]) t = 'dark';
-  theme = t;
-  document.documentElement.setAttribute('data-theme', t);
-  localStorage.setItem('fs_theme', t);
-  renderSnow(); renderWeb();
-  const panel = $id('themepanel');
-  if(panel && panel.classList.contains('open')) buildThemePanel();
-}
-function buildThemePanel(){
-  const panel = $id('themepanel');
-  if(!panel) return;
-  panel.innerHTML = '';
-  Object.keys(THEMES).forEach(k => {
-    const b = document.createElement('button');
-    b.className = 'themeopt' + (theme === k ? ' on' : '');
-    b.innerHTML = '<span class="dot" style="background:' + THEMES[k].c + '"></span>' + THEMES[k].n;
-    b.onclick = () => applyTheme(k);
-    panel.appendChild(b);
-  });
-}
-function renderSnow(){
-  const box = $id('snowbox');
-  if(!box) return;
-  box.innerHTML = '';
-  if(theme !== 'new_year') return;
-  for(let i = 0; i < 40; i++){
-    const f = document.createElement('div');
-    f.className = 'snow-particle';
-    const sz = (2 + Math.random() * 5).toFixed(1);
-    f.style.cssText = 'left:' + (Math.random()*100).toFixed(1) + 'vw;width:' + sz + 'px;height:' + sz + 'px;animation-duration:' + (8 + Math.random()*14).toFixed(1) + 's;animation-delay:-' + (Math.random()*20).toFixed(1) + 's;--dx:' + Math.round((Math.random()-.5)*160) + 'px';
-    box.appendChild(f);
+
+async function enterApp(user){
+  /* Профиль: создаём, если нет */
+  let { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (!prof) {
+    const ins = await sb.from('profiles').insert({
+      id: user.id,
+      name: user.user_metadata?.name || 'Слушатель',
+      nick: user.user_metadata?.nick || ('user' + user.id.slice(0, 6))
+    }).select().single();
+    if (ins.error) return toast('Ошибка профиля: ' + ins.error.message);
+    prof = ins.data;
   }
+  ME = prof;
+  $('appTop').style.display = 'block';
+  $('nav').style.display = 'block';
+  $('myAva').src = prof.avatar_url || '';
+  $('myName').textContent = prof.name || '';
+  $('myNick').textContent = '@' + (prof.nick || '');
+  showScreen('feedScr');
+  loadWallet();
+  dailyBonus();
 }
-function renderWeb(){
-  const o = document.querySelector('.cobweb-overlay');
-  if(o) o.style.display = (theme === 'halloween') ? 'block' : 'none';
+
+/* ==================== ЛЕНТА ==================== */
+async function loadFeed(){
+  const { data, error } = await sb.from('tracks')
+    .select('*, profiles!tracks_user_id_fkey(name, nick, avatar_url)')
+    .order('created_at', { ascending: false }).limit(60);
+  if (error) return toast('Ошибка ленты: ' + error.message);
+  feed = data || [];
+  const { data: lk } = await sb.from('likes').select('track_id').eq('user_id', ME.id);
+  likesSet = new Set((lk || []).map(x => x.track_id));
+  renderFeed();
 }
-let activeScreen = 'scr-feed';
-function applyUIMode(){
-  const nav = uiMode === 'new';
-  document.body.classList.toggle('nav-on', nav);
-  $id('bottomnav').style.display = nav ? 'flex' : 'none';
-  $id('burger').style.display = nav ? 'none' : 'flex';
-  $id('drawer').style.display = nav ? 'none' : 'flex';
-  $id('uimode').textContent = nav ? 'новый' : 'классика';
-  document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.classList.toggle('on', b.dataset.nav === activeScreen));
+function feedDebounce(){
+  clearTimeout(feedTimer);
+  feedTimer = setTimeout(() => renderFeed(), 220);
 }
-function setScreen(id){
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  const sc = $id(id);
-  if(sc) sc.classList.add('active');
-  document.querySelectorAll('#drawer button').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
-  document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
-  activeScreen = id;
-  $id('drawer').classList.remove('open');
-  $id('drawer-overlay').classList.remove('show');
-  window.scrollTo(0,0);
-}
-$id('burger').onclick = () => { $id('drawer').classList.add('open'); $id('drawer-overlay').classList.add('show'); };
-$id('drawer-overlay').onclick = () => { $id('drawer').classList.remove('open'); $id('drawer-overlay').classList.remove('show'); };
-function handleNav(n){
-  if(n === 'scr-feed') loadFeed();
-  if(n === 'scr-wallet') loadWallet();
-  if(n === 'scr-sub') loadSub();
-  if(n === 'scr-prof') paintProfile();
-  if(n === 'scr-wave') openWave();
-  setScreen(n);
-}
-document.querySelectorAll('#drawer button').forEach(b => b.onclick = () => handleNav(b.dataset.nav));
-document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.onclick = () => handleNav(b.dataset.nav));
-function revealApp(){
-  $id('auth').classList.add('hidden');
-  $id('app').classList.add('show');
-  applyUIMode();
-  syncOffbar();
-  paintProfile();
-  loadFeed();
-  refreshLimits();
-  loadNotifs(false);
-}
-function switchTab(f){
-  document.querySelector('#tabs button[data-f="login"]').classList.toggle('on', f === 'login');
-  document.querySelector('#tabs button[data-f="signup"]').classList.toggle('on', f === 'signup');
-  $id('f-login').style.display = f === 'login' ? 'block' : 'none';
-  $id('f-signup').style.display = f === 'signup' ? 'block' : 'none';
-}
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.f));
-$id('su-user').addEventListener('input', async () => {
-  const v = $id('su-user').value.trim().toLowerCase(), h = $id('u-hint');
-  if(!/^[a-z0-9_]{3,24}$/.test(v)){
-    h.textContent = v ? 'Латиница, цифры, подчёркивание, 3–24 симв.' : '';
-    h.className = 'hint';
-    return;
-  }
-  if(!NET || !REACHABLE){ h.textContent = 'Нет сети — проверка ника недоступна'; h.className = 'hint bad'; return; }
-  const { data } = await withTimeout(sb.from('profiles').select('user_id').eq('username', v).maybeSingle(), T_FAST).catch(() => ({ data: null }));
-  h.textContent = data ? 'Ник занят' : 'Ник свободен';
-  h.className = 'hint ' + (data ? 'bad' : 'ok');
-});
-$id('f-login').onsubmit = async e => {
-  e.preventDefault();
-  if(!NET || !REACHABLE) return toast('Нет сети — включи интернет и попробуй ещё раз', false);
-  const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email: $id('li-email').value.trim(), password: $id('li-pass').value }), T_HEAVY)
-    .catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-  if(error) return toast(error.message === 'Сеть не отвечает' ? error.message : 'Неверная почта или пароль', false);
-  $id('f-login').reset();
-  me = data.user;
-  if(data.session) saveSess(data.session);
-  saveMyId();
-  enter(true);
-};
-$id('f-signup').onsubmit = async e => {
-  e.preventDefault();
-  if(!NET || !REACHABLE) return toast('Нет сети — регистрация недоступна', false);
-  const u = $id('su-user').value.trim().toLowerCase();
-  if($id('su-pass').value !== $id('su-pass2').value) return toast('Пароли не совпадают', false);
-  if(!/^[a-z0-9_]{3,24}$/.test(u)) return toast('Ник: латиница, цифры, подчёркивание, 3–24 символа', false);
-  const { data, error } = await withTimeout(sb.auth.signUp({
-    email: $id('su-email').value.trim(),
-    password: $id('su-pass').value,
-    options:{ data:{ display_name: $id('su-name').value.trim(), username: u } }
-  }), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-  if(error) return toast(error.message, false);
-  if(data.session){ me = data.user; saveSess(data.session); saveMyId(); enter(true); }
-  else toast('Аккаунт создан! Проверь почту и войди.', true);
-};
-async function loadProfile(){
-  let data = null;
-  if(NET && REACHABLE){
-    const r = await withTimeout(sb.from('profiles').select('*').eq('user_id', me.id).maybeSingle(), T_FAST).catch(() => null);
-    if(r && !r.error) data = r.data;
-  }
-  if(!data) data = loadCache('profile');
-  if(data && data.user_id === me.id){ meProfile = data; if(NET && REACHABLE) saveCache('profile', data); return; }
-  let base = (me.user_metadata && me.user_metadata.username) || ('user' + Date.now().toString(36));
-  let attempt = base;
-  for(let i = 0; i < 5; i++){
-    const { data: taken } = await withTimeout(sb.from('profiles').select('user_id').eq('username', attempt).maybeSingle(), T_FAST).catch(() => ({ data: null }));
-    if(!taken) break;
-    attempt = base + Math.floor(Math.random() * 90 + 10);
-  }
-  const { data: created, error: eC } = await withTimeout(sb.from('profiles').insert({
-    user_id: me.id,
-    username: attempt,
-    display_name: (me.user_metadata && me.user_metadata.display_name) || 'Пользователь'
-  }).select().single(), T_HEAVY);
-  if(eC) throw eC;
-  meProfile = created;
-  saveCache('profile', created);
-}
-function paintAvatar(el, p){
-  if(!el) return;
-  el.textContent = (p.display_name || 'F')[0].toUpperCase();
-  el.style.backgroundImage = '';
-  if(p.avatar_url){
-    mediaFor('img', p.avatar_url).then(src => {
-      if(src && el.isConnected){ el.style.backgroundImage = 'url(' + src + ')'; el.textContent = ''; }
-    });
-  }
-}
-function setBadge(el, p, cards){
-  if(!el) return;
-  const vis = (cards || []).filter(c => !c.hidden);
-  if(vis.length){
-    el.style.display = 'inline-block';
-    el.style.background = THEME_GRAD[vis[0].theme] || THEME_GRAD.basic;
-    el.onclick = () => openCardModal(p, vis, p && me && p.user_id === me.id, vis[0]);
-  } else el.style.display = 'none';
-}
-function paintProfile(){
-  if(!meProfile || !me) return;
-  paintAvatar($id('p-ava'), meProfile);
-  $id('p-banner').style.backgroundImage = meProfile.banner_url ? 'url(' + url(meProfile.banner_url) + ')' : '';
-  $id('p-name').textContent = meProfile.display_name || 'Пользователь';
-  $id('p-user').textContent = '@' + (meProfile.username || 'user');
-  setBadge($id('p-badge'), meProfile, myCards);
-  const mine = (currentTracks.length ? currentTracks : (loadCache('feed') || [])).filter(t => t.user_id === me.id);
-  $id('st-tracks').textContent = mine.length;
-  $id('st-plays').textContent = mine.reduce((s, t) => s + (t.plays_count || 0), 0);
-}
-async function refreshLimits(){
-  if(!me || !NET || !REACHABLE) return;
-  try{
-    const { data } = await withTimeout(sb.rpc('can_publish'), T_FAST);
-    $id('uplim').textContent = data === false ? 'лимит исчерпан' : '';
-  }catch(e){}
-}
-async function loadLikeCounts(list){
-  if(!list || !list.length) return;
-  if(NET && REACHABLE){
-    const ids = list.map(t => t.id);
-    const { data } = await withTimeout(sb.from('likes').select('track_id').in('track_id', ids), T_FAST).catch(() => ({ data: null }));
-    if(data){
-      const c = {};
-      (data || []).forEach(l => { c[l.track_id] = (c[l.track_id] || 0) + 1; });
-      list.forEach(t => { t._likes = c[t.id] || 0; likeCountsMap[t.id] = c[t.id] || 0; });
-      try{ localStorage.setItem('fs_lc', JSON.stringify(likeCountsMap)); }catch(e){}
+function renderFeed(){
+  const q = ($('feedSearch').value || '').trim().toLowerCase();
+  if (feedTab === 'tracks') {
+    $('feedList').style.display = 'block';
+    $('peopleList').style.display = 'none';
+    const list = feed.filter(t =>
+      !q || (t.title || '').toLowerCase().includes(q) ||
+      (t.artist || '').toLowerCase().includes(q) ||
+      (t.profiles?.name || '').toLowerCase().includes(q) ||
+      (t.profiles?.nick || '').toLowerCase().includes(q));
+    if (!list.length) {
+      $('feedList').innerHTML = '<div class="empty">Пока тихо... Загрузи первый трек в разделе «Моё»</div>';
       return;
     }
-  }
-  list.forEach(t => { t._likes = likeCountsMap[t.id] || 0; });
-}
-async function loadFeed(){
-  const cached = loadCache('feed') || [];
-  if(cached.length){
-    currentTracks = cached;
-    await loadLikeCounts(cached);
-    renderTrackList('feedtracks', cached);
-    $id('feedempty').style.display = 'none';
+    $('feedList').innerHTML = list.map(t => trackCard(t)).join('');
   } else {
-    showLoading(true);
-  }
-  syncOffbar();
-  if(!NET || !REACHABLE){
-    showLoading(false);
-    return;
-  }
-  let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
-  if(!r || (r.error && /relationship/i.test(r.error.message || ''))){
-    r = await withTimeout(sb.from('tracks').select('*').order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
-  }
-  showLoading(false);
-  if(r && !r.error && r.data){
-    saveCache('feed', r.data);
-    currentTracks = r.data;
-    await loadLikeCounts(r.data);
-    renderTrackList('feedtracks', r.data);
-    cacheAllAudio(r.data);
-    $id('feedempty').style.display = r.data.length ? 'none' : 'block';
-    paintProfile();
+    $('feedList').style.display = 'none';
+    $('peopleList').style.display = 'block';
+    renderPeople();
   }
 }
-async function refreshLikes(){
-  let arr = null;
-  if(NET && REACHABLE){
-    const { data, error } = await withTimeout(sb.from('likes').select('track_id').eq('user_id', me.id), T_FAST).catch(() => ({ data: null, error: true }));
-    if(!error && data){ arr = data; saveCache('mylikes', arr); }
+function trackCard(t){
+  const isMine = ME && t.user_id === ME.id;
+  return '<div class="card tcard">' +
+    (t.cover_url
+      ? '<img src="' + esc(t.cover_url) + '" onclick="playTrack(\'' + t.id + '\')">'
+      : '<div class="ico" style="width:56px;height:56px;border-radius:14px" onclick="playTrack(\'' + t.id + '\')">🎵</div>') +
+    '<div class="mid" onclick="openUser(\'' + t.user_id + '\')">' +
+      '<div class="tt">' + esc(t.title) + '</div>' +
+      '<div class="ta">' + esc(t.artist || 'Без исполнителя') + ' · ' + esc(t.profiles?.nick ? '@' + t.profiles.nick : '') + '</div>' +
+      '<div style="margin-top:4px">' +
+        (t.mood ? '<span class="chip">' + esc(t.mood) + '</span>' : '') +
+        (t.genre ? '<span class="chip">' + esc(t.genre) + '</span>' : '') +
+        (t.activity ? '<span class="chip">' + esc(t.activity) + '</span>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="acts">' +
+      '<button class="ico' + (likesSet.has(t.id) ? ' liked' : '') + '" onclick="toggleLike(\'' + t.id + '\')">❤</button>' +
+      '<span class="small" id="lk_' + t.id + '">' + (t.likes_count || 0) + '</span>' +
+      '<button class="del" onclick="showLyrics(\'' + t.id + '\')">📝</button>' +
+      (isMine ? '<button class="del" onclick="delTrack(\'' + t.id + '\')">🗑</button>' : '') +
+    '</div>' +
+  '</div>';
+}
+function switchFeedTab(tab){
+  feedTab = tab;
+  $('tabTracks').classList.toggle('on', tab === 'tracks');
+  $('tabPeople').classList.toggle('on', tab === 'people');
+  renderFeed();
+}
+async function renderPeople(){
+  const { data, error } = await sb.from('profiles').select('*').neq('id', ME.id).limit(50);
+  if (error) return;
+  people = data || [];
+  const { data: fl } = await sb.from('follows').select('following').eq('follower', ME.id);
+  followsSet = new Set((fl || []).map(x => x.following));
+  const q = ($('feedSearch').value || '').trim().toLowerCase();
+  const list = people.filter(p => !q ||
+    (p.name || '').toLowerCase().includes(q) || (p.nick || '').toLowerCase().includes(q));
+  $('peopleList').innerHTML = list.length
+    ? list.map(p =>
+      '<div class="card pcard">' +
+        (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" onclick="openUser(\'' + p.id + '\')">'
+                      : '<div class="ico" onclick="openUser(\'' + p.id + '\')">👤</div>') +
+        '<div class="mid" style="flex:1;cursor:pointer" onclick="openUser(\'' + p.id + '\')">' +
+          '<div class="tt">' + esc(p.name) + '</div>' +
+          '<div class="ta">@' + esc(p.nick) + '</div>' +
+        '</div>' +
+        '<button class="ico' + (followsSet.has(p.id) ? ' liked' : '') + '" onclick="toggleFollow(\'' + p.id + '\')">✚</button>' +
+      '</div>').join('')
+    : '<div class="empty">Пока только ты. Позови друзей!</div>';
+}
+async function toggleLike(id){
+  if (likesSet.has(id)) {
+    await sb.from('likes').delete().eq('user_id', ME.id).eq('track_id', id);
+    likesSet.delete(id);
+  } else {
+    await sb.from('likes').insert({ user_id: ME.id, track_id: id });
+    likesSet.add(id);
+    const t = feed.find(x => x.id === id);
+    if (t && t.user_id !== ME.id)
+      sb.from('notifications').insert({ user_id: t.user_id, text: ME.name + ' лайкнул «' + t.title + '»' });
   }
-  if(!arr) arr = loadCache('mylikes') || [];
-  likedIds = new Set(arr.map(l => l.track_id));
+  const el = document.querySelector('[onclick="toggleLike(\'' + id + '\')"]');
+  if (el) el.classList.toggle('liked', likesSet.has(id));
+  const { count } = await sb.from('likes').select('*', { count: 'exact', head: true }).eq('track_id', id);
+  const lbl = $('lk_' + id);
+  if (lbl) lbl.textContent = count || 0;
 }
-function renderTrackList(boxId, list, limit){
-  const box = $id(boxId);
-  if(!box) return;
-  const sig = list.map(t => t.id + ':' + (likedIds.has(t.id) ? 1 : 0) + ':' + (t._likes || 0) + ':' + (t.plays_count || 0)).join('|');
-  if(box._sig === sig) return;
-  box._sig = sig;
-  box.innerHTML = '';
-  const shown = limit ? list.slice(0, limit) : list;
-  if(boxId === 'lk-list') $id('lk-empty').style.display = list.length ? 'none' : 'block';
-  shown.forEach((t, idx) => {
-    const row = document.createElement('div');
-    row.className = 'trow';
-    const un = (t.profiles && t.profiles.username) || 'user';
-    const dn = (t.profiles && t.profiles.display_name) || t.artist || 'Пользователь';
-    const tags = [t.mood, t.genre].filter(Boolean).map(x => '#' + x).join(' ');
-    const del = (me && (t.user_id === me.id || (meProfile && meProfile.is_mod)))
-      ? '<button class="delbtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>' : '';
-    row.innerHTML =
-      '<div class="art"><img src="' + PLACEHOLDER + '" data-path="' + (t.cover_url ? esc(t.cover_url) : '') + '"></div>' +
-      '<div class="tinfo"><div class="tname">' + esc(t.title) + '</div>' +
-      '<div class="tsub">' + esc(dn) + ' <b class="tuser">@' + esc(un) + '</b>' + (tags ? ' · ' + esc(tags) : '') + '</div></div>' +
-      '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
-      '<button class="heart' + (likedIds.has(t.id) ? ' on' : '') + '" data-tid="' + t.id + '"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span>' + likeCount(t) + '</span></button>' +
-      del +
-      '<button class="playmini"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button></div>';
-    row.querySelector('.tinfo').onclick = () => openSheetPlayer(idx, list);
-    row.querySelector('.playmini').onclick = ev => { ev.stopPropagation(); openSheetPlayer(idx, list); };
-    row.querySelector('.tuser').onclick = ev => { ev.stopPropagation(); openUserProfile(un); };
-    row.querySelector('.heart').onclick = ev => { ev.stopPropagation(); toggleLike(t); };
-    const db = row.querySelector('.delbtn');
-    if(db) db.onclick = ev => { ev.stopPropagation(); deleteTrack(t); };
-    box.appendChild(row);
-  });
-  box.querySelectorAll('img[data-path]').forEach(img => {
-    const p = img.getAttribute('data-path');
-    if(!p) return;
-    mediaFor('img', p).then(src => { if(src) img.src = src; });
-    img.onerror = () => { img.src = PLACEHOLDER; };
-  });
-}
-async function deleteTrack(t){
-  if(!NET || !REACHABLE) return toast('Нет сети — удаление недоступно офлайн', false);
-  if(!confirm('Удалить трек «' + t.title + '»?')) return;
-  showLoading(true);
-  const { error } = await withTimeout(sb.from('tracks').delete().eq('id', t.id), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-  showLoading(false);
-  if(error) return toast('Не удалось удалить: ' + error.message, false);
-  toast('Трек удалён', true);
+async function delTrack(id){
+  if (!confirm('Удалить трек?')) return;
+  const t = feed.find(x => x.id === id);
+  if (t && t.audio_url) {
+    const path = t.audio_url.split('/tracks/')[1];
+    if (path) await sb.storage.from('tracks').remove([path]);
+  }
+  await sb.from('tracks').delete().eq('id', id).eq('user_id', ME.id);
   loadFeed();
 }
-async function toggleLike(t){
-  if(!NET || !REACHABLE) return toast('Нет сети — лайк недоступен офлайн', false);
-  if(likedIds.has(t.id)){
-    await withTimeout(sb.from('likes').delete().match({ track_id: t.id, user_id: me.id }), T_FAST).catch(() => {});
-    likedIds.delete(t.id);
-  } else {
-    await withTimeout(sb.from('likes').insert({ track_id: t.id, user_id: me.id }), T_FAST).catch(() => {});
-    likedIds.add(t.id);
-  }
-  const { count } = await withTimeout(sb.from('likes').select('*', { count:'exact', head:true }).eq('track_id', t.id), T_FAST).catch(() => ({ count: t._likes || 0 }));
-  t._likes = count || 0;
-  likeCountsMap[t.id] = t._likes;
-  try{ localStorage.setItem('fs_lc', JSON.stringify(likeCountsMap)); }catch(e){}
-  document.querySelectorAll('.heart[data-tid="' + t.id + '"]').forEach(h => {
-    h.classList.toggle('on', likedIds.has(t.id));
-    const s = h.querySelector('span');
-    if(s) s.textContent = t._likes;
-  });
-  if(pl[cur] && pl[cur].id === t.id){
-    setTxt('p-likecount', t._likes);
-    setTxt('fp-likecount', t._likes);
-  }
-  if($id('scr-liked').classList.contains('active')) loadLiked();
-}
-// ---------- ФОН ПЛЕЕРА: всегда цветной ----------
-function setPlayerBg(el, t){
-  if(!el) return;
-  const grad = 'linear-gradient(135deg,var(--ac1),var(--ac2))';
-  if(!t || !t.cover_url){ el.style.backgroundImage = grad; return; }
-  const im = new Image();
-  im.onload = () => { if(el.isConnected) el.style.backgroundImage = 'url(' + url(t.cover_url) + ')'; };
-  im.onerror = () => { el.style.backgroundImage = grad; };
-  im.src = url(t.cover_url);
-}
-function applyTrackToSheet(t){
-  setPlayerBg($id('sp-bg'), t);
-  setImg($id('p-cover'), 'img', t.cover_url);
-  setImg($id('mini-art'), 'img', t.cover_url);
-  setTxt('p-title', t.title);
-  setTxt('p-artist', t.artist || '');
-  setTxt('mini-title', t.title);
-  setTxt('mini-artist', t.artist || '');
-  setTxt('p-likecount', t._likes || 0);
-  setTxt('p-plays', playsText(t.plays_count || 0));
-}
-function openSheetPlayer(idx, list){
-  const t = (list || currentTracks)[idx];
-  if(!t) return;
-  pl = list || currentTracks;
-  cur = idx;
-  applyTrackToSheet(t);
-  if(playingId !== t.id){
-    setTxt('p-cur', '0:00');
-    setTxt('p-dur', '0:00');
-    $id('p-prog').value = 0;
-    playCurrent();
-  } else {
-    $id('p-prog').value = audio.duration ? (audio.currentTime / audio.duration) * 1000 : 0;
-    setTxt('p-cur', fmt(audio.currentTime));
-    setTxt('p-dur', fmt(audio.duration || 0));
-  }
-  $id('sheetplayer').classList.add('show');
-  document.body.classList.add('mini-on');
-}
-// ---------- ВОСПРОИЗВЕДЕНИЕ: второй шанс мимо битого кэша ----------
-function playCurrent(){
-  const t = pl[cur];
-  if(!t) return;
-  playingId = t.id;
-  audio._retried = false;
-  mediaFor('aud', t.file_url).then(src => {
-    if(playingId !== t.id || !src) return;
-    audio.src = src;
-    audio.play().catch(() => {});
+
+/* ==================== ПРОСЛУШИВАНИЕ ==================== */
+function openUser(uid){
+  const u = people.find(p => p.id === uid) || (feed.find(t => t.user_id === uid)?.profiles);
+  sb.from('profiles').select('*').eq('id', uid).single().then(async ({ data: p }) => {
+    if (!p) return;
+    $('uAva').src = p.avatar_url || '';
+    $('uName').textContent = p.name || '';
+    $('uNick').textContent = '@' + (p.nick || '');
+    const { data: tr } = await sb.from('tracks').select('*, profiles(name,nick,avatar_url)')
+      .eq('user_id', uid).order('created_at', { ascending: false });
+    const { count: pc } = await sb.from('plays').select('*', { count: 'exact', head: true })
+      .in('track_id', (tr || []).map(t => t.id).concat(['00000000-0000-0000-0000-000000000000']));
+    const { count: sc } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('following', uid);
+    $('uTracks').textContent = (tr || []).length;
+    $('uPlays').textContent = pc || 0;
+    $('uSubs').textContent = sc || 0;
+    $('uTrackList').innerHTML = (tr || []).map(t => trackCard(t)).join('') || '<div class="empty">Треков пока нет</div>';
+    const f = followsSet.has(uid);
+    $('btnFollow').textContent = f ? 'Отписаться' : 'Подписаться';
+    $('btnFollow').dataset.uid = uid;
+    showScreen('userScr');
   });
 }
-function playPause(){
-  const t = pl[cur];
-  if(!t) return;
-  if(playingId !== t.id || !audio.src){ playCurrent(); return; }
-  if(audio.paused) audio.play().catch(() => playCurrent());
-  else audio.pause();
-}
-audio.addEventListener('error', () => {
-  const t = pl[cur];
-  if(!t) return;
-  if(!audio._retried){
-    audio._retried = true;
-    mediaPurge('aud', t.file_url).then(() => {
-      if(playingId !== t.id) return;
-      audio.src = url(t.file_url);
-      audio.play().catch(() => {});
-    });
-    return;
+async function toggleFollow(){
+  const uid = $('btnFollow').dataset.uid;
+  if (!uid) return;
+  if (followsSet.has(uid)) {
+    await sb.from('follows').delete().eq('follower', ME.id).eq('following', uid);
+    followsSet.delete(uid);
+    $('btnFollow').textContent = 'Подписаться';
+  } else {
+    await sb.from('follows').insert({ follower: ME.id, following: uid });
+    followsSet.add(uid);
+    $('btnFollow').textContent = 'Отписаться';
+    sb.from('notifications').insert({ user_id: uid, text: ME.name + ' подписался на тебя' });
   }
-  if(!NET || !REACHABLE) toast('Трек не докачан офлайн. Включи сеть — докачаю', false);
-  else toast('Файл не читается: ' + (t.file_url || '?') + ' — возможно, загрузка не прошла', false);
-});
-function pickRandom(except){
-  if(pl.length < 2) return cur;
-  let n;
-  do{ n = Math.floor(Math.random() * pl.length); } while(n === except);
-  return n;
+  if (feedTab === 'people') renderPeople();
 }
-function nextTrack(){
-  if(!pl.length) return;
-  cur = shuffleOn ? pickRandom(cur) : (cur + 1) % pl.length;
-  applyTrackToSheet(pl[cur]);
-  if($id('fullplayer').classList.contains('show')) syncFull();
-  playCurrent();
+
+/* ==================== ПЛЕЕР ==================== */
+function playTrack(id){
+  const t = feed.find(x => x.id === id) ||
+    (document.querySelector('.tcard') && null);
+  if (!t) return;
+  curTrackId = id;
+  const a = $('audio');
+  a.src = t.audio_url;
+  $('pArt').src = t.cover_url || '';
+  $('pTit').textContent = t.title;
+  $('pSub').textContent = t.artist || (t.profiles?.name || '');
+  $('player').style.display = 'block';
+  a.play().then(() => { playing = true; $('btnPlay').textContent = '⏸'; });
+  sb.from('plays').insert({ track_id: id, user_id: ME.id });
 }
-function prevTrack(){
-  if(!pl.length) return;
-  cur = shuffleOn ? pickRandom(cur) : (cur - 1 + pl.length) % pl.length;
-  applyTrackToSheet(pl[cur]);
-  if($id('fullplayer').classList.contains('show')) syncFull();
-  playCurrent();
+function togglePlay(){
+  const a = $('audio');
+  if (!a.src) return;
+  if (playing) { a.pause(); playing = false; $('btnPlay').textContent = '▶'; }
+  else { a.play(); playing = true; $('btnPlay').textContent = '⏸'; }
 }
-function closeSheetPlayer(){
-  $id('sheetplayer').classList.remove('show');
-  document.body.classList.remove('mini-on');
-  closeFull();
-}
-function closeAllPlayer(){ closeFull(); closeSheetPlayer(); }
-function syncFull(){
-  const t = pl[cur];
-  if(!t) return;
-  setPlayerBg($id('fp-bg'), t);
-  setImg($id('fp-cover'), 'img', t.cover_url);
-  setTxt('fp-title', t.title);
-  setTxt('fp-artist', t.artist || '');
-  setTxt('fp-plays', playsText(t.plays_count || 0));
-  setTxt('fp-likecount', t._likes || 0);
-}
-function openFull(){ syncFull(); $id('fullplayer').classList.add('show'); }
-function closeFull(){ $id('fullplayer').classList.remove('show'); }
-$id('fp-collapse').onclick = closeFull;
-$id('fp-close').onclick = closeAllPlayer;
-$id('sp-mid').onclick = openFull;
-$id('p-play').onclick = playPause;
-$id('fp-play').onclick = playPause;
-$id('p-like').onclick = () => { if(pl[cur]) toggleLike(pl[cur]); };
-$id('fp-like').onclick = () => { if(pl[cur]) toggleLike(pl[cur]); };
-$id('p-prev').onclick = prevTrack;
-$id('p-next').onclick = nextTrack;
-$id('fp-prev').onclick = prevTrack;
-$id('fp-next').onclick = nextTrack;
 function toggleShuffle(){
   shuffleOn = !shuffleOn;
-  ['p-shuffle','fp-shuffle'].forEach(i => { const e = $id(i); if(e) e.classList.toggle('on', shuffleOn); });
-  toast(shuffleOn ? 'Перемешивание включено' : 'Перемешивание выключено', true);
+  $('btnShuffle').classList.toggle('act', shuffleOn);
 }
-function toggleRepeat(){
-  repeatOn = !repeatOn;
-  ['p-rep','fp-rep'].forEach(i => { const e = $id(i); if(e) e.classList.toggle('on', repeatOn); });
-  toast(repeatOn ? 'Повтор трека включён' : 'Повтор выключен', true);
-}
-$id('p-shuffle').onclick = toggleShuffle;
-$id('fp-shuffle').onclick = toggleShuffle;
-$id('p-rep').onclick = toggleRepeat;
-$id('fp-rep').onclick = toggleRepeat;
-function bindSeek(id){
-  const el = $id(id);
-  if(!el) return;
-  el.addEventListener('input', () => {
-    if(!audio.duration) return;
-    isSeeking = true;
-    audio.currentTime = (el.value / 1000) * audio.duration;
-    seekFill();
-  });
-  el.addEventListener('change', () => { isSeeking = false; });
-}
-bindSeek('p-prog'); bindSeek('fp-prog');
-function seekFill(){
-  ['p-prog','fp-prog'].forEach(i => {
-    const el = $id(i);
-    if(!el || !audio.duration) return;
-    const p = (el.value / 1000) * 100;
-    el.style.background = 'linear-gradient(90deg, var(--ac1) 0%, var(--ac2) ' + p.toFixed(1) + '%, rgba(255,255,255,.18) ' + p.toFixed(1) + '%)';
-  });
-}
-setInterval(seekFill, 300);
-(function bindPlayerGestures(){
-  const fp = $id('fullplayer');
-  const spg = $id('sp-grab'), fpg = $id('fp-grab');
-  if(!fp || !spg || !fpg) return;
-  const LIMIT = 0.22;
-  let sy = 0, dy = 0, on = false, started = false;
-  spg.addEventListener('touchstart', e => {
-    if(e.touches.length !== 1) return;
-    on = true; started = false;
-    sy = e.touches[0].clientY; dy = 0;
-  }, {passive:true});
-  spg.addEventListener('touchmove', e => {
-    if(!on) return;
-    dy = e.touches[0].clientY - sy;
-    if(!started && dy < -6) started = true;
-    if(!started || dy >= 0) return;
-    const p = Math.min(1, (-dy) / (window.innerHeight * 0.45));
-    fp.style.transition = 'none';
-    fp.style.transform = 'translateY(' + (110 * (1 - p)).toFixed(2) + '%)';
-  }, {passive:true});
-  spg.addEventListener('touchend', () => {
-    if(!on) return;
-    on = false;
-    if(!started){ return; }
-    const p = Math.min(1, (-dy) / (window.innerHeight * 0.45));
-    fp.style.transition = '';
-    fp.style.transform = '';
-    if(p > LIMIT) openFull(); else closeFull();
-    started = false;
-  });
-  let fy = 0, fdy = 0, fon = false, fstarted = false;
-  fpg.addEventListener('touchstart', e => {
-    if(e.touches.length !== 1) return;
-    fon = true; fstarted = false;
-    fy = e.touches[0].clientY; fdy = 0;
-  }, {passive:true});
-  fpg.addEventListener('touchmove', e => {
-    if(!fon) return;
-    fdy = e.touches[0].clientY - fy;
-    if(!fstarted && fdy > 6) fstarted = true;
-    if(!fstarted || fdy < 0) return;
-    fp.style.transition = 'none';
-    fp.style.transform = 'translateY(' + (fdy * 0.5).toFixed(1) + 'px)';
-  }, {passive:true});
-  fpg.addEventListener('touchend', () => {
-    if(!fon) return;
-    fon = false;
-    if(!fstarted){ return; }
-    fp.style.transition = '';
-    fp.style.transform = '';
-    if(fdy > 90) closeFull();
-    fstarted = false;
-  });
+$('audio') && $('audio').addEventListener('timeupdate', () => {
+  const a = $('audio');
+  if (!a.duration) return;
+  $('barFill').style.width = (a.currentTime / a.duration * 100) + '%';
+  $('tCur').textContent = fmt(a.currentTime);
+  $('tDur').textContent = fmt(a.duration);
+});
+$('audio') && $('audio').addEventListener('ended', () => {
+  if (shuffleOn && feed.length) {
+    let n;
+    do { n = feed[Math.floor(Math.random() * feed.length)]; } while (n.id === curTrackId && feed.length > 1);
+    playTrack(n.id);
+  } else { playing = false; $('btnPlay').textContent = '▶'; }
+});
+/* Перемотка: тап и перетаскивание */
+(function(){
+  const bar = $('bar');
+  if (!bar) return;
+  let seeking = false;
+  const seekTo = e => {
+    const a = $('audio');
+    if (!a || !a.duration) return;
+    const r = bar.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    a.currentTime = p * a.duration;
+  };
+  bar.addEventListener('pointerdown', e => { seeking = true; seekTo(e); });
+  window.addEventListener('pointermove', e => { if (seeking) seekTo(e); });
+  window.addEventListener('pointerup', () => { seeking = false; });
 })();
-audio.addEventListener('loadedmetadata', () => {
-  setTxt('p-dur', fmt(audio.duration));
-  setTxt('fp-dur', fmt(audio.duration));
-});
-audio.addEventListener('timeupdate', () => {
-  if(!isSeeking && audio.duration){
-    const pp = $id('p-prog'); if(pp) pp.value = (audio.currentTime / audio.duration) * 1000;
-    const fp2 = $id('fp-prog'); if(fp2) fp2.value = (audio.currentTime / audio.duration) * 1000;
-    setTxt('p-cur', fmt(audio.currentTime));
-    setTxt('fp-cur', fmt(audio.currentTime));
-  }
-  const mp = $id('mini-prog');
-  if(mp) mp.style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
-  updateKaraoke();
-});
-audio.addEventListener('play', () => {
-  updIcons();
-  const m = $id('mini'); if(m) m.classList.add('show');
-  document.body.classList.add('mini-on');
-  const t = pl[cur];
-  if(!t || !NET || !REACHABLE || playedLocal[t.id]) return;
-  clearTimeout(playTimer);
-  playTimer = setTimeout(async () => {
-    if(!pl[cur] || playedLocal[t.id]) return;
-    try{
-      const { data } = await withTimeout(sb.rpc('register_play', { p_track_id: t.id }), T_FAST);
-      if(data === 1){
-        t.plays_count = (t.plays_count || 0) + 1;
-        setTxt('p-plays', playsText(t.plays_count));
-        setTxt('fp-plays', playsText(t.plays_count));
-      }
-      playedLocal[t.id] = true;
-      savePlayedLocal();
-    }catch(e){}
-  }, 3000);
-});
-audio.addEventListener('pause', () => { clearTimeout(playTimer); updIcons(); });
-audio.addEventListener('ended', () => {
-  if(repeatOn){ audio.currentTime = 0; audio.play().catch(() => {}); return; }
-  nextTrack();
-});
-const IC_P = '<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/>';
-const IC_S = '<rect x="6" y="5" width="4.5" height="14" rx="1.6"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.6"/>';
-function updIcons(){
-  const i = audio.paused ? IC_P : IC_S;
-  ['p-playicon','fp-playicon','mini-playicon'].forEach(x => { const e = $id(x); if(e) e.innerHTML = i; });
-}
-$id('mini-play').onclick = playPause;
-$id('mini-mid').onclick = () => { if(cur >= 0){ openSheetPlayer(cur, pl); openFull(); } };
 
-// ---------- ТЕКСТ ПЕСНИ: LRCLIB + КАРАОКЕ ----------
-let lrcLines = null, lrcActive = -1;
-function parseLRC(text){
-  const out = [];
-  String(text || '').split('\n').forEach(line => {
-    const m = line.match(/^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\](.*)$/);
-    if(m){
-      const frac = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
-      out.push({ t: parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + frac, s: m[4].trim() });
+/* ==================== ТЕКСТ ПЕСНИ v2 ==================== */
+function cleanTitle(s){
+  return (s || '')
+    .replace(/\(([^)]*(official|video|audio|lyrics?|remix|live|hd|4k|mv)[^)]*)\)/gi, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s*(feat\.?|ft\.?)[^,]*$/i, '')
+    .trim();
+}
+async function showLyrics(id){
+  const t = feed.find(x => x.id === id);
+  if (!t) return;
+  $('lyrTitle').textContent = t.title + (t.artist ? ' — ' + t.artist : '');
+  $('lyrText').textContent = 'Ищу текст…';
+  openModal('lyrModal');
+
+  const cacheKey = 'lyr_' + t.id;
+  const cached = localStorage.getItem(cacheKey);
+  if (cached) { $('lyrText').textContent = cached; return; }
+
+  const title = cleanTitle(t.title) || t.title;
+  const api = 'https://lrclib.net/api/';
+  const tries = [];
+  if (t.artist)
+    tries.push(api + 'get?artist_name=' + encodeURIComponent(t.artist) +
+      '&track_name=' + encodeURIComponent(title));
+  const dash = title.split(/\s+[-–—]\s+/);
+  if (!t.artist && dash.length === 2)
+    tries.push(api + 'get?artist_name=' + encodeURIComponent(dash[0].trim()) +
+      '&track_name=' + encodeURIComponent(dash[1].trim()));
+  tries.push(api + 'search?q=' + encodeURIComponent(title + (t.artist ? ' ' + t.artist : '')));
+  tries.push(api + 'search?q=' + encodeURIComponent(title));
+
+  let lyr = null;
+  try {
+    for (const url of tries) {
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      const d = await r.json();
+      const hit = Array.isArray(d) ? d.find(x => x.plainLyrics) : d;
+      if (hit && hit.plainLyrics) { lyr = hit.plainLyrics; break; }
     }
+  } catch (_) {}
+
+  const result = lyr || 'Текст не найден для «' + title + '»';
+  if (lyr) localStorage.setItem(cacheKey, lyr);
+  $('lyrText').textContent = result;
+}
+
+/* ==================== ЗАГРУЗКА ТРЕКА ==================== */
+async function publish(){
+  const f = $('upAudio').files[0];
+  if (!f) return toast('Выбери аудио');
+  const title = $('upTitle').value.trim();
+  if (!title) return toast('Впиши название');
+
+  /* Лимиты подписки */
+  if (ME.plan === 'none') {
+    const { count } = await sb.from('tracks').select('*', { count: 'exact', head: true }).eq('user_id', ME.id);
+    if ((count || 0) >= 3) return toast('Без подписки — 3 трека всего. Смотри раздел «Подписка»');
+  }
+  if (ME.plan === 'zmey') {
+    const mStart = new Date(); mStart.setDate(1); mStart.setHours(0, 0, 0, 0);
+    const { count } = await sb.from('tracks').select('*', { count: 'exact', head: true })
+      .eq('user_id', ME.id).gte('created_at', mStart.toISOString());
+    if ((count || 0) >= 10) return toast('Лимит «Змей»: 10 публикаций в месяц');
+  }
+  if (ME.plan === 'slowman') {
+    const { count } = await sb.from('tracks').select('*', { count: 'exact', head: true }).eq('user_id', ME.id);
+    if ((count || 0) >= 18) return toast('Лимит «Slowman»: 18 публикаций на всё время');
+  }
+
+  $('btnPublish').disabled = true;
+  const uid = ME.id;
+  const safe = n => Date.now() + '_' + n.replace(/[^\w.\-]/g, '_');
+
+  const ap = uid + '/' + safe(f.name);
+  let up = await sb.storage.from('tracks').upload(ap, f, { upsert: true });
+  if (up.error) {
+    $('btnPublish').disabled = false;
+    return toast('Не удалось загрузить аудио: ' + up.error.message);
+  }
+  const audio_url = sb.storage.from('tracks').getPublicUrl(ap).data.publicUrl;
+
+  let cover_url = null;
+  const cv = $('upCover').files[0];
+  if (cv) {
+    const cp = uid + '/' + safe(cv.name);
+    const up2 = await sb.storage.from('covers').upload(cp, cv, { upsert: true });
+    if (!up2.error) cover_url = sb.storage.from('covers').getPublicUrl(cp).data.publicUrl;
+  }
+
+  const ins = await sb.from('tracks').insert({
+    user_id: uid, title, artist: $('upArtist').value.trim(),
+    audio_url, cover_url,
+    mood: $('upMood').value || null,
+    genre: $('upGenre').value || null,
+    activity: $('upAct').value || null
   });
-  return out.filter(L => L.s).sort((a, b) => a.t - b.t);
+  $('btnPublish').disabled = false;
+  if (ins.error) return toast('Ошибка публикации: ' + ins.error.message);
+  closeModal('uploadModal');
+  toast('Трек опубликован!');
+  $('upAudio').value = ''; $('upCover').value = ''; $('upTitle').value = ''; $('upArtist').value = '';
+  loadFeed();
 }
-function renderLRC(src, synced){
-  const box = $id('t-body');
-  box.innerHTML = '';
-  lrcLines = parseLRC(src);
-  lrcActive = -1;
-  if(!synced || !lrcLines.length){ box.textContent = src; return; }
-  lrcLines.forEach(L => {
-    const d = document.createElement('div');
-    d.className = 'lyline';
-    L.el = d;
-    d.innerHTML = L.s.split('').map(ch => ch === ' ' ? ' ' : '<span class="ch">' + esc(ch) + '</span>').join('');
-    box.appendChild(d);
-  });
-}
-function updateKaraoke(){
-  if(!lrcLines || !lrcLines.length) return;
-  const tm = $id('t-modal');
-  if(!tm || !tm.classList.contains('show')) return;
-  const ct = audio.currentTime;
-  let ai = -1;
-  for(let i = 0; i < lrcLines.length; i++){
-    if(lrcLines[i].t <= ct) ai = i; else break;
-  }
-  if(ai !== lrcActive){
-    lrcActive = ai;
-    lrcLines.forEach((L, i) => { if(L.el) L.el.classList.toggle('act', i === ai); });
-    if(ai >= 0 && lrcLines[ai].el) lrcLines[ai].el.scrollIntoView({ block:'center', behavior:'smooth' });
-  }
-  if(ai >= 0 && lrcLines[ai].el){
-    const line = lrcLines[ai];
-    const nextT = lrcLines[ai + 1] ? lrcLines[ai + 1].t : line.t + 5;
-    const span = Math.max(0.8, nextT - line.t);
-    const p = Math.min(1, Math.max(0, (ct - line.t) / span));
-    const spans = line.el.querySelectorAll('.ch');
-    const cut = Math.floor(p * spans.length);
-    spans.forEach((sp, i) => sp.classList.toggle('k-on', i < cut));
-  }
-}
-async function loadLyrics(t){
-  lrcLines = null; lrcActive = -1;
-  $id('t-modal').classList.add('show');
-  const box = $id('t-body');
-  const key = 'fs_lyr_' + t.id;
-  const c = localStorage.getItem(key);
-  if(c){
-    if(c.startsWith('LRC:')) renderLRC(c.slice(4), true);
-    else box.textContent = c;
+
+/* ==================== ВОЛНА ==================== */
+function runWave(){
+  const mood = $('wMood').value, genre = $('wGenre') ? $('wGenre').value : '', act = $('wAct').value;
+  const list = feed.filter(t =>
+    (!mood || t.mood === mood) && (!genre || t.genre === genre) && (!act || t.activity === act));
+  if (!list.length) {
+    $('waveList').innerHTML = '<div class="empty">Подходящих треков нет. Ослабь фильтры или разметь настроение у треков при загрузке</div>';
     return;
   }
-  if(!NET || !REACHABLE){ box.textContent = 'Нет сети — текст недоступен офлайн'; return; }
-  box.textContent = 'Ищу текст песни...';
-  try{
-    const q = encodeURIComponent(((t.artist || '') + ' ' + (t.title || '')).trim());
-    const r = await withTimeout(fetch('https://lrclib.net/api/search?q=' + q), T_HEAVY);
-    const arr = await r.json();
-    const list = Array.isArray(arr) ? arr : [];
-    const titleLow = (t.title || '').toLowerCase();
-    const hit = list.find(x => x.syncedLyrics && (x.trackName || '').toLowerCase() === titleLow)
-      || list.find(x => x.syncedLyrics)
-      || list.find(x => x.plainLyrics);
-    if(hit && hit.syncedLyrics){
-      localStorage.setItem(key, 'LRC:' + hit.syncedLyrics);
-      renderLRC(hit.syncedLyrics, true);
-    } else if(hit && hit.plainLyrics){
-      localStorage.setItem(key, hit.plainLyrics);
-      box.textContent = hit.plainLyrics;
-    } else {
-      box.textContent = 'В открытой базе LRCLIB текста нет. Тексты своих записей в базу добавлять нельзя — это ограничение внешнего сервиса.';
-    }
-  }catch(e){ box.textContent = 'Не удалось найти текст.'; }
+  list.sort(() => Math.random() - .5);
+  $('waveList').innerHTML = list.map(t => trackCard(t)).join('');
 }
-$id('fp-text').onclick = () => { const t = pl[cur]; if(t) loadLyrics(t); };
-$id('t-close').onclick = () => $id('t-modal').classList.remove('show');
+function resetWave(){
+  $('wMood').value = ''; $('wAct').value = '';
+  $('waveList').innerHTML = '';
+}
 
-// ---------- ВОЛНА ----------
-function buildChips(boxId, items, current, onPick){
-  const box = $id(boxId);
-  if(!box) return;
-  box.innerHTML = '';
-  items.forEach(x => {
-    const b = document.createElement('button');
-    b.className = 'wchip' + (current === x ? ' on' : '');
-    b.textContent = x;
-    b.onclick = () => onPick(x);
-    box.appendChild(b);
-  });
-}
-let wvList = [];
-function saveWave(){
-  try{
-    localStorage.setItem('fs_wv_type', wvType);
-    localStorage.setItem('fs_wv_mood', wvMood);
-    localStorage.setItem('fs_wv_act', wvAct);
-  }catch(e){}
-}
-function waveScore(t){
-  let s = 0;
-  if(wvMood && t.mood === wvMood) s += 4;
-  if(wvAct && t.act === wvAct) s += 3;
-  if(wvType === 'Любимое'){
-    if(!likedIds.has(t.id)) return -1;
-    s += 2;
-  }
-  if(wvType === 'Популярное') s += Math.min(3, (t.plays_count || 0) * 0.5);
-  if(wvType === 'Новое'){
-    const days = (Date.now() - new Date(t.created_at || 0).getTime()) / 86400000;
-    s += Math.max(0, 3 - days);
-  }
-  s += Math.random() * 1.5;
-  return s;
-}
-function waveDesc(){
-  const parts = [];
-  parts.push(wvType.toLowerCase());
-  if(wvMood) parts.push('настроение: ' + wvMood.toLowerCase());
-  if(wvAct) parts.push(wvAct.toLowerCase());
-  return parts.join(' · ');
-}
-function openWave(){
-  buildChips('wv-type', WAVETYPES, wvType, v => { wvType = v; saveWave(); openWave(); });
-  buildChips('wv-mood', ['Любое'].concat(MOODS), wvMood || 'Любое', v => { wvMood = v === 'Любое' ? '' : v; saveWave(); openWave(); });
-  buildChips('wv-act', ['Любое'].concat(ACTS), wvAct || 'Любое', v => { wvAct = v === 'Любое' ? '' : v; saveWave(); openWave(); });
-  let pool = (currentTracks.length ? currentTracks : (loadCache('feed') || [])).slice();
-  if(wvMood || wvAct || wvType === 'Любимое'){
-    pool = pool.filter(t => {
-      if(wvMood && t.mood !== wvMood) return false;
-      if(wvAct && t.act !== wvAct) return false;
-      if(wvType === 'Любимое' && !likedIds.has(t.id)) return false;
-      return true;
-    });
-  }
-  wvList = pool.map(t => ({ t: t, s: waveScore(t) }))
-    .sort((a, b) => b.s - a.s)
-    .map(x => x.t);
-  setTxt('wv-meta', waveDesc());
-  const cnt = wvList.length;
-  setTxt('wv-count', cnt ? 'Подобрано: ' + cnt + ' ' + plural(cnt, 'трек', 'трека', 'треков') : '');
-  $id('wv-empty').style.display = cnt ? 'none' : 'block';
-  renderTrackList('wv-list', wvList, 60);
-}
-$id('wv-back').onclick = () => { setScreen('scr-feed'); loadFeed(); };
-$id('wv-reset').onclick = () => {
-  wvType = 'Популярное'; wvMood = ''; wvAct = '';
-  saveWave();
-  openWave();
-};
-$id('playwave').onclick = () => {
-  if(!wvList.length) return toast('Под эту волну треков нет', false);
-  openSheetPlayer(0, wvList);
-};
-
-// ---------- ПОДПИСКА: без повторной покупки ----------
-function paintSubscription(){
-  const plan = (meProfile && meProfile.sub_plan) || 'none';
-  const lvl = planLevel(plan);
-  const cur = $id('sb-current');
-  if(cur){
-    if(plan !== 'none'){
-      cur.classList.add('active');
-      cur.innerHTML = '<span class="sok">Уже активна:</span> ' + PLANNAME[plan] + ' — навсегда. Покупать ещё раз не нужно';
-    } else {
-      cur.classList.remove('active');
-      cur.textContent = 'Подписка: нет — купи одну из ниже';
-    }
-  }
-  const sCard = $id('pc-snake');
-  const sBtn = $id('sb-buy-snake');
-  const wCard = $id('pc-slowman');
-  const wBtn = $id('sb-buy-slowman');
-  if(sCard){
-    sCard.classList.remove('locked');
-    const old = sCard.querySelector('.pl-owned');
-    if(old) old.remove();
-    if(lvl >= 1){
-      sCard.classList.add('locked');
-      sCard.insertAdjacentHTML('beforeend', '<div class="pl-owned">Уже активна</div>');
-      if(sBtn){ sBtn.style.display = 'none'; sBtn.disabled = true; }
-    } else if(sBtn){ sBtn.style.display = 'block'; sBtn.disabled = false; }
-  }
-  if(wCard){
-    wCard.classList.remove('locked');
-    const old = wCard.querySelector('.pl-owned');
-    if(old) old.remove();
-    if(lvl >= 2){
-      wCard.classList.add('locked');
-      wCard.insertAdjacentHTML('beforeend', '<div class="pl-owned">Уже активна</div>');
-      if(wBtn){ wBtn.style.display = 'none'; wBtn.disabled = true; }
-    } else if(wBtn){ wBtn.style.display = 'block'; wBtn.disabled = false; }
-  }
-}
-async function loadSub(){ paintSubscription(); }
-async function buyPlan(plan){
-  if(!NET || !REACHABLE) return toast('Нет сети — покупка недоступна офлайн', false);
-  const plan0 = (meProfile && meProfile.sub_plan) || 'none';
-  if(planLevel(plan) <= planLevel(plan0)){
-    toast('Подписка «' + PLANNAME[plan0] + '» уже активна — покупать не нужно', false);
-    paintSubscription();
-    return;
-  }
-  if(!confirm('Купить подписку? Деньги спишутся с первой карты.')) return;
-  showLoading(true);
-  const r = await withTimeout(sb.rpc('buy_subscription', { p_plan: plan }), T_HEAVY).catch(() => null);
-  showLoading(false);
-  if(!r) return toast('Сеть не отвечает', false);
-  if(r.error){ toast('Ошибка сервера: ' + r.error.message, false); return; }
-  if(r.data === 'ok'){
-    await loadProfile();
-    paintSubscription();
-    loadWallet();
-    toast('Подписка «' + PLANNAME[plan] + '» активирована навсегда!', true);
-  } else if(r.data === 'funds') toast('Не хватает FS на первой карте', false);
-  else if(r.data === 'nocard') toast('Сначала создай карту в разделе «Валюта»', false);
-  else if(r.data === 'already') toast('Подписка уже активна — повторно покупать не нужно', false);
-  else toast('Не удалось оформить' + (r.data ? (': ' + r.data) : ''), false);
-}
-$id('sb-buy-snake').onclick = () => buyPlan('snake');
-$id('sb-buy-slowman').onclick = () => buyPlan('slowman');
-$id('sb-cancel').onclick = async () => {
-  if(!NET || !REACHABLE) return toast('Нет сети', false);
-  if(!confirm('Отменить подписку? Темы карт и лимит перестанут действовать.')) return;
-  showLoading(true);
-  const rr = await withTimeout(sb.rpc('cancel_subscription'), T_HEAVY).catch(() => null);
-  showLoading(false);
-  if(!rr || rr.error){ toast('Ошибка сети', false); return; }
-  await loadProfile();
-  paintSubscription();
-  toast('Подписка отменена', true);
-};
-$id('sb-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-
-// ---------- КАРТЫ И КОШЕЛЁК ----------
-async function refreshMyCards(){
-  if(!me || !NET || !REACHABLE) return;
-  try{
-    const { data } = await withTimeout(sb.from('cards').select('*').eq('user_id', me.id).order('created_at'), T_HEAVY);
-    if(data){
-      myCards = data;
-      saveCache('cards', data);
-      setBadge($id('p-badge'), meProfile, myCards);
-    }
-  }catch(e){
-    const c = loadCache('cards');
-    if(c) myCards = c;
-  }
-}
+/* ==================== КАРТЫ И ВАЛЮТА ==================== */
 async function loadWallet(){
-  setScreen('scr-wallet');
-  if(!NET || !REACHABLE){ syncOffbar(); const c = loadCache('cards'); if(c) myCards = c; renderCards(); return; }
-  showLoading(true);
-  await refreshMyCards();
-  showLoading(false);
+  const { data } = await sb.from('cards').select('*').order('created_at');
+  myCards = data || [];
+  $('walletTotal').textContent = myCards.reduce((s, c) => s + (c.balance || 0), 0);
   renderCards();
+  const { data: tx } = await sb.from('transactions').select('*').order('created_at', { ascending: false }).limit(30);
+  $('txList').innerHTML = (tx || []).map(x =>
+    '<div class="card" style="padding:10px 14px;display:flex;justify-content:space-between">' +
+    '<span>' + esc(x.kind || '') + (x.note ? ' · ' + esc(x.note) : '') + '</span>' +
+    '<span style="font-weight:700;color:' + (x.amount >= 0 ? 'var(--ok)' : 'var(--danger)') + '">' +
+    (x.amount >= 0 ? '+' : '') + x.amount + ' FS</span></div>').join('')
+    || '<div class="empty">Операций пока нет</div>';
 }
 function renderCards(){
-  const box = $id('w-cards');
-  if(!box) return;
-  box.innerHTML = '';
-  setTxt('w-bal', numFmt(totalBal()));
-  if(!myCards.length){
-    box.innerHTML = '<div class="mut small" style="margin:10px 0">Карт пока нет — создай первую бесплатно</div>';
-    return;
-  }
-  myCards.forEach(c => {
-    const row = document.createElement('div');
-    row.className = 'trow';
-    row.innerHTML =
-      '<button class="cbadge" style="width:26px;height:26px;background:' + (THEME_GRAD[c.theme] || THEME_GRAD.basic) + '"></button>' +
-      '<div class="tinfo"><div class="tname">' + (THEMENAME[c.theme] || c.theme) + (c.hidden ? ' (скрыта)' : '') + '</div>' +
-      '<div class="tsub">Баланс: ' + numFmt(c.balance || 0) + ' FS</div></div>' +
-      '<div style="display:flex;gap:6px;flex-shrink:0">' +
-      '<button class="psee txopen">История</button>' +
-      '<button class="psee sendopen">Перевести</button></div>';
-    const open = () => openCardModal(meProfile, myCards, true, c);
-    row.querySelector('.cbadge').onclick = open;
-    row.querySelector('.tinfo').onclick = open;
-    row.querySelector('.txopen').onclick = e => { e.stopPropagation(); openTx(); };
-    row.querySelector('.sendopen').onclick = e => { e.stopPropagation(); openSendModal(c); };
-    box.appendChild(row);
-  });
+  $('cardsList').innerHTML = myCards.map((c, i) =>
+    '<div class="fscard" data-theme="' + esc(c.theme) + '" onclick="this.classList.toggle(\'flip\')">' +
+      '<div class="inner">' +
+        '<div class="face front"><div class="bnum">FluxSlow · ' + (i + 1) + '</div><div style="font-size:24px;font-weight:800">' + c.balance + ' FS</div></div>' +
+        '<div class="face back"><div style="font-size:13px;color:#9db">Тема: ' + esc(c.theme) + '</div><div style="font-size:15px">Покрути карту пальцем</div></div>' +
+      '</div>' +
+    '</div>').join('');
 }
-let cmCurrent = null;
-function openCardModal(p, cards, own, selected){
-  if(!p) return;
-  cmCurrent = selected || (cards && cards[0]) || null;
-  setTxt('cm-title', p.display_name || 'Карта');
-  setTxt('cm-bal', numFmt(cmCurrent ? (cmCurrent.balance || 0) : 0));
-  setTxt('cm-name', p.display_name || '');
-  setTxt('cm-nick', '@' + (p.username || ''));
-  const face = $id('cface');
-  face.className = 'cardface cf-' + (cmCurrent ? cmCurrent.theme : 'basic');
-  face.style.transform = '';
-  const acts = $id('cm-actions');
-  acts.innerHTML = '';
-  if(own && cmCurrent){
-    const grid = document.createElement('div');
-    grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:6px';
-    Object.keys(THEMENAME).forEach(t => {
-      const b = document.createElement('button');
-      const ok = themeAllowed(t);
-      b.className = 'themeopt' + (cmCurrent.theme === t ? ' on' : '');
-      b.style.cssText = 'flex:1 1 45%' + (ok ? '' : ';opacity:.45');
-      b.innerHTML = '<span class="dot" style="background:' + THEME_GRAD[t] + '"></span>' + THEMENAME[t] + (ok ? '' : ' 🔒');
-      b.onclick = async () => {
-        if(!ok) return toast('Эта тема открывается подпиской', false);
-        if(!NET || !REACHABLE) return toast('Нет сети — смена темы недоступна офлайн', false);
-        const r = await withTimeout(sb.rpc('set_card_theme', { p_card_id: cmCurrent.id, p_theme: t }), T_HEAVY).catch(() => null);
-        if(r && r.data === 'ok'){
-          cmCurrent.theme = t;
-          face.className = 'cardface cf-' + t;
-          setBadge($id('p-badge'), meProfile, myCards);
-          renderCards();
-          toast('Тема карты обновлена', true);
-        } else toast('Не удалось сменить тему', false);
-      };
-      grid.appendChild(b);
-    });
-    acts.appendChild(grid);
-    const row2 = document.createElement('div');
-    row2.className = 'cmrow';
-    const bSend = document.createElement('button');
-    bSend.className = 'ghost';
-    bSend.textContent = 'Перевести FS';
-    bSend.onclick = () => { $id('cardmodal').classList.remove('show'); openSendModal(cmCurrent); };
-    const bTx = document.createElement('button');
-    bTx.className = 'ghost';
-    bTx.textContent = 'Транзакции';
-    bTx.onclick = () => { $id('cardmodal').classList.remove('show'); openTx(); };
-    const bHide = document.createElement('button');
-    bHide.className = 'ghost';
-    bHide.textContent = cmCurrent.hidden ? 'Показать' : 'Скрыть';
-    bHide.onclick = async () => {
-      if(!NET || !REACHABLE) return toast('Нет сети — недоступно офлайн', false);
-      const r = await withTimeout(sb.rpc('set_card_hidden', { p_card_id: cmCurrent.id, p_hidden: !cmCurrent.hidden }), T_HEAVY).catch(() => null);
-      if(r && r.data === 'ok'){
-        cmCurrent.hidden = !cmCurrent.hidden;
-        bHide.textContent = cmCurrent.hidden ? 'Показать' : 'Скрыть';
-        setBadge($id('p-badge'), meProfile, myCards);
-        renderCards();
-      } else toast('Не удалось', false);
-    };
-    row2.appendChild(bSend); row2.appendChild(bTx); row2.appendChild(bHide);
-    acts.appendChild(row2);
-  } else {
-    const note = document.createElement('div');
-    note.className = 'mut small';
-    note.style.textAlign = 'center';
-    note.textContent = 'Карта этого пользователя';
-    acts.appendChild(note);
-  }
-  $id('cardmodal').classList.add('show');
+async function createCard(){
+  if (myCards.length >= 3) return toast('Максимум 3 карты');
+  const total = myCards.reduce((s, c) => s + (c.balance || 0), 0);
+  if (myCards.length >= 1 && total < 8) return toast('Нужен суммарный баланс от 8 FS');
+  if (myCards.length >= 1 && total < 8) return;
+  const { data, error } = await sb.from('cards').insert({ user_id: ME.id, balance: myCards.length ? 0 : 5 }).select().single();
+  if (error) return toast('Ошибка: ' + error.message);
+  await sb.from('transactions').insert({ user_id: ME.id, kind: 'Карта', amount: myCards.length ? 0 : 5, note: 'Новая карта' });
+  loadWallet();
 }
-$id('cm-close').onclick = () => $id('cardmodal').classList.remove('show');
-(function(){
-  const el = $id('cface');
-  if(!el) return;
-  let down = false, sx = 0, sy = 0;
-  const start = (x, y) => { down = true; sx = x; sy = y; el.style.transition = 'none'; };
-  const move = (x, y) => {
-    if(!down) return;
-    const ry = (x - sx) * 0.5, rx = -(y - sy) * 0.3;
-    el.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+function openTransfer(){
+  if (!myCards.length) return toast('Сначала создай карту');
+  $('tfFrom').innerHTML = myCards.map(c => '<option value="' + c.id + '">Карта · ' + c.balance + ' FS</option>').join('');
+  $('tfBalLbl').textContent = 'Баланс: ' + myCards[0].balance + ' FS';
+  $('tfFrom').onchange = () => {
+    const c = myCards.find(x => x.id === $('tfFrom').value);
+    $('tfBalLbl').textContent = 'Баланс: ' + (c ? c.balance : 0) + ' FS';
   };
-  const end = () => {
-    if(!down) return;
-    down = false;
-    el.style.transition = 'transform .5s cubic-bezier(.2,.8,.2,1)';
-    el.style.transform = 'rotateX(0deg) rotateY(0deg)';
-  };
-  el.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), { passive:true });
-  el.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY), { passive:true });
-  el.addEventListener('touchend', end);
-  el.addEventListener('mousedown', e => start(e.clientX, e.clientY));
-  window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
-  window.addEventListener('mouseup', end);
-})();
-let sendCardId = null;
-function openSendModal(c){
-  sendCardId = c.id;
-  setTxt('send-from', THEMENAME[c.theme] || c.theme);
-  setTxt('send-bal', numFmt(c.balance || 0));
-  $id('send-nick').value = '';
-  $id('send-amount').value = '';
-  $id('sendmodal').classList.add('show');
+  openModal('transferModal');
 }
-$id('send-cancel').onclick = () => $id('sendmodal').classList.remove('show');
-$id('send-go').onclick = async () => {
-  if(!NET || !REACHABLE) return toast('Нет сети — перевод недоступен офлайн', false);
-  const nick = $id('send-nick').value.trim().replace(/^@/, '');
-  const amt = parseInt($id('send-amount').value, 10);
-  if(!nick) return toast('Впиши ник получателя', false);
-  if(!amt || amt < 1) return toast('Впиши сумму', false);
-  showLoading(true);
-  const r = await withTimeout(sb.rpc('transfer_funds', { p_from_card: sendCardId, p_to_username: nick, p_amount: amt }), T_HEAVY).catch(() => null);
-  showLoading(false);
-  if(!r) return toast('Сеть не отвечает — перевод не прошёл', false);
-  if(r.error) return toast('Ошибка: ' + r.error.message, false);
-  if(r.data === 'ok'){
-    $id('sendmodal').classList.remove('show');
-    toast('Перевод отправлен', true);
-    loadWallet();
-  }
-  else if(r.data === 'funds') toast('Недостаточно средств на этой карте', false);
-  else if(r.data === 'nouser') toast('Получатель не найден', false);
-  else if(r.data === 'nocard') toast('У получателя нет карты', false);
-  else if(r.data === 'bad') toast('Неверная сумма', false);
-  else toast('Не удалось: ' + (r.data || ''), false);
-};
-function nTime(iso){
-  const d = new Date(iso);
-  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2);
+async function doTransfer(){
+  const from = myCards.find(c => c.id === $('tfFrom').value);
+  const amt = parseInt($('tfAmount').value) || 0;
+  const nick = $('tfNick').value.trim().toLowerCase();
+  if (!from || amt <= 0) return toast('Выбери карту и сумму');
+  if (from.balance < amt) return toast('Недостаточно FS на карте');
+  const { data: target } = await sb.from('profiles').select('id').eq('nick', nick).maybeSingle();
+  if (!target) return toast('Получатель с таким ником не найден');
+  await sb.from('cards').update({ balance: from.balance - amt }).eq('id', from.id);
+  const { data: tc } = await sb.from('cards').select('*').eq('user_id', target.id).order('created_at').limit(1);
+  if (tc && tc.length)
+    await sb.from('cards').update({ balance: tc[0].balance + amt }).eq('id', tc[0].id);
+  else
+    await sb.from('cards').insert({ user_id: target.id, balance: amt });
+  await sb.from('transactions').insert({ user_id: ME.id, kind: 'Перевод', amount: -amt, note: 'к @' + nick });
+  await sb.from('transactions').insert({ user_id: target.id, kind: 'Перевод', amount: amt, note: 'от @' + ME.nick });
+  closeModal('transferModal');
+  toast('Переведено ' + amt + ' FS');
+  loadWallet();
 }
-async function openTx(){
-  if(!NET || !REACHABLE){ toast('Нет сети — история недоступна офлайн', false); return; }
-  $id('tx-modal').classList.add('show');
-  const box = $id('tx-body');
-  box.innerHTML = '<div class="mut small">Загрузка...</div>';
-  $id('tx-empty').style.display = 'none';
-  const { data, error } = await withTimeout(sb.from('card_tx').select('*').eq('user_id', me.id).order('created_at', { ascending:false }).limit(50), T_HEAVY).catch(() => ({ data: null, error: true }));
-  box.innerHTML = '';
-  if(error || !data || !data.length){
-    $id('tx-empty').style.display = 'block';
-    return;
-  }
-  const K = { transfer_in:'Входящий перевод', transfer_out:'Исходящий перевод', buy:'Покупка подписки' };
-  data.forEach(tx => {
-    const row = document.createElement('div');
-    row.className = 'txrow';
-    row.innerHTML = '<div style="min-width:0"><div>' + esc(tx.info || K[tx.kind] || tx.kind) + '</div>' +
-      '<div class="txdate">' + nTime(tx.created_at) + '</div></div>' +
-      '<div class="txamt ' + (tx.amount >= 0 ? 'plus' : 'minus') + '">' + (tx.amount >= 0 ? '+' : '') + tx.amount + ' FS</div>';
-    box.appendChild(row);
-  });
-}
-$id('tx-close').onclick = () => $id('tx-modal').classList.remove('show');
-$id('w-newcard').onclick = async () => {
-  if(!NET || !REACHABLE) return toast('Нет сети — создание карты недоступно офлайн', false);
-  showLoading(true);
-  const r = await withTimeout(sb.rpc('create_card', { p_theme: 'basic' }), T_HEAVY).catch(() => null);
-  showLoading(false);
-  const res = r && r.data;
-  if(res === 'ok'){ toast('Карта создана — счёт 0 FS, переведи на неё деньги с другой карты', true); loadWallet(); }
-  else if(res === 'funds') toast('Нужно минимум 8 FS суммарно на картах', false);
-  else if(res === 'count') toast('Максимум 3 карты', false);
-  else toast('Не удалось создать карту' + (res ? (': ' + res) : ''), false);
-};
-$id('wt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-async function loadStats(){
-  setScreen('scr-stats');
-  let tr = null, fw = null;
-  if(NET && REACHABLE){
-    const r = await withTimeout(sb.from('tracks').select('id, title, plays_count').eq('user_id', me.id).order('plays_count', { ascending:false }), T_HEAVY).catch(() => null);
-    if(r && !r.error){ tr = r.data || []; saveCache('mystats', tr); }
-    const fc = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', me.id), T_FAST).catch(() => null);
-    if(fc && !fc.error) fw = fc.count || 0;
-  }
-  if(!tr) tr = loadCache('mystats') || [];
-  if(fw === null){
-    const f = loadCache('followers_me');
-    fw = (f && f.n) || 0;
-  } else saveCache('followers_me', { n: fw });
-  setTxt('sx-tracks', numFmt(tr.length));
-  setTxt('sx-plays', numFmt(tr.reduce((s, t) => s + (t.plays_count || 0), 0)));
-  setTxt('sx-followers', numFmt(fw));
-  const box = $id('sx-list');
-  box.innerHTML = '';
-  $id('sx-empty').style.display = tr.length ? 'none' : 'block';
-  tr.forEach(t => {
-    const row = document.createElement('div');
-    row.className = 'trow';
-    row.innerHTML = '<div class="tinfo" style="cursor:default"><div class="tname">' + esc(t.title) + '</div>' +
-      '<div class="tsub">' + playsText(t.plays_count || 0) + '</div></div>' +
-      '<div style="font-weight:700;flex-shrink:0">' + numFmt(t.plays_count || 0) + '</div>';
-    box.appendChild(row);
-  });
-}
-$id('mine-stats').onclick = () => loadStats();
-$id('stx-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-let edAva = null, edBanner = null;
-$id('mine-edit').onclick = async () => {
-  if(!meProfile){
-    try{ await loadProfile(); }
-    catch(e){ return toast('Профиль недоступен', false); }
-  }
-  $id('ed-name').value = meProfile.display_name || '';
-  $id('ed-user').value = meProfile.username || '';
-  $id('ed-ava-name').textContent = 'Не выбрана';
-  $id('ed-banner-name').textContent = 'Не выбран';
-  edAva = null; edBanner = null;
-  $id('editmodal').classList.add('show');
-};
-$id('ed-pick-ava').onclick = () => $id('ed-ava').click();
-$id('ed-pick-banner').onclick = () => $id('ed-banner').click();
-$id('ed-ava').onchange = e => { edAva = e.target.files[0]; $id('ed-ava-name').textContent = edAva ? edAva.name : 'Не выбрана'; };
-$id('ed-banner').onchange = e => { edBanner = e.target.files[0]; $id('ed-banner-name').textContent = edBanner ? edBanner.name : 'Не выбран'; };
-$id('ed-save').onclick = async () => {
-  if(!NET || !REACHABLE) return toast('Нет сети — сохранение недоступно офлайн', false);
-  if(!meProfile) return toast('Профиль ещё не загрузился', false);
-  showLoading(true);
-  const patch = {};
-  const nn = $id('ed-user').value.trim().toLowerCase();
-  if(nn && nn !== meProfile.username){
-    if(!/^[a-z0-9_]{3,24}$/.test(nn)){
-      showLoading(false);
-      return toast('Ник: латиница, цифры, подчёркивание, 3–24 символа', false);
-    }
-    patch.username = nn;
-  }
-  const dn = $id('ed-name').value.trim();
-  if(dn) patch.display_name = dn;
-  const up = async (file, name) => {
-    if(!file) return null;
-    const small = await new Promise(res => compressImage(file, name === 'ava' ? 512 : 1600, res));
-    const path = me.id + '/' + name + '_' + Date.now() + '.jpg';
-    let r = await withTimeout(sb.storage.from('tracks').upload(path, small, { upsert:true, contentType:'image/jpeg' }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-    if(r.error) r = await withTimeout(sb.storage.from('tracks').upload(path, small, { upsert:true, contentType:'image/jpeg' }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-    if(r.error){ toast('Не удалось загрузить ' + (name === 'ava' ? 'аватар' : 'обложку') + ': ' + r.error.message, false); return null; }
-    return path;
-  };
-  const a = await up(edAva, 'ava');
-  if(a) patch.avatar_url = a;
-  const b = await up(edBanner, 'banner');
-  if(b) patch.banner_url = b;
-  const { error, data: updated } = await withTimeout(sb.from('profiles').update(patch).eq('user_id', me.id).select().single(), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-  showLoading(false);
-  if(error) return toast(error.message.indexOf('profiles_username_key') >= 0 ? 'Такой ник уже занят' : 'Не удалось сохранить: ' + error.message, false);
-  meProfile = updated;
-  saveCache('profile', updated);
-  paintProfile();
-  $id('editmodal').classList.remove('show');
-  toast('Профиль сохранён', true);
-};
-$id('ed-cancel').onclick = () => $id('editmodal').classList.remove('show');
-async function loadLiked(){
-  let list = [];
-  if(NET && REACHABLE){
-    const ids = Array.from(likedIds);
-    if(ids.length){
-      let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').in('id', ids), T_HEAVY).catch(() => null);
-      if(!r || (r.error && /relationship/i.test(r.error.message || ''))){
-        r = await withTimeout(sb.from('tracks').select('*').in('id', ids), T_HEAVY).catch(() => null);
-      }
-      if(r && r.data){
-        const byId = {};
-        r.data.forEach(t => { byId[t.id] = t; });
-        list = ids.map(i => byId[i]).filter(Boolean);
-        saveCache('likedlist', list);
-      }
-    }
-  } else {
-    list = loadCache('likedlist') || [];
-  }
-  await loadLikeCounts(list);
-  renderTrackList('lk-list', list);
-}
-$id('mine-likes').onclick = async () => {
-  setScreen('scr-liked');
-  await refreshLikes();
-  loadLiked();
-};
-$id('lk-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-$id('mine-theme').onclick = () => {
-  const p = $id('themepanel');
-  p.classList.toggle('open');
-  if(p.classList.contains('open')) buildThemePanel();
-};
-$id('mine-ui').onclick = () => {
-  uiMode = uiMode === 'new' ? 'classic' : 'new';
-  localStorage.setItem('fs_ui', uiMode);
-  applyUIMode();
-  toast(uiMode === 'new' ? 'Новый интерфейс: меню снизу' : 'Классический интерфейс: меню слева', true);
-};
-$id('mine-logout').onclick = async () => {
-  if(!NET || !REACHABLE){
-    if(!confirm('Нет сети. Выйти офлайн-режимом? Приложение перезагрузится на экран входа.')) return;
-  }
-  explicitLogout = true;
-  clearSess();
-  try{ localStorage.removeItem('fs_me_id'); }catch(e){}
-  try{ await withTimeout(sb.auth.signOut(), T_FAST).catch(() => {}); }catch(e){}
-  location.reload();
-};
-async function loadPeople(q){
-  let list = null;
-  if(NET && REACHABLE){
-    let query = sb.from('profiles').select('*').order('display_name');
-    if(q) query = query.or('username.ilike.%' + q + '%,display_name.ilike.%' + q + '%');
-    const { data, error } = await withTimeout(query.limit(20), T_HEAVY).catch(() => ({ data: null, error: true }));
-    if(!error && data){ list = data; if(!q) saveCache('people', list); }
-  }
-  if(!list){
-    list = loadCache('people') || [];
-    if(q){
-      list = list.filter(p =>
-        (p.username || '').toLowerCase().indexOf(q) >= 0 ||
-        (p.display_name || '').toLowerCase().indexOf(q) >= 0
-      );
-    }
-  }
-  const box = $id('peoplebox');
-  box.innerHTML = '';
-  list = list.filter(p => !me || p.user_id !== me.id);
-  if(!list.length){ box.style.display = 'none'; return; }
-  box.style.display = 'block';
-  list.forEach(p => {
-    const row = document.createElement('div');
-    row.className = 'prow';
-    row.innerHTML = '<div class="pava">' + esc((p.display_name || 'F')[0].toUpperCase()) + '</div>' +
-      '<div style="flex:1;min-width:0"><b style="font-size:14px;display:block">' + esc(p.display_name) + '</b>' +
-      '<span style="font-size:12px;color:var(--mut)">@' + esc(p.username) + '</span></div>' +
-      '<button class="psee">Смотреть</button>';
-    row.querySelector('.psee').onclick = () => openUserProfile(p.username);
-    box.appendChild(row);
-  });
-}
-document.querySelectorAll('#feedtabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#feedtabs button').forEach(x => x.classList.remove('on'));
-  b.classList.add('on');
-  const mode = b.dataset.ftab;
-  $id('peoplebox').style.display = mode === 'people' ? 'block' : 'none';
-  $id('feedtracks').style.display = mode === 'tracks' ? 'flex' : 'none';
-  if(mode === 'tracks') loadFeed();
-  else loadPeople($id('fsearch').value.trim().toLowerCase());
-});
-$id('fsearch').addEventListener('input', () => {
-  const q = $id('fsearch').value.trim().toLowerCase();
-  const act = document.querySelector('#feedtabs button.on');
-  const mode = act ? act.dataset.ftab : 'tracks';
-  if(mode === 'people'){ loadPeople(q); return; }
-  if(!q){
-    renderTrackList('feedtracks', currentTracks);
-    $id('feedempty').style.display = currentTracks.length ? 'none' : 'block';
-    return;
-  }
-  const list = currentTracks.filter(t => {
-    const u = (t.profiles && t.profiles.username) || '';
-    return (t.title || '').toLowerCase().indexOf(q) >= 0 ||
-           (t.artist || '').toLowerCase().indexOf(q) >= 0 || u.indexOf(q) >= 0;
-  });
-  renderTrackList('feedtracks', list);
-  $id('feedempty').style.display = list.length ? 'none' : 'block';
-});
-async function openUserProfile(uname){
-  showLoading(true);
-  let p = null, tr = [], fw = 0, uC = [];
-  if(NET && REACHABLE){
-    const { data: pp } = await withTimeout(sb.from('profiles').select('*').eq('username', uname).maybeSingle(), T_HEAVY).catch(() => ({ data: null }));
-    if(pp){
-      p = pp;
-      let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').eq('user_id', p.user_id).order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
-      if(!r || (r.error && /relationship/i.test(r.error.message || ''))){
-        r = await withTimeout(sb.from('tracks').select('*').eq('user_id', p.user_id).order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
-      }
-      tr = (r && r.data) || [];
-      const fc = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id), T_FAST).catch(() => null);
-      fw = (fc && fc.count) || 0;
-      const uc = await withTimeout(sb.from('cards').select('*').eq('user_id', p.user_id).order('created_at'), T_HEAVY).catch(() => ({ data: null }));
-      uC = ((uc && uc.data) || []).filter(c => !c.hidden);
-      saveCache('uprof_' + uname, { p: p, tracks: tr, followers: fw });
-    }
-  }
-  if(!p){
-    const c = loadCache('uprof_' + uname);
-    if(c){ p = c.p; tr = c.tracks || []; fw = c.followers || 0; }
-  }
-  showLoading(false);
-  if(!p){
-    toast(NET ? 'Профиль не найден' : 'Нет сети и нет сохранённого профиля', false);
-    return;
-  }
-  setTxt('u-name', p.display_name || 'Профиль');
-  setTxt('u-user', '@' + p.username);
-  paintAvatar($id('u-ava'), p);
-  $id('u-banner').style.backgroundImage = p.banner_url ? 'url(' + url(p.banner_url) + ')' : '';
-  setBadge($id('u-badge'), p, uC);
-  await loadLikeCounts(tr);
-  renderTrackList('u-tracks-list', tr);
-  setTxt('u-tracks', tr.length);
-  setTxt('u-plays', tr.reduce((s, t) => s + (t.plays_count || 0), 0));
-  setTxt('u-followers', fw);
-  let myf = null;
-  if(NET && REACHABLE){
-    const { data } = await withTimeout(sb.from('follows').select('*').match({ follower_id: me.id, following_id: p.user_id }).maybeSingle(), T_FAST).catch(() => ({ data: null }));
-    myf = data;
-  }
-  const btn = $id('subbtn');
-  let following = !!myf;
-  btn.style.display = me.id === p.user_id ? 'none' : 'block';
-  btn.textContent = following ? 'Отписаться' : 'Подписаться';
-  btn.onclick = async () => {
-    if(!NET || !REACHABLE) return toast('Нет сети — подписка недоступна офлайн', false);
-    if(following){
-      await withTimeout(sb.from('follows').delete().match({ follower_id: me.id, following_id: p.user_id }), T_FAST).catch(() => {});
-      following = false;
-    } else {
-      await withTimeout(sb.from('follows').insert({ follower_id: me.id, following_id: p.user_id }), T_FAST).catch(() => {});
-      following = true;
-    }
-    btn.textContent = following ? 'Отписаться' : 'Подписаться';
-    const fc2 = await withTimeout(sb.from('follows').select('*', { count:'exact', head:true }).eq('following_id', p.user_id), T_FAST).catch(() => null);
-    if(fc2 && fc2.count !== null) setTxt('u-followers', fc2.count || 0);
-  };
-  setScreen('scr-user');
-}
-$id('ub-back').onclick = () => { setScreen('scr-feed'); loadFeed(); };
-const NICON = {
-  plays:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>',
-  follow:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6" fill="none" stroke="#fff" stroke-width="2"/></svg>',
-  deleted:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="#fff" stroke-width="2"/></svg>'
-};
-async function loadNotifs(render){
-  if(!me || !NET || !REACHABLE) return;
-  try{
-    const { data, error } = await withTimeout(sb.from('notifications').select('*').eq('user_id', me.id).order('created_at', { ascending:false }).limit(50), T_HEAVY);
-    if(error) return;
-    const list = data || [];
-    const unread = list.filter(n => !n.read).length;
-    const badge = $id('notifbadge');
-    if(badge){
-      badge.textContent = unread > 99 ? '99+' : unread;
-      badge.style.display = unread ? 'inline-block' : 'none';
-    }
-    saveCache('notifs', list);
-    if(render) renderNotifs(list);
-  }catch(e){}
-}
-function renderNotifs(list){
-  const box = $id('nt-list');
-  box.innerHTML = '';
-  $id('nt-empty').style.display = list.length ? 'none' : 'block';
-  list.forEach(n => {
-    const row = document.createElement('div');
-    row.className = 'nrow';
-    row.innerHTML = '<div class="nico">' + (NICON[n.type] || NICON.plays) + '</div>' +
-      '<div style="flex:1;min-width:0"><div class="ntext">' + esc(n.text) + '</div>' +
-      '<div class="ndate">' + nTime(n.created_at) + '</div></div>';
-    box.appendChild(row);
-  });
-  const ids = list.filter(n => !n.read).map(n => n.id);
-  if(ids.length){
-    sb.from('notifications').update({ read: true }).in('id', ids).then(() => {
-      const b = $id('notifbadge');
-      if(b) b.style.display = 'none';
-    }).catch(() => {});
+async function dailyBonus(){
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: b } = await sb.from('transactions').select('id')
+    .eq('user_id', ME.id).eq('kind', 'Бонус').gte('created_at', today + 'T00:00:00Z').limit(1);
+  if (b && b.length) return;
+  const { data: c0 } = await sb.from('cards').select('*').eq('user_id', ME.id).order('created_at').limit(1);
+  if (c0 && c0.length) {
+    await sb.from('cards').update({ balance: c0[0].balance + 1 }).eq('id', c0[0].id);
+    await sb.from('transactions').insert({ user_id: ME.id, kind: 'Бонус', amount: 1, note: 'Ежедневный бонус' });
+    toast('+1 FS за сегодня!');
   }
 }
-$id('mine-notif').onclick = async () => {
-  setScreen('scr-notif');
-  if(NET && REACHABLE){
-    showLoading(true);
-    await loadNotifs(true);
-    showLoading(false);
-  } else {
-    renderNotifs(loadCache('notifs') || []);
-    syncOffbar();
-  }
-};
-$id('nt-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
-setInterval(() => loadNotifs(false), 45000);
 
-// ---------- ЗАГРУЗКА ТРЕКА: сжатие обложки, повторы, честные ошибки ----------
-function buildUpChips(){
-  buildChips('up-mood', ['—'].concat(MOODS), upM || '—', v => { upM = v === '—' ? '' : v; buildUpChips(); });
-  buildChips('up-genre', ['—'].concat(GENRES), upG || '—', v => { upG = v === '—' ? '' : v; buildUpChips(); });
-  buildChips('up-act', ['—'].concat(ACTS), upA || '—', v => { upA = v === '—' ? '' : v; buildUpChips(); });
+/* ==================== ПОДПИСКА ==================== */
+async function spendFS(amount){
+  let rest = amount;
+  for (const c of myCards) {
+    if (rest <= 0) break;
+    const take = Math.min(c.balance, rest);
+    if (take > 0) {
+      await sb.from('cards').update({ balance: c.balance - take }).eq('id', c.id);
+      rest -= take;
+    }
+  }
+  await sb.from('transactions').insert({ user_id: ME.id, kind: 'Покупка', amount: -amount, note: 'Подписка' });
 }
-$id('mine-upload').onclick = () => {
-  if(!NET || !REACHABLE) return toast('Нет сети — загрузка недоступна офлайн', false);
-  upM = ''; upG = ''; upA = '';
-  buildUpChips();
-  $id('modal').classList.add('show');
-};
-$id('up-cancel').onclick = () => $id('modal').classList.remove('show');
-$id('pick-audio').onclick = () => $id('up-audio').click();
-$id('pick-cover').onclick = () => $id('up-cover').click();
-$id('up-audio').onchange = e => { const f = e.target.files[0]; $id('up-audio-name').textContent = f ? f.name : 'Файл не выбран'; };
-$id('up-cover').onchange = e => { const f = e.target.files[0]; $id('up-cover-name').textContent = f ? f.name : 'Файл не выбран'; };
-$id('up-publish').onclick = async () => {
-  if(!NET || !REACHABLE) return toast('Нет сети — загрузка недоступна офлайн', false);
-  const audioF = $id('up-audio').files[0];
-  const coverF = $id('up-cover').files[0];
-  const title = $id('up-name').value.trim();
-  const artist = $id('up-artist').value.trim();
-  if(!audioF) return toast('Выбери аудиофайл', false);
-  if(!title) return toast('Впиши название', false);
-  showLoading(true);
-  const path = me.id + '/' + Date.now() + '_' + audioF.name.replace(/[^\w.\-]/g, '_');
-  let e1 = await withTimeout(sb.storage.from('tracks').upload(path, audioF, { upsert:true }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-  if(e1.error) e1 = await withTimeout(sb.storage.from('tracks').upload(path, audioF, { upsert:true }), T_UPLOAD).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-  if(e1.error){ showLoading(false); return toast('Не удалось загрузить аудио: ' + e1.error.message, false); }
-  let coverPath = null;
-  if(coverF){
-    const small = await new Promise(res => compressImage(coverF, 1024, res));
-    const cp = me.id + '/cover_' + Date.now() + '.jpg';
-    let e2 = await withTimeout(sb.storage.from('tracks').upload(cp, small, { upsert:true, contentType:'image/jpeg' }), T_UPLOAD).catch(() => ({ error: true }));
-    if(e2.error) e2 = await withTimeout(sb.storage.from('tracks').upload(cp, small, { upsert:true, contentType:'image/jpeg' }), T_UPLOAD).catch(() => ({ error: true }));
-    if(e2.error) toast('Обложка не загрузилась: ' + (e2.error && e2.error.message ? e2.error.message : 'нет прав или сеть'), false);
-    else coverPath = cp;
+async function buyPlan(plan){
+  const price = plan === 'zmey' ? 35 : 100;
+  const total = myCards.reduce((s, c) => s + (c.balance || 0), 0);
+  if (total < price) return toast('Нужно ' + price + ' FS, у тебя ' + total);
+  await spendFS(price);
+  await sb.from('profiles').update({ plan }).eq('id', ME.id);
+  ME.plan = plan;
+  toast('Подписка оформлена!');
+  loadWallet();
+}
+async function cancelPlan(){
+  if (ME.plan === 'none') return toast('У тебя и так нет подписки');
+  if (!confirm('Отменить подписку?')) return;
+  await sb.from('profiles').update({ plan: 'none' }).eq('id', ME.id);
+  ME.plan = 'none';
+  toast('Подписка отменена');
+  loadWallet();
+}
+
+/* ==================== ПРОФИЛЬ, СТАТИСТИКА, УВЕДОМЛЕНИЯ ==================== */
+function openEdit(){
+  $('eName').value = ME.name || '';
+  $('eNick').value = ME.nick || '';
+  openModal('editModal');
+}
+async function saveProfile(){
+  const patch = { name: $('eName').value.trim(), nick: $('eNick').value.trim().toLowerCase() };
+  if (patch.nick && !/^[a-z0-9_]+$/.test(patch.nick)) return toast('Ник — только латиница, цифры и _');
+  const cv = $('eAva').files[0];
+  if (cv) {
+    const p = ME.id + '/ava_' + Date.now() + '_' + cv.name.replace(/[^\w.\-]/g, '_');
+    const up = await sb.storage.from('covers').upload(p, cv, { upsert: true });
+    if (!up.error) patch.avatar_url = sb.storage.from('covers').getPublicUrl(p).data.publicUrl;
   }
-  const base = {
-    user_id: me.id,
-    title: title,
-    artist: artist || (meProfile && meProfile.display_name) || '',
-    file_url: path,
-    cover_url: coverPath
-  };
-  let e3 = await withTimeout(sb.from('tracks').insert(Object.assign({}, base, { mood: upM, genre: upG, act: upA })), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
-  if(e3.error && /column|mood|genre|act|schema/i.test(e3.error.message || '')){
-    e3 = await withTimeout(sb.from('tracks').insert(base), T_HEAVY).catch(() => ({ error: { message: 'Сеть не отвечает' } }));
+  const cc = $('eCover').files[0];
+  if (cc) {
+    const p = ME.id + '/cov_' + Date.now() + '_' + cc.name.replace(/[^\w.\-]/g, '_');
+    const up = await sb.storage.from('covers').upload(p, cc, { upsert: true });
+    if (!up.error) patch.cover_url = sb.storage.from('covers').getPublicUrl(p).data.publicUrl;
   }
-  showLoading(false);
-  if(e3.error){
-    if(/can_publish|quota/i.test(e3.error.message || '')) return toast('Лимит публикаций исчерпан — нужна подписка', false);
-    if(/row-level|policy/i.test(e3.error.message || '')) return toast('База запретила запись: проверь политики таблицы tracks', false);
-    return toast('Не удалось опубликовать: ' + e3.error.message, false);
+  const { error } = await sb.from('profiles').update(patch).eq('id', ME.id);
+  if (error) return toast('Ошибка: ' + error.message);
+  ME = Object.assign(ME, patch);
+  $('myAva').src = ME.avatar_url || '';
+  $('myName').textContent = ME.name || '';
+  $('myNick').textContent = '@' + (ME.nick || '');
+  closeModal('editModal');
+  toast('Сохранено');
+}
+async function loadStats(){
+  const { data: tr } = await sb.from('tracks').select('id,title,cover_url').eq('user_id', ME.id);
+  const ids = (tr || []).map(t => t.id);
+  let pc = 0, perTrack = {};
+  if (ids.length) {
+    const { data: pl } = await sb.from('plays').select('track_id').in('track_id', ids);
+    (pl || []).forEach(x => { perTrack[x.track_id] = (perTrack[x.track_id] || 0) + 1; pc++; });
   }
-  $id('modal').classList.remove('show');
-  $id('up-name').value = '';
-  $id('up-artist').value = '';
-  $id('up-audio-name').textContent = 'Файл не выбран';
-  $id('up-cover-name').textContent = 'Файл не выбран';
-  toast('Трек опубликован!', true);
-  loadFeed();
-  refreshLimits();
-};
-$id('btn-refresh').onclick = () => loadFeed();
+  const { count: sc } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('following', ME.id);
+  $('sTracks').textContent = ids.length;
+  $('sPlays').textContent = pc;
+  $('sSubs').textContent = sc || 0;
+  $('mTracks').textContent = ids.length;
+  $('mPlays').textContent = pc;
+  $('mSubs').textContent = sc || 0;
+  $('statsList').innerHTML = ids.length
+    ? (tr || []).map(t =>
+      '<div class="card tcard">' +
+        (t.cover_url ? '<img src="' + esc(t.cover_url) + '">' : '<div class="ico" style="width:56px;height:56px;border-radius:14px">🎵</div>') +
+        '<div class="mid"><div class="tt">' + esc(t.title) + '</div><div class="ta">' + (perTrack[t.id] || 0) + ' прослушиваний</div></div>' +
+      '</div>').join('')
+    : '<div class="empty">Нет треков для статистики</div>';
+}
+async function loadNotifs(){
+  const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30);
+  $('notifList').innerHTML = (data || []).map(n =>
+    '<div class="card" style="padding:12px 14px"><div class="tt" style="font-weight:400">' + esc(n.text) + '</div>' +
+    '<div class="small">' + new Date(n.created_at).toLocaleString('ru') + '</div></div>').join('')
+    || '<div class="empty">Пока нет уведомлений</div>';
+}
+function openNotif(){ showScreen('notifScr'); }
+async function loadLiked(){
+  const { data } = await sb.from('likes').select('track_id').eq('user_id', ME.id);
+  const ids = (data || []).map(x => x.track_id);
+  if (!ids.length) {
+    $('likedList').innerHTML = '<div class="empty">Пусто. Поставь лайк чему-нибудь в ленте</div>';
+    return;
+  }
+  const { data: tr } = await sb.from('tracks').select('*, profiles(name,nick,avatar_url)').in('id', ids);
+  $('likedList').innerHTML = (tr || []).map(t => trackCard(t)).join('');
+}
+function toggleTheme(){
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('fs_theme', next);
+  $('themeLbl').textContent = next === 'dark' ? '🌙' : '☀️';
+}
+function toggleAnim(){
+  const off = !$('uiAnim').checked;
+  document.querySelectorAll('*').forEach(() => {});
+  document.documentElement.style.setProperty('--anim', off ? '0' : '1');
+  document.body.classList.toggle('no-anim', off);
+}
+function toggleCompact(){
+  document.body.classList.toggle('compact', $('uiCompact').checked);
+  localStorage.setItem('fs_compact', $('uiCompact').checked ? '1' : '0');
+}
+
+/* ==================== СТАРТ ==================== */
 (async function init(){
-  applyTheme(theme);
-  let entered = false;
-  const offlineEnter = () => {
-    const savedId = localStorage.getItem('fs_me_id');
-    const prof = loadCache('profile');
-    if(!savedId || !prof || prof.user_id !== savedId) return false;
-    if(entered) return true;
-    entered = true;
-    me = { id: savedId };
-    loadPlayedLocal();
-    meProfile = prof;
-    try{ refreshLikes(); }catch(e){}
-    const c = loadCache('cards');
-    if(c) myCards = c;
-    revealApp();
-    paintProfile();
-    syncOffbar();
-    return true;
-  };
-  const syncReal = async user => {
-    me = user;
-    saveMyId();
-    try{ await loadProfile(); }catch(e){}
-    try{ await refreshLikes(); }catch(e){}
-    try{ await refreshMyCards(); }catch(e){}
-    paintProfile();
-    refreshLimits();
-  };
-  const enter = async () => {
-    try{
-      if(!NET){ offlineEnter(); return; }
-      let { data: s } = await sb.auth.getSession();
-      let user = s && s.session && s.session.user;
-      if(!user){
-        const saved = loadSess();
-        if(saved && saved.access_token){
-          try{
-            const r = await withTimeout(sb.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token }), T_HEAVY);
-            if(r && r.data && r.data.session){
-              user = r.data.session.user;
-              saveSess(r.data.session);
-            }
-          }catch(e){}
-        }
-      }
-      if(!user) return;
-      if(entered){ await syncReal(user); return; }
-      entered = true;
-      await syncReal(user);
-      revealApp();
-    }catch(e){
-      offlineEnter();
+  const th = localStorage.getItem('fs_theme');
+  if (th) { document.documentElement.setAttribute('data-theme', th); if (th === 'light' && $('themeLbl')) $('themeLbl').textContent = '☀️'; }
+  const cp = localStorage.getItem('fs_compact');
+  if (cp === '1') { document.body.classList.add('compact'); if ($('uiCompact')) $('uiCompact').checked = true; }
+  const u = localStorage.getItem('fs_url'), k = localStorage.getItem('fs_key');
+  if (!u || !k) { $('setupModal').classList.add('on'); return; }
+  sb = supabase.createClient(u, k);
+  const { data: au } = await sb.auth.getUser();
+  if (au && au.user) await enterApp(au.user);
+  else { $('authScr').classList.add('on'); $('setupModal').classList.remove('on'); }
+  sb.auth.onAuthStateChange(async (_e, s) => {
+    if (s && s.user && !ME) { $('setupModal').classList.remove('on'); await enterApp(s.user); }
+    if (!s || !s.user) {
+      ME = null;
+      $('appTop').style.display = 'none'; $('nav').style.display = 'none';
+      $('authScr').classList.add('on');
     }
-  };
-  sb.auth.onAuthStateChange((e, session) => {
-    if(e === 'SIGNED_IN' && session) saveSess(session);
-    if(e === 'SIGNED_OUT'){
-      if(explicitLogout){ clearSess(); try{ localStorage.removeItem('fs_me_id'); }catch(e2){} location.reload(); }
-      return;
-    }
-    if(session) enter();
   });
-  if(!offlineEnter()) enter();
-  else enter();
-  probeNetwork();
 })();
 </script>
+<style>
+body.compact .card{padding:10px;margin-bottom:8px}
+body.compact{padding-bottom:120px}
+body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none !important;transition:none !important}
+</style>
 </body>
-    </html>
+</html>
