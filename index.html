@@ -1,960 +1,935 @@
 <!DOCTYPE html>
 <!--
-============================================================
-FluxSlow — полный файл со всеми изменениями
-1) Новый дизайн плеера (стекло, ореол, плавность, перемотка пальцем)
-2) Улучшенный поиск текста песни (LRCLIB, чистка названий, кэш)
-3) Фикс ошибки "new row violates row-level security policy"
+  ============================================================
+  ===SQL=== ВЫПОЛНИ ОДИН РАЗ В SUPABASE SQL EDITOR ===SQL===
+  Этот скрипт безопасный: он НЕ удаляет данные и НЕ создаёт
+  таблицы заново. Он только добавляет недостающие колонки и
+  политики RLS под ту схему, которая у тебя уже есть.
 
-ВАЖНО: перед первым запуском выполни в Supabase SQL Editor весь блок SQL,
-который идёт ниже между ===SQL=== и ===/SQL===. Без него загрузка песен
-и всё остальное работать не будет. Ключи проекта уже вшиты в файл,
-ничего настраивать не нужно.
-============================================================
-===SQL===
--- ПРОФИЛИ
-create table if not exists profiles (
-  id uuid primary key references auth.users on delete cascade,
-  name text default '', nick text default '',
-  avatar_url text, cover_url text, plan text default 'none',
-  created_at timestamptz default now()
-);
-alter table profiles enable row level security;
-create policy "prof_sel" on profiles for select using (true);
-create policy "prof_ins" on profiles for insert with check (auth.uid() = id);
-create policy "prof_upd" on profiles for update using (auth.uid() = id);
+  do $$
+  declare has boolean;
+  begin
+    -- колонки профилей
+    alter table profiles add column if not exists nick text;
+    alter table profiles add column if not exists name text;
+    alter table profiles add column if not exists avatar_url text;
+    alter table profiles add column if not exists cover_url text;
+    alter table profiles add column if not exists sub_plan text;
+    alter table profiles add column if not exists created_at timestamptz default now();
 
--- ТРЕКИ
-create table if not exists tracks (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  title text not null, artist text default '',
-  audio_url text not null, cover_url text,
-  mood text, genre text, activity text,
-  created_at timestamptz default now()
-);
-alter table tracks enable row level security;
-create policy "tr_sel" on tracks for select using (true);
-create policy "tr_ins" on tracks for insert with check (auth.uid() = user_id);
-create policy "tr_upd" on tracks for update using (auth.uid() = user_id);
-create policy "tr_del" on tracks for delete using (auth.uid() = user_id);
+    -- колонки треков
+    alter table tracks add column if not exists user_id uuid;
+    alter table tracks add column if not exists title text;
+    alter table tracks add column if not exists artist text;
+    alter table tracks add column if not exists mood text;
+    alter table tracks add column if not exists genre text;
+    alter table tracks add column if not exists activity text;
+    alter table tracks add column if not exists audio_url text;
+    alter table tracks add column if not exists cover_url text;
+    alter table tracks add column if not exists plays int default 0;
+    alter table tracks add column if not exists created_at timestamptz default now();
 
--- ЛАЙКИ
-create table if not exists likes (
-  user_id uuid references auth.users(id) on delete cascade,
-  track_id uuid references tracks(id) on delete cascade,
-  created_at timestamptz default now(),
-  primary key (user_id, track_id)
-);
-alter table likes enable row level security;
-create policy "lk_sel" on likes for select using (true);
-create policy "lk_ins" on likes for insert with check (auth.uid() = user_id);
-create policy "lk_del" on likes for delete using (auth.uid() = user_id);
+    -- карты и транзакции
+    alter table cards add column if not exists user_id uuid;
+    alter table cards add column if not exists balance numeric default 0;
+    alter table cards add column if not exists theme text default 'default';
+    alter table transactions add column if not exists from_user uuid;
+    alter table transactions add column if not exists to_user uuid;
+    alter table transactions add column if not exists amount numeric;
+    alter table transactions add column if not exists kind text;
+    alter table transactions add column if not exists card_id uuid;
+    alter table notifications add column if not exists user_id uuid;
+    alter table notifications add column if not exists text text;
+    alter table notifications add column if not exists read boolean default false;
+    alter table follows add column if not exists follower uuid;
+    alter table follows add column if not exists followee uuid;
 
--- ПОДПИСКИ
-create table if not exists follows (
-  follower uuid references auth.users(id) on delete cascade,
-  following uuid references auth.users(id) on delete cascade,
-  created_at timestamptz default now(),
-  primary key (follower, following)
-);
-alter table follows enable row level security;
-create policy "fl_sel" on follows for select using (true);
-create policy "fl_ins" on follows for insert with check (auth.uid() = follower);
-create policy "fl_del" on follows for delete using (auth.uid() = follower);
+    -- RLS
+    alter table profiles enable row level security;
+    alter table tracks enable row level security;
+    alter table likes enable row level security;
+    alter table cards enable row level security;
+    alter table transactions enable row level security;
+    alter table notifications enable row level security;
+    alter table follows enable row level security;
 
--- ПРОСЛУШИВАНИЯ
-create table if not exists plays (
-  id uuid primary key default gen_random_uuid(),
-  track_id uuid references tracks(id) on delete cascade,
-  user_id uuid references auth.users(id) on delete cascade,
-  created_at timestamptz default now()
-);
-alter table plays enable row level security;
-create policy "pl_sel" on plays for select using (true);
-create policy "pl_ins" on plays for insert with check (auth.uid() = user_id);
+    -- политики: ставим только если нужная колонка реально есть
+    if exists (select 1 from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='id') then
+      execute 'drop policy if exists p_sel on profiles';
+      execute 'create policy p_sel on profiles for select using (true)';
+      execute 'drop policy if exists p_ins on profiles';
+      execute 'create policy p_ins on profiles for insert with check (auth.uid() = id)';
+      execute 'drop policy if exists p_upd on profiles';
+      execute 'create policy p_upd on profiles for update using (auth.uid() = id)';
+    end if;
 
--- КАРТЫ И ОПЕРАЦИИ
-create table if not exists cards (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id) on delete cascade,
-  balance int not null default 0, theme text default 'classic',
-  created_at timestamptz default now()
-);
-alter table cards enable row level security;
-create policy "cd_sel" on cards for select using (auth.uid() = user_id);
-create policy "cd_ins" on cards for insert with check (auth.uid() = user_id);
-create policy "cd_upd" on cards for update using (auth.uid() = user_id);
-create policy "cd_del" on cards for delete using (auth.uid() = user_id);
+    if exists (select 1 from information_schema.columns where table_schema='public' and table_name='tracks' and column_name='user_id') then
+      execute 'drop policy if exists t_sel on tracks';
+      execute 'create policy t_sel on tracks for select using (true)';
+      execute 'drop policy if exists t_ins on tracks';
+      execute 'create policy t_ins on tracks for insert with check (auth.uid() = user_id)';
+      execute 'drop policy if exists t_upd on tracks';
+      execute 'create policy t_upd on tracks for update using (auth.uid() = user_id)';
+      execute 'drop policy if exists t_del on tracks';
+      execute 'create policy t_del on tracks for delete using (auth.uid() = user_id)';
+    end if;
 
-create table if not exists transactions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id) on delete cascade,
-  kind text, amount int default 0, note text,
-  created_at timestamptz default now()
-);
-alter table transactions enable row level security;
-create policy "tx_sel" on transactions for select using (auth.uid() = user_id);
-create policy "tx_ins" on transactions for insert with check (auth.uid() = user_id);
+    if exists (select 1 from information_schema.columns where table_schema='public' and table_name='likes' and column_name='user_id') then
+      execute 'drop policy if exists l_sel on likes';
+      execute 'create policy l_sel on likes for select using (true)';
+      execute 'drop policy if exists l_ins on likes';
+      execute 'create policy l_ins on likes for insert with check (auth.uid() = user_id)';
+      execute 'drop policy if exists l_del on likes';
+      execute 'create policy l_del on likes for delete using (auth.uid() = user_id)';
+    end if;
 
--- УВЕДОМЛЕНИЯ
-create table if not exists notifications (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id) on delete cascade,
-  text text not null, created_at timestamptz default now()
-);
-alter table notifications enable row level security;
-create policy "nt_sel" on notifications for select using (auth.uid() = user_id);
-create policy "nt_ins" on notifications for insert with check (true);
+    if exists (select 1 from information_schema.columns where table_schema='public' and table_name='cards' and column_name='user_id') then
+      execute 'drop policy if exists c_sel on cards';
+      execute 'create policy c_sel on cards for select using (auth.uid() = user_id)';
+      execute 'drop policy if exists c_ins on cards';
+      execute 'create policy c_ins on cards for insert with check (auth.uid() = user_id)';
+      execute 'drop policy if exists c_upd on cards';
+      execute 'create policy c_upd on cards for update using (auth.uid() = user_id)';
+    end if;
 
--- ХРАНИЛИЩЕ: бакеты для аудио и обложек
-insert into storage.buckets (id, name, public) values ('tracks','tracks', true) on conflict (id) do nothing;
-insert into storage.buckets (id, name, public) values ('covers','covers', true) on conflict (id) do nothing;
-create policy "st_read" on storage.objects for select using (bucket_id in ('tracks','covers'));
-create policy "st_up" on storage.objects for insert with check (
-  bucket_id in ('tracks','covers') and auth.uid()::text = (storage.foldername(name))[1]);
-create policy "st_del" on storage.objects for delete using (
-  bucket_id in ('tracks','covers') and auth.uid()::text = (storage.foldername(name))[1]);
-===/SQL===
+    if exists (select 1 from information_schema.columns where table_schema='public' and table_name='transactions' and column_name='from_user') then
+      execute 'drop policy if exists tr_sel on transactions';
+      execute 'create policy tr_sel on transactions for select using (auth.uid() = from_user or auth.uid() = to_user)';
+      execute 'drop policy if exists tr_ins on transactions';
+      execute 'create policy tr_ins on transactions for insert with check (auth.uid() = from_user)';
+    end if;
+
+    if exists (select 1 from information_schema.columns where table_schema='public' and table_name='notifications' and column_name='user_id') then
+      execute 'drop policy if exists n_sel on notifications';
+      execute 'create policy n_sel on notifications for select using (auth.uid() = user_id)';
+      execute 'drop policy if exists n_upd on notifications';
+      execute 'create policy n_upd on notifications for update using (auth.uid() = user_id)';
+      execute 'drop policy if exists n_ins on notifications';
+      execute 'create policy n_ins on notifications for insert with check (true)';
+    end if;
+
+    if exists (select 1 from information_schema.columns where table_schema='public' and table_name='follows' and column_name='follower') then
+      execute 'drop policy if exists f_sel on follows';
+      execute 'create policy f_sel on follows for select using (true)';
+      execute 'drop policy if exists f_ins on follows';
+      execute 'create policy f_ins on follows for insert with check (auth.uid() = follower)';
+      execute 'drop policy if exists f_del on follows';
+      execute 'create policy f_del on follows for delete using (auth.uid() = follower)';
+    end if;
+
+    -- хранилище: бакет tracks
+    execute 'drop policy if exists storage_tracks_read on storage.objects';
+    execute 'create policy storage_tracks_read on storage.objects for select using (bucket_id = ''tracks'')';
+    execute 'drop policy if exists storage_tracks_upload on storage.objects';
+    execute 'create policy storage_tracks_upload on storage.objects for insert with check (bucket_id = ''tracks'' and auth.uid()::text = (storage.foldername(name))[1])';
+    execute 'drop policy if exists storage_tracks_delete on storage.objects';
+    execute 'create policy storage_tracks_delete on storage.objects for delete using (bucket_id = ''tracks'' and auth.uid()::text = (storage.foldername(name))[1])';
+  end
+  $$;
+  ===SQL-END===
 -->
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>FluxSlow</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
 :root{
-  --bg:#07090f; --card:#0d1220; --card2:#111830;
-  --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.16);
-  --txt:#eef2ff; --mut:#8b93a7; --acc:#3b82f6; --acc2:#22d3ee;
-  --pink:#ec4899; --ok:#34d399; --danger:#f87171;
-  --radius:14px; --radius-big:22px; --shadow-deep:0 12px 40px rgba(0,0,0,.55);
+  --bg:#07090f; --card:#10141f; --card2:#161b29; --line:#1e2534; --line-strong:#2a3347;
+  --txt:#eef2f8; --mut:#8b95a8; --acc:#3b82f6; --acc2:#22d3ee; --pink:#ec4899;
+  --rad:14px; --rad-big:22px;
+  --ease:cubic-bezier(.22,1,.36,1);
 }
-html[data-theme="light"]{
-  --bg:#f2f5fb; --card:#ffffff; --card2:#eef2fb;
-  --line:rgba(10,20,50,.10); --line-strong:rgba(10,20,50,.18);
-  --txt:#101728; --mut:#5c6780; --shadow-deep:0 12px 40px rgba(30,50,90,.15);
+body.light{
+  --bg:#f3f5fa; --card:#ffffff; --card2:#eef1f8; --line:#e2e7f0; --line-strong:#d3d9e6;
+  --txt:#10141f; --mut:#5c6779;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
 body{
   background:var(--bg); color:var(--txt);
-  font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
-  min-height:100vh; padding-bottom:150px;
-  overflow-x:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  padding-bottom:120px; overscroll-behavior-y:contain;
 }
-button{font-family:inherit;cursor:pointer;border:0}
+body.no-anim *{animation:none!important;transition:none!important}
+body.compact .card{padding:10px 12px;border-radius:12px}
+h1,h2,h3{font-weight:800}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
 input,select,textarea{
-  width:100%;padding:12px 14px;border-radius:var(--radius);
-  border:1px solid var(--line-strong);background:var(--card2);
-  color:var(--txt);font-size:15px;outline:none;
-  transition:border-color .25s;
+  width:100%; padding:12px 14px; border-radius:var(--rad);
+  background:var(--card2); border:1px solid var(--line); color:var(--txt);
+  font-size:15px; outline:none;
 }
 input:focus,select:focus{border-color:var(--acc)}
-label{display:block;font-size:12.5px;color:var(--mut);margin:12px 0 6px;letter-spacing:.02em}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 .btn{
-  display:block;width:100%;padding:13px;border-radius:var(--radius);
-  background:linear-gradient(135deg,var(--acc),var(--acc2));
-  color:#fff;font-size:15px;font-weight:600;
-  transition:transform .25s cubic-bezier(.22,1,.36,1),opacity .25s,filter .25s;
+  display:block;width:100%;padding:14px;border-radius:var(--rad);
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;
+  font-size:16px;font-weight:700;transition:transform .2s var(--ease),opacity .2s;
 }
 .btn:active{transform:scale(.97)}
-.btn.ghost{background:transparent;border:1px solid var(--line-strong);color:var(--txt)}
-.btn.danger{background:transparent;border:1px solid var(--danger);color:var(--danger)}
-.card, .btn, .tab, .pick {
-  transition: transform .25s cubic-bezier(.22,1,.36,1), opacity .25s, border-color .25s, background .25s;
-}
+.btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.btn.sm{padding:9px 14px;font-size:14px;width:auto;display:inline-block}
 .card{
-  background:var(--card);border:1px solid var(--line);
-  border-radius:var(--radius-big);padding:14px;margin-bottom:12px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--rad-big);
+  padding:14px;margin:12px 14px;transition:transform .2s var(--ease);
 }
-.mut{color:var(--mut);font-size:13px}
-.small{font-size:12px;color:var(--mut)}
-h1{font-size:26px;letter-spacing:.02em}
-h2{font-size:20px;margin-bottom:10px}
-
+.wrap{max-width:560px;margin:0 auto}
 /* ---------- ЭКРАНЫ ---------- */
-.screen{display:none;padding:16px;max-width:560px;margin:0 auto;animation:screenIn .35s cubic-bezier(.22,1,.36,1)}
+.screen{display:none;padding-top:64px}
 .screen.on{display:block}
-@keyframes screenIn{from{opacity:0;transform:translateY(14px)}}
-
-/* ---------- АВТОРИЗАЦИЯ ---------- */
-#authScr{display:none;min-height:100vh;padding:40px 24px;max-width:400px;margin:0 auto;flex-direction:column;justify-content:center}
-#authScr.on{display:flex}
-#authScr .logo{font-size:34px;font-weight:800;text-align:center;
-  background:linear-gradient(135deg,var(--acc),var(--acc2),var(--pink));
-  -webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:6px}
-#authScr .tag{text-align:center;color:var(--mut);margin-bottom:26px}
-
-/* ---------- ШАПКА ---------- */
 .topbar{
-  position:sticky;top:0;z-index:40;
-  padding:14px 16px calc(14px);
-  background:linear-gradient(var(--bg) 70%,transparent);
-  max-width:560px;margin:0 auto;
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  max-width:560px;margin:0 auto;padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg);border-bottom:1px solid var(--line);
 }
-.topbar .brand{
-  font-size:22px;font-weight:800;letter-spacing:.02em;
-  background:linear-gradient(135deg,var(--acc),var(--acc2));
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  display:inline-block;
+.logo{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.icon-btn{font-size:20px;position:relative;padding:6px}
+.badge{
+  position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;
+  background:var(--pink);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px;
 }
-
-/* ---------- ВКЛАДКИ И ПОИСК ---------- */
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tab{
-  flex:1;padding:10px;border-radius:var(--radius);text-align:center;
-  background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:14px;
-}
-.tab.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
-
-/* ---------- КАРТОЧКА ТРЕКА ---------- */
-.tcard{display:flex;gap:12px;align-items:center}
-.tcard img{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--card2)}
-.tcard .mid{flex:1;min-width:0}
-.tcard .tt{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tcard .ta{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tcard .acts{display:flex;gap:6px;align-items:center}
-.ico{
-  width:36px;height:36px;border-radius:12px;background:var(--card2);
-  border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
-  font-size:15px;color:var(--txt);flex:none;
-}
-.ico.liked{color:var(--pink);border-color:var(--pink)}
-.del{font-size:14px;opacity:.55;padding:4px}
-.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;
-  background:var(--card2);border:1px solid var(--line);color:var(--mut);margin-right:4px}
-
-/* ---------- КАРТОЧКА ЧЕЛОВЕКА ---------- */
-.pcard{display:flex;gap:12px;align-items:center}
-.pcard img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--card2)}
-
-/* ---------- ВОЛНА ---------- */
-.wave-hero{padding:18px;border-radius:var(--radius-big);margin-bottom:14px;
-  background:linear-gradient(135deg,rgba(59,130,246,.18),rgba(236,72,153,.14));
-  border:1px solid var(--line)}
-
-/* ---------- ПРОФИЛЬ ---------- */
-.pstats{display:flex;gap:8px;margin:14px 0}
-.pstats .cell{flex:1;text-align:center;padding:12px 4px;border-radius:var(--radius);
-  background:var(--card);border:1px solid var(--line)}
-.pstats .num{font-size:19px;font-weight:700}
-.pstats .lbl{font-size:11px;color:var(--mut)}
-.menu{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-.menu button{
-  text-align:left;padding:14px;border-radius:var(--radius);
-  background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:15px;
-  display:flex;justify-content:space-between;align-items:center;
-}
-.menu button:active{transform:scale(.985)}
-
-/* ---------- КАРТА FS ---------- */
-.fscard{perspective:900px;height:150px;margin-bottom:14px;cursor:pointer}
-.fscard .inner{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.22,1,.36,1);transform-style:preserve-3d}
-.fscard.flip .inner{transform:rotateY(180deg)}
-.fscard .face{
-  position:absolute;inset:0;border-radius:var(--radius-big);
-  backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  display:flex;flex-direction:column;justify-content:space-between;padding:16px;
-  border:1px solid var(--line-strong);overflow:hidden;
-}
-.fscard .front{background:linear-gradient(135deg,#16204a,#0b1020)}
-.fscard .back{transform:rotateY(180deg);background:linear-gradient(135deg,#1b1240,#0b1020)}
-.fscard .bnum{font-size:17px;font-weight:800;letter-spacing:.12em}
-.fscard[data-theme="halloween"] .front{background:linear-gradient(135deg,#4a1620,#120b0e)}
-.fscard[data-theme="gorynych"] .front{background:linear-gradient(135deg,#4a2a10,#180f06)}
-.fscard[data-theme="ny"] .front{background:linear-gradient(135deg,#0e3a4a,#0a0f18)}
-
-/* ---------- ПЛЕЕР — НОВЫЙ ДИЗАЙН ---------- */
+/* ---------- АВТОРИЗАЦИЯ ---------- */
+#auth{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px}
+#auth .wrap{width:100%}
+.brand{font-size:38px;text-align:center;margin-bottom:6px;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tagline{text-align:center;color:var(--mut);margin-bottom:28px}
+.auth-box{background:var(--card);border:1px solid var(--line);border-radius:var(--rad-big);padding:14px;margin-bottom:16px}
+.seg{display:flex;gap:8px;margin-bottom:4px}
+.seg button{flex:1;padding:13px;border-radius:var(--rad);background:transparent;color:var(--mut);font-weight:700;font-size:15px;transition:.2s}
+.seg button.on{background:var(--card2);color:var(--txt)}
+/* ---------- ЛЕНТА ---------- */
+.search-row{display:flex;gap:8px;padding:0 14px}
+.tabs{display:flex;gap:8px;padding:10px 14px}
+.tab{padding:9px 18px;border-radius:20px;background:var(--card2);color:var(--mut);font-weight:600;font-size:14px;transition:.2s}
+.tab.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.track-card{display:flex;gap:12px;align-items:center}
+.track-art{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--card2);flex:none}
+.track-info{flex:1;min-width:0}
+.track-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-artist{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-meta{color:var(--mut);font-size:12px;margin-top:3px}
+.track-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.act-row{display:flex;gap:8px}
+.chip{font-size:11px;color:var(--acc2);background:rgba(59,130,246,.12);padding:2px 8px;border-radius:10px}
+.del{cursor:pointer;opacity:.55;font-size:16px}
+.play-mini{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:14px;flex:none;display:flex;align-items:center;justify-content:center;transition:transform .2s var(--ease)}
+.play-mini:active{transform:scale(.88)}
+.empty{text-align:center;color:var(--mut);padding:40px 20px;font-size:14px}
+.person-card{display:flex;gap:12px;align-items:center}
+.avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--card2);flex:none}
+/* ---------- ПЛЕЕР: ПЛОТНЫЙ, БЕЗ ПРОЗРАЧНОСТИ, БЕЗ ТЯЖЁЛЫХ ЭФФЕКТОВ ---------- */
 .player{
-  position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));
-  z-index:60;padding:12px 14px;border-radius:26px;
-  border:1px solid rgba(255,255,255,.14);
-  background:rgba(12,16,28,.72);
-  backdrop-filter:blur(20px) saturate(1.4);
-  -webkit-backdrop-filter:blur(20px) saturate(1.4);
-  box-shadow:var(--shadow-deep);overflow:hidden;
-  animation:playerIn .4s cubic-bezier(.22,1,.36,1);
+  position:fixed;left:10px;right:10px;
+  bottom:calc(74px + env(safe-area-inset-bottom));
+  z-index:60;max-width:540px;margin:0 auto;
+  padding:10px 12px;
+  background:linear-gradient(160deg,#131a2b 0%,#0c1120 100%);
+  border:1px solid var(--line-strong);
+  border-radius:24px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);
+  display:none;gap:12px;align-items:center;
+  will-change:transform;
 }
-@keyframes playerIn{from{opacity:0;transform:translateY(24px)}}
-.player::before{
-  content:'';position:absolute;inset:-60%;z-index:-1;
-  background:conic-gradient(from 0deg,
-    rgba(59,130,246,.30),rgba(124,58,237,.30),rgba(236,72,153,.30),
-    rgba(34,211,238,.30),rgba(59,130,246,.30));
-  filter:blur(36px);opacity:.45;animation:pSpin 14s linear infinite;
-}
-@keyframes pSpin{to{transform:rotate(360deg)}}
-.p-wrap{display:flex;gap:12px;align-items:center}
-.p-art{width:52px;height:52px;border-radius:16px;object-fit:cover;background:var(--card2);box-shadow:0 4px 14px rgba(0,0,0,.45);flex:none}
-.p-mid{flex:1;min-width:0}
-.p-tit{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p-sub{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
-.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);cursor:pointer;touch-action:none}
-.bar i{display:block;height:100%;width:0%;border-radius:3px;
-  background:linear-gradient(90deg,#3b82f6,#22d3ee,#ec4899);
-  background-size:200% 100%;animation:pFlow 4s linear infinite;transition:width .2s linear}
-@keyframes pFlow{to{background-position:200% 0}}
-.p-times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);margin-top:3px}
-.p-ctrl{display:flex;gap:8px;align-items:center;flex:none}
-.play{
-  width:48px;height:48px;border-radius:50%;
-  background:linear-gradient(135deg,#3b82f6,#22d3ee);
-  color:#fff;font-size:17px;box-shadow:0 4px 18px rgba(34,211,238,.4);
-  transition:transform .25s cubic-bezier(.22,1,.36,1);
-}
-.play:active{transform:scale(.88)}
-.p-mini{
-  width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);
-  color:var(--txt);font-size:15px;border:1px solid var(--line-strong);
-}
-.p-mini.act{border-color:var(--acc2);color:var(--acc2)}
-
-/* ---------- НИЖНЯЯ НАВИГАЦИЯ ---------- */
-#nav{
+.player.on{display:flex;animation:pIn .3s var(--ease)}
+@keyframes pIn{from{opacity:0;transform:translateY(16px)}}
+.player .p-art{width:48px;height:48px;border-radius:14px;object-fit:cover;background:var(--card2);flex:none}
+.player .p-mid{flex:1;min-width:0}
+.player .p-title{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .p-artist{color:var(--acc2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.13);margin-top:6px;position:relative;cursor:pointer;touch-action:none}
+body.light .bar{background:rgba(0,0,0,.12)}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .15s linear}
+.p-btn{font-size:18px;padding:6px;color:var(--txt)}
+.p-play{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:15px;flex:none;box-shadow:0 3px 12px rgba(59,130,246,.35);transition:transform .2s var(--ease)}
+.p-play:active{transform:scale(.9)}
+/* ---------- НИЖНЕЕ МЕНЮ ---------- */
+.nav{
   position:fixed;left:0;right:0;bottom:0;z-index:70;
-  background:rgba(10,14,26,.85);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  max-width:560px;margin:0 auto;
+  display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  background:var(--card);border-top:1px solid var(--line);
 }
-.nav-in{display:flex;max-width:560px;margin:0 auto;gap:4px}
-.nav-in button{
-  flex:1;background:none;color:var(--mut);font-size:11px;padding:6px 2px;
-  display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px;
-}
-.nav-in button .ni{font-size:19px}
-.nav-in button.on{color:var(--acc2)}
-
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);padding:6px 0;transition:color .2s}
+.nav button.on{color:var(--acc2)}
+.nav button span:first-child{font-size:19px}
 /* ---------- МОДАЛКИ ---------- */
 .modal{
-  position:fixed;inset:0;z-index:95;display:none;align-items:flex-end;justify-content:center;
-  background:rgba(3,5,10,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  position:fixed;inset:0;z-index:90;display:none;
+  align-items:flex-end;justify-content:center;
+  background:rgba(0,0,0,.6);
 }
 .modal.on{display:flex}
 .sheet{
   width:100%;max-width:560px;max-height:88vh;overflow-y:auto;
-  background:var(--card);border-radius:24px 24px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));
-  border:1px solid var(--line-strong);animation:sheetIn .35s cubic-bezier(.22,1,.36,1);
+  background:var(--card);border-radius:24px 24px 0 0;
+  border-top:1px solid var(--line-strong);
+  padding:18px 16px calc(20px + env(safe-area-inset-bottom));
+  animation:sIn .3s var(--ease);
 }
-@keyframes sheetIn{from{transform:translateY(40px);opacity:0}}
-.sheet h3{margin-bottom:14px}
-
-/* ---------- ТЕКСТ ПЕСНИ ---------- */
-#lyrModal{align-items:center;padding:16px}
-.lyr-box{
-  width:100%;max-width:420px;max-height:76vh;display:flex;flex-direction:column;
-  padding:16px;background:var(--card);border:1px solid var(--line-strong);
-  border-radius:var(--radius-big);box-shadow:var(--shadow-deep);
+@keyframes sIn{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin-bottom:4px}
+.sheet-x{float:right;font-size:20px;color:var(--mut);padding:4px 8px}
+#lyrText{white-space:pre-wrap;font-size:14.5px;line-height:1.65;color:var(--txt);font-family:inherit}
+/* ---------- КАРТЫ FS ---------- */
+.fs-card{
+  perspective:900px;height:170px;margin:12px 14px;
 }
-.lyr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex:none}
-#lyrText{margin:0;overflow-y:auto;white-space:pre-wrap;font-family:inherit;font-size:14.5px;line-height:1.6;color:var(--txt)}
-
-/* ---------- ТОСТ ---------- */
-.toast{
-  position:fixed;left:50%;transform:translateX(-50%);
-  bottom:calc(140px + env(safe-area-inset-bottom));z-index:200;
+.fs-inner{
+  position:relative;width:100%;height:100%;
+  transform-style:preserve-3d;transition:transform .6s var(--ease);
+}
+.fs-card.flip .fs-inner{transform:rotateY(180deg)}
+.fs-face{
+  position:absolute;inset:0;border-radius:20px;padding:16px;
+  backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;
+  color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35);
+}
+.fs-face.back{transform:rotateY(180deg)}
+.fs-theme-default{background:linear-gradient(135deg,#1e3a8a,#3b82f6)}
+.fs-theme-snake{background:linear-gradient(135deg,#064e3b,#10b981)}
+.fs-theme-halloween{background:linear-gradient(135deg,#3b0764,#a21caf)}
+.fs-theme-gorynych{background:linear-gradient(135deg,#7c2d12,#f97316)}
+.fs-theme-ny{background:linear-gradient(135deg,#7f1d1d,#22c55e)}
+.fs-bal{font-size:26px;font-weight:800}
+.fs-id{font-size:11px;opacity:.75}
+/* ---------- ПРОЧЕЕ ---------- */
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.stat-row{display:flex;gap:10px;text-align:center}
+.stat{flex:1;background:var(--card2);border-radius:var(--rad);padding:12px 6px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--mut)}
+.plan{background:var(--card2);border:1px solid var(--line);border-radius:var(--rad-big);padding:16px;margin-bottom:12px}
+.price{font-size:24px;font-weight:800;color:var(--acc2)}
+.notif{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.notif.unread{font-weight:700}
+#toast{
+  position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%) translateY(20px);z-index:120;
   background:var(--card2);border:1px solid var(--line-strong);color:var(--txt);
-  padding:11px 18px;border-radius:20px;font-size:13.5px;box-shadow:var(--shadow-deep);
-  animation:screenIn .3s;
+  padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s var(--ease);max-width:80vw;text-align:center;
 }
-
-/* ---------- ПЛАН ---------- */
-.plan{position:relative;overflow:hidden}
-.plan .price{font-size:22px;font-weight:800;margin:6px 0}
-.plan .feat{color:var(--mut);font-size:13px;margin-bottom:12px}
-.empty{color:var(--mut);font-size:14px;text-align:center;padding:26px 10px}
-
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
-}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.back-btn{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:15px;padding:12px 14px}
+.stats-hero{text-align:center;padding:10px 0 4px}
+.stats-hero .big{font-size:34px;font-weight:800;color:var(--acc2)}
+.file-label{display:block;border:1px dashed var(--line-strong);border-radius:var(--rad);padding:14px;text-align:center;color:var(--mut);font-size:14px;cursor:pointer;margin-top:12px}
+.hidden-file{display:none}
 </style>
 </head>
 <body>
 
-<!-- АВТОРИЗАЦИЯ -->
-<div id="authScr" class="screen on">
-  <div class="logo">FluxSlow</div>
-  <div class="tag">Музыка, которую слушают все</div>
-  <div class="card">
-    <button class="btn ghost" onclick="switchAuth('login')">Вход</button>
-    <br>
-    <button class="btn ghost" onclick="switchAuth('reg')">Регистрация</button>
-  </div>
-  <div class="card" id="liBox">
-    <label>Эл. почта</label><input id="liEmail" type="email">
-    <label>Пароль</label><input id="liPass" type="password">
-    <br><button class="btn" onclick="doLogin()">Войти</button>
-  </div>
-  <div class="card" id="rgBox" style="display:none">
-    <label>Имя</label><input id="rName">
-    <label>Ник (латиница)</label><input id="rNick">
-    <label>Эл. почта</label><input id="rEmail" type="email">
-    <label>Пароль</label><input id="rPass" type="password">
-    <label>Повтори пароль</label><input id="rPass2" type="password">
-    <br><button class="btn" onclick="doRegister()">Создать аккаунт</button>
-  </div>
-</div>
-
-<!-- ШАПКА -->
-<div id="appTop" style="display:none">
-  <div class="topbar"><span class="brand">FluxSlow</span></div>
-
-  <!-- ЛЕНТА -->
-  <div id="feedScr" class="screen on">
-    <div class="tabs">
-      <button class="tab on" id="tabTracks" onclick="switchFeedTab('tracks')">Треки</button>
-      <button class="tab" id="tabPeople" onclick="switchFeedTab('people')">Люди</button>
-    </div>
-    <input id="feedSearch" placeholder="Поиск по названию, исполнителю, имени..." oninput="feedDebounce()">
-    <br><br>
-    <div id="feedList"></div>
-    <div id="peopleList" style="display:none"></div>
-    <div style="text-align:center;margin:14px 0">
-      <button class="btn ghost" style="display:inline-block;width:auto;padding:11px 26px" onclick="loadFeed()">Обновить ленту</button>
-    </div>
-  </div>
-
-  <!-- ВОЛНА -->
-  <div id="waveScr" class="screen">
-    <h2>Волна</h2>
-    <p class="mut">Собери поток под себя: тип, настроение и занятие. Дальше пойдёт по-новому.</p>
-    <div class="wave-hero">
-      <label>Тип</label>
-      <select id="wType"><option value="">Любой</option><option>Трек</option><option>Бит</option><option>Ремикс</option></select>
-      <label>Настроение</label>
-      <select id="wMood"><option value="">Любое</option><option>Спокойное</option><option>Весёлое</option><option>Грустное</option><option>Энергия</option><option>Ночная езда</option></select>
-      <label>Занятие</label>
-      <select id="wAct"><option value="">Любое</option><option>Учёба</option><option>Спорт</option><option>Дорога</option><option>Сон</option><option>Работа</option></select>
-      <br>
-      <button class="btn" onclick="runWave()">Запустить волну</button>
-      <br>
-      <button class="btn ghost" onclick="resetWave()">Сбросить</button>
-    </div>
-    <div id="waveList"></div>
-  </div>
-
-  <!-- МОЁ -->
-  <div id="mineScr" class="screen">
-    <div class="card" style="text-align:center">
-      <img id="myAva" src="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--card2)">
-      <h2 id="myName" style="margin-top:10px"></h2>
-      <div class="mut" id="myNick"></div>
-      <div class="pstats">
-        <div class="cell"><div class="num" id="mTracks">0</div><div class="lbl">треков</div></div>
-        <div class="cell"><div class="num" id="mPlays">0</div><div class="lbl">прослушиваний</div></div>
-        <div class="cell"><div class="num" id="mSubs">0</div><div class="lbl">подписчиков</div></div>
+<!-- ЭКРАН ВХОДА -->
+<div id="auth">
+  <div class="wrap">
+    <div class="brand">FluxSlow</div>
+    <div class="tagline">Музыка, которую слушают все</div>
+    <div class="auth-box">
+      <div class="seg">
+        <button id="segLogin" class="on" onclick="authMode('login')">Вход</button>
+        <button id="segReg" onclick="authMode('reg')">Регистрация</button>
       </div>
-      <button class="btn" onclick="openModal('uploadModal')">Загрузить трек</button>
-    </div>
-    <div class="menu">
-      <button onclick="showScreen('statsScr')">Статистика <span>→</span></button>
-      <button onclick="openNotif()">Уведомления <span>→</span></button>
-      <button onclick="openEdit()">Редактировать профиль <span>→</span></button>
-      <button onclick="showScreen('likedScr')">Понравившиеся <span>→</span></button>
-      <button onclick="toggleTheme()">Тема <span id="themeLbl">🌙</span></button>
-      <button onclick="showScreen('uiScr')">Интерфейс <span>→</span></button>
-      <button class="danger" style="color:var(--danger)" onclick="doLogout()">Выйти <span>→</span></button>
-    </div>
-  </div>
-
-  <!-- ПОДПИСКА -->
-  <div id="subScr" class="screen">
-    <h2>Подписка</h2>
-    <div class="card plan" data-theme="zmey">
-      <h3>Змей</h3>
-      <div class="price">35 FS</div>
-      <div class="feat">Навсегда. 10 публикаций в месяц. Открывает карту «Змей».</div>
-      <button class="btn" onclick="buyPlan('zmey')">Купить</button>
-    </div>
-    <div class="card plan">
-      <h3>Slowman</h3>
-      <div class="price">100 FS</div>
-      <div class="feat">Навсегда. 18 публикаций на всё время, лимит не обновляется. Открывает темы карт: Хэллоуин, Горыныч, Новый год.</div>
-      <button class="btn" onclick="buyPlan('slowman')">Купить</button>
-    </div>
-    <br>
-    <button class="btn danger" onclick="cancelPlan()">Отменить подписку</button>
-    <br><br>
-    <button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
-  </div>
-
-  <!-- ВАЛЮТА -->
-  <div id="walletScr" class="screen">
-    <h2>Валюта FS</h2>
-    <p class="mut">Всего на картах</p>
-    <div style="font-size:30px;font-weight:800;margin-bottom:10px"><span id="walletTotal">0</span> FS</div>
-    <div id="cardsList"></div>
-    <button class="btn" onclick="createCard()">Создать карту</button>
-    <p class="small" style="margin-top:8px">Первая карта бесплатна. Следующая — если суммарно на картах есть 8 FS. Максимум 3.</p>
-    <br>
-    <button class="btn ghost" onclick="openTransfer()">Перевести FS</button>
-    <h2 style="margin-top:20px">Транзакции</h2>
-    <div id="txList"></div>
-    <br>
-    <button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
-  </div>
-
-  <!-- ПОНРАВИВШИЕСЯ -->
-  <div id="likedScr" class="screen">
-    <h2>Понравившиеся</h2>
-    <div id="likedList"></div>
-    <br><button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
-  </div>
-
-  <!-- СТАТИСТИКА -->
-  <div id="statsScr" class="screen">
-    <h2>Статистика</h2>
-    <div class="pstats">
-      <div class="cell"><div class="num" id="sTracks">0</div><div class="lbl">треков</div></div>
-      <div class="cell"><div class="num" id="sPlays">0</div><div class="lbl">прослушиваний</div></div>
-      <div class="cell"><div class="num" id="sSubs">0</div><div class="lbl">подписчиков</div></div>
-    </div>
-    <div id="statsList"></div>
-    <br><button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
-  </div>
-
-  <!-- УВЕДОМЛЕНИЯ -->
-  <div id="notifScr" class="screen">
-    <h2>Уведомления</h2>
-    <div id="notifList"></div>
-    <br><button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
-  </div>
-
-  <!-- ИНТЕРФЕЙС -->
-  <div id="uiScr" class="screen">
-    <h2>Интерфейс</h2>
-    <div class="card">
-      <label style="display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--txt)">
-        Анимации <input type="checkbox" id="uiAnim" checked style="width:auto" onchange="toggleAnim()">
-      </label>
-      <label style="display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--txt)">
-        Компактный режим <input type="checkbox" id="uiCompact" style="width:auto" onchange="toggleCompact()">
-      </label>
-    </div>
-    <button class="btn ghost" onclick="showScreen('mineScr')">Назад</button>
-  </div>
-
-  <!-- ПРОФИЛЬ ДРУГОГО ЧЕЛОВЕКА -->
-  <div id="userScr" class="screen">
-    <div class="card" style="text-align:center">
-      <img id="uAva" src="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--card2)">
-      <h2 id="uName" style="margin-top:10px"></h2>
-      <div class="mut" id="uNick"></div>
-      <div class="pstats">
-        <div class="cell"><div class="num" id="uTracks">0</div><div class="lbl">треков</div></div>
-        <div class="cell"><div class="num" id="uPlays">0</div><div class="lbl">прослушиваний</div></div>
-        <div class="cell"><div class="num" id="uSubs">0</div><div class="lbl">подписчиков</div></div>
+      <div id="loginForm">
+        <label>Эл. почта</label><input id="liEmail" type="email" autocomplete="email">
+        <label>Пароль</label><input id="liPass" type="password" autocomplete="current-password">
+        <br><button class="btn" onclick="doLogin()">Войти</button>
       </div>
-      <button class="btn" id="btnFollow" onclick="toggleFollow()">Подписаться</button>
+      <div id="regForm" style="display:none">
+        <label>Имя</label><input id="rgName">
+        <label>Ник (латиница)</label><input id="rgNick" placeholder="slowman">
+        <label>Эл. почта</label><input id="rgEmail" type="email">
+        <label>Пароль</label><input id="rgPass" type="password">
+        <label>Повтори пароль</label><input id="rgPass2" type="password">
+        <br><button class="btn" onclick="doReg()">Создать аккаунт</button>
+      </div>
     </div>
-    <div id="uTrackList"></div>
-    <br><button class="btn ghost" onclick="goBack()">Назад</button>
   </div>
 </div>
 
-<!-- НИЖНЯЯ НАВИГАЦИЯ -->
-<div id="nav" style="display:none">
-  <div class="nav-in">
-    <button id="nv_feed" onclick="showScreen('feedScr')"><span class="ni">🎵</span>Лента</button>
-    <button id="nv_wave" onclick="showScreen('waveScr')"><span class="ni">🌊</span>Волна</button>
-    <button id="nv_mine" onclick="showScreen('mineScr')"><span class="ni">👤</span>Моё</button>
-    <button id="nv_sub" onclick="showScreen('subScr')"><span class="ni">⭐</span>Подписка</button>
-    <button id="nv_wallet" onclick="showScreen('walletScr')"><span class="ni">💳</span>Валюта</button>
+<!-- ПРИЛОЖЕНИЕ -->
+<div id="app" style="display:none">
+  <div class="topbar">
+    <div class="logo">FluxSlow</div>
+    <button class="icon-btn" onclick="openNotif()">🔔<span class="badge" id="notifBadge" style="display:none">0</span></button>
   </div>
-</div>
 
-<!-- ЗАГРУЗКА ТРЕКА -->
-<div id="uploadModal" class="modal">
-  <div class="sheet">
-    <h3>Новый трек</h3>
-    <label>Выбрать аудио</label>
-    <input type="file" id="upAudio" accept="audio/*">
-    <label>Выбрать обложку</label>
-    <input type="file" id="upCover" accept="image/*">
-    <label>Название</label><input id="upTitle" placeholder="Название трека">
-    <label>Исполнитель</label><input id="upArtist" placeholder="Кто исполняет">
-    <label>Настроение</label>
-    <select id="upMood"><option value="">—</option><option>Спокойное</option><option>Весёлое</option><option>Грустное</option><option>Энергия</option><option>Ночная езда</option></select>
-    <label>Жанр</label>
-    <select id="upGenre"><option value="">—</option><option>Рэп</option><option>Поп</option><option>Рок</option><option>Электроника</option><option>Инди</option><option>Классика</option></select>
-    <label>Занятие</label>
-    <select id="upAct"><option value="">—</option><option>Учёба</option><option>Спорт</option><option>Дорога</option><option>Сон</option><option>Работа</option></select>
-    <br>
-    <button class="btn" id="btnPublish" onclick="publish()">Опубликовать</button>
-    <br>
-    <button class="btn ghost" onclick="closeModal('uploadModal')">Отмена</button>
+  <div class="wrap">
+    <!-- ЛЕНТА -->
+    <section class="screen on" id="scr-feed">
+      <div class="search-row"><input id="feedSearch" placeholder="Поиск трека или человека…"></div>
+      <div class="tabs">
+        <button class="tab on" id="tabT" onclick="feedTab('t')">Треки</button>
+        <button class="tab" id="tabP" onclick="feedTab('p')">Люди</button>
+      </div>
+      <div id="feedList"></div>
+      <div style="text-align:center;padding:8px"><button class="btn ghost sm" onclick="loadFeed()">Обновить ленту</button></div>
+    </section>
+
+    <!-- ВОЛНА -->
+    <section class="screen" id="scr-wave">
+      <div class="back-btn" onclick="go('feed')">← Назад</div>
+      <div class="card">
+        <h2>Волна</h2>
+        <p style="color:var(--mut);font-size:13px;margin:6px 0 4px">Собери поток под себя: тип, настроение и занятие. Дальше пойдёт по-новому.</p>
+        <label>Тип</label>
+        <select id="wType"><option value="">Любой</option><option>Трек</option><option>Бит</option><option>Ремикс</option></select>
+        <label>Настроение</label>
+        <select id="wMood"><option value="">Любое</option><option>Спокойное</option><option>Весёлое</option><option>Грустное</option><option>Энергия</option><option>Ночная езда</option></select>
+        <label>Занятие</label>
+        <select id="wAct"><option value="">Любое</option><option>Учёба</option><option>Спорт</option><option>Дорога</option><option>Сон</option><option>Работа</option></select>
+        <br><button class="btn" onclick="runWave()">Запустить волну</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="resetWave()">Сбросить</button>
+      </div>
+      <div id="waveList"></div>
+    </section>
+
+    <!-- МОЁ -->
+    <section class="screen" id="scr-mine">
+      <div class="card" id="mineCard"></div>
+      <div class="card">
+        <button class="btn" onclick="openUpload()">Загрузить трек</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="openStats()">Статистика →</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="openNotif()">Уведомления →</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="openEditProfile()">Редактировать профиль →</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="openLiked()">Понравившиеся →</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="toggleTheme()">Тема 🌙</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="go('iface')">Интерфейс →</button>
+        <button class="btn ghost" style="margin-top:8px" onclick="doLogout()">Выйти →</button>
+      </div>
+    </section>
+
+    <!-- ПОДПИСКА -->
+    <section class="screen" id="scr-sub">
+      <div class="back-btn" onclick="go('mine')">← Назад</div>
+      <div class="plan">
+        <h3>Змей</h3>
+        <div class="price">35 FS</div>
+        <p style="color:var(--mut);font-size:13px;margin:6px 0 10px">Навсегда. 10 публикаций в месяц. Открывает карту «Змей».</p>
+        <button class="btn" onclick="buySub('Змей',35)">Купить</button>
+      </div>
+      <div class="plan">
+        <h3>Slowman</h3>
+        <div class="price">100 FS</div>
+        <p style="color:var(--mut);font-size:13px;margin:6px 0 10px">Навсегда. 18 публикаций на всё время, лимит не обновляется. Открывает темы карт: Хэллоуин, Горыныч, Новый год.</p>
+        <button class="btn" onclick="buySub('Slowman',100)">Купить</button>
+      </div>
+      <button class="btn ghost" onclick="cancelSub()">Отменить подписку</button>
+    </section>
+
+    <!-- ВАЛЮТА -->
+    <section class="screen" id="scr-wallet">
+      <div class="back-btn" onclick="go('mine')">← Назад</div>
+      <div class="card">
+        <h2>Валюта FS</h2>
+        <div class="stats-hero"><div class="big" id="walTotal">0 FS</div><div style="color:var(--mut);font-size:12px">Всего на картах</div></div>
+        <button class="btn" style="margin-top:10px" onclick="createCard()">Создать карту</button>
+        <p style="color:var(--mut);font-size:12px;margin-top:8px;text-align:center">Первая карта бесплатна. Следующая — если суммарно на картах есть 8 FS. Максимум 3.</p>
+      </div>
+      <div id="cardList"></div>
+      <div class="card">
+        <button class="btn ghost" onclick="openTransfer()">Перевести FS</button>
+      </div>
+      <div class="card">
+        <h3>Транзакции</h3>
+        <div id="txList"><p style="color:var(--mut);font-size:13px">Операций пока нет</p></div>
+      </div>
+      <div class="card" style="text-align:center">
+        <button class="btn ghost sm" id="bonusBtn" onclick="dailyBonus()">Ежедневный бонус +2 FS</button>
+      </div>
+    </section>
+
+    <!-- СТАТИСТИКА -->
+    <section class="screen" id="scr-stats">
+      <div class="back-btn" onclick="go('mine')">← Назад</div>
+      <div class="card"><h2>Статистика</h2><div class="stat-row" style="margin-top:10px">
+        <div class="stat"><b id="stTracks">0</b><span>треков</span></div>
+        <div class="stat"><b id="stPlays">0</b><span>прослушиваний</span></div>
+        <div class="stat"><b id="stFans">0</b><span>подписчиков</span></div>
+      </div></div>
+      <div id="stList"></div>
+    </section>
+
+    <!-- УВЕДОМЛЕНИЯ -->
+    <section class="screen" id="scr-notif">
+      <div class="back-btn" onclick="go('mine')">← Назад</div>
+      <div class="card"><h2>Уведомления</h2><div id="notifList"><p style="color:var(--mut);font-size:13px">Пока нет уведомлений</p></div></div>
+    </section>
+
+    <!-- ПОНРАВИВШИЕСЯ -->
+    <section class="screen" id="scr-liked">
+      <div class="back-btn" onclick="go('mine')">← Назад</div>
+      <div id="likedList"><div class="empty">Пусто. Поставь лайк чему-нибудь в ленте</div></div>
+    </section>
+
+    <!-- ПРОФИЛЬ ДРУГОГО ЧЕЛОВЕКА -->
+    <section class="screen" id="scr-user">
+      <div class="back-btn" onclick="go('feed')">← Назад</div>
+      <div class="card" id="userCard"></div>
+      <div id="userTracks"></div>
+    </section>
+
+    <!-- ИНТЕРФЕЙС -->
+    <section class="screen" id="scr-iface">
+      <div class="back-btn" onclick="go('mine')">← Назад</div>
+      <div class="card">
+        <h2>Интерфейс</h2>
+        <div class="set-row"><span>Анимации</span><input type="checkbox" id="setAnim" checked onchange="ifaceSet()" style="width:44px;height:24px"></div>
+        <div class="set-row"><span>Компактный режим</span><input type="checkbox" id="setCompact" onchange="ifaceSet()" style="width:44px;height:24px"></div>
+      </div>
+    </section>
   </div>
-</div>
 
-<!-- РЕДАКТИРОВАНИЕ ПРОФИЛЯ -->
-<div id="editModal" class="modal">
-  <div class="sheet">
-    <h3>Профиль</h3>
-    <label>Аватар</label>
-    <input type="file" id="eAva" accept="image/*">
-    <label>Обложка профиля</label>
-    <input type="file" id="eCover" accept="image/*">
-    <label>Имя</label><input id="eName">
-    <label>Ник (латиница)</label><input id="eNick">
-    <br>
-    <button class="btn" onclick="saveProfile()">Сохранить</button>
-    <br>
-    <button class="btn ghost" onclick="closeModal('editModal')">Отмена</button>
+  <!-- НИЖНЕЕ МЕНЮ -->
+  <div class="nav">
+    <button class="on" data-nav="feed" onclick="go('feed')"><span>🎵</span><span>Лента</span></button>
+    <button data-nav="wave" onclick="go('wave')"><span>🌊</span><span>Волна</span></button>
+    <button data-nav="mine" onclick="go('mine')"><span>👤</span><span>Моё</span></button>
+    <button data-nav="sub" onclick="go('sub')"><span>⭐</span><span>Подписка</span></button>
+    <button data-nav="wallet" onclick="go('wallet')"><span>💳</span><span>Валюта</span></button>
   </div>
-</div>
 
-<!-- ПЕРЕВОД FS -->
-<div id="transferModal" class="modal">
-  <div class="sheet">
-    <h3>Перевести FS</h3>
-    <label>С карты</label><select id="tfFrom"></select>
-    <label id="tfBalLbl" class="mut">Баланс: 0 FS</label>
-    <label>Куда (ник получателя)</label><input id="tfNick" placeholder="ник латиницей">
-    <label>Сколько FS</label><input id="tfAmount" type="number" min="1" value="1">
-    <br>
-    <button class="btn" onclick="doTransfer()">Перевести</button>
-    <br>
-    <button class="btn ghost" onclick="closeModal('transferModal')">Отмена</button>
-  </div>
-</div>
-
-<!-- ТЕКСТ ПЕСНИ -->
-<div id="lyrModal" class="modal">
-  <div class="lyr-box">
-    <div class="lyr-head">
-      <b id="lyrTitle"></b>
-      <button class="p-mini" onclick="closeModal('lyrModal')">✕</button>
-    </div>
-    <pre id="lyrText"></pre>
-  </div>
-</div>
-
-<audio id="audio"></audio>
-
-<!-- ПЛЕЕР -->
-<div id="player" class="player" style="display:none">
-  <div class="p-wrap">
-    <img id="pArt" class="p-art" src="">
+  <!-- ПЛЕЕР -->
+  <div class="player" id="player">
+    <img class="p-art" id="pArt" alt="">
     <div class="p-mid">
-      <div class="p-tit" id="pTit"></div>
-      <div class="p-sub" id="pSub"></div>
-      <div class="bar" id="bar"><i id="barFill"></i></div>
-      <div class="p-times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+      <div class="p-title" id="pTitle">Играет сейчас</div>
+      <div class="p-artist" id="pArtist"></div>
+      <div class="bar" id="pBar"><i id="pFill"></i></div>
     </div>
-    <div class="p-ctrl">
-      <button class="p-mini" id="btnShuffle" onclick="toggleShuffle()">🔀</button>
-      <button class="play" id="btnPlay" onclick="togglePlay()">▶</button>
-      <button class="p-mini" onclick="showLyrics(curTrackId)">📝</button>
-    </div>
+    <button class="p-btn" id="pShuffle" onclick="toggleShuffle()">🔀</button>
+    <button class="p-play" id="pPlay" onclick="togglePlay()">▶</button>
+    <button class="p-btn" onclick="showLyrics(currentTrack && currentTrack.id)">📝</button>
   </div>
 </div>
+
+<!-- МОДАЛКА: НОВЫЙ ТРЕК -->
+<div class="modal" id="mUpload">
+  <div class="sheet">
+    <button class="sheet-x" onclick="closeM('mUpload')">✕</button>
+    <h3>Новый трек</h3>
+    <label class="file-label" onclick="$('fAudio').click()">Выбрать аудио<div id="audioName" style="margin-top:4px;color:var(--acc2)">Файл не выбран</div></label>
+    <input class="hidden-file" type="file" id="fAudio" accept="audio/*">
+    <label class="file-label" onclick="$('fCover').click()">Выбрать обложку<div id="coverName" style="margin-top:4px;color:var(--acc2)">Файл не выбран</div></label>
+    <input class="hidden-file" type="file" id="fCover" accept="image/*">
+    <label>Название</label><input id="upTitle">
+    <label>Исполнитель</label><input id="upArtist">
+    <label>Настроение</label>
+    <select id="upMood"><option>—</option><option>Спокойное</option><option>Весёлое</option><option>Грустное</option><option>Энергия</option><option>Ночная езда</option></select>
+    <label>Жанр</label>
+    <select id="upGenre"><option>—</option><option>Рэп</option><option>Поп</option><option>Рок</option><option>Электроника</option><option>Инди</option><option>Классика</option></select>
+    <label>Занятие</label>
+    <select id="upAct"><option>—</option><option>Учёба</option><option>Спорт</option><option>Дорога</option><option>Сон</option><option>Работа</option></select>
+    <br><button class="btn" onclick="publishTrack()">Опубликовать</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="closeM('mUpload')">Отмена</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА: ПРОФИЛЬ -->
+<div class="modal" id="mProfile">
+  <div class="sheet">
+    <button class="sheet-x" onclick="closeM('mProfile')">✕</button>
+    <h3>Профиль</h3>
+    <label class="file-label" onclick="$('fAva').click()">Аватар<div id="avaName" style="margin-top:4px;color:var(--acc2)">Не выбрана</div></label>
+    <input class="hidden-file" type="file" id="fAva" accept="image/*">
+    <label class="file-label" onclick="$('fCov').click()">Обложка профиля<div id="covName" style="margin-top:4px;color:var(--acc2)">Не выбран</div></label>
+    <input class="hidden-file" type="file" id="fCov" accept="image/*">
+    <label>Имя</label><input id="edName">
+    <label>Ник (латиница)</label><input id="edNick">
+    <br><button class="btn" onclick="saveProfile()">Сохранить</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="closeM('mProfile')">Отмена</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА: ПЕРЕВОД FS -->
+<div class="modal" id="mTransfer">
+  <div class="sheet">
+    <button class="sheet-x" onclick="closeM('mTransfer')">✕</button>
+    <h3>Перевести FS</h3>
+    <label>С карты</label><select id="trCard"></select>
+    <div style="color:var(--mut);font-size:13px;margin-top:4px" id="trBal">Баланс: 0 FS</div>
+    <label>Куда (ник получателя)</label><input id="trNick">
+    <label>Сколько FS</label><input id="trAmt" type="number" min="1">
+    <br><button class="btn" onclick="doTransfer()">Перевести</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="closeM('mTransfer')">Отмена</button>
+  </div>
+</div>
+
+<!-- МОДАЛКА: ТЕКСТ ПЕСНИ -->
+<div class="modal" id="mLyrics" style="align-items:center">
+  <div class="sheet" style="border-radius:24px">
+    <button class="sheet-x" onclick="closeM('mLyrics')">✕</button>
+    <h3 id="lyrTitle">Текст песни</h3>
+    <div id="lyrText">…</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<audio id="audio" preload="metadata"></audio>
+
 
 <script>
-/* ==================== БАЗА ==================== */
-/* Проект вшит в файл: ничего спрашивать и настраивать не нужно */
-const FS_URL = 'https://zftggwvbyhuflhsrzaqy.supabase.co';
-const FS_KEY = 'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q';
+/* ============================================================
+   FluxSlow — единый файл. Конфигурация вшита.
+   ============================================================ */
+const SUPA_URL = 'https://zftggwvbyhuflhsrzaqy.supabase.co';
+const SUPA_KEY = 'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q';
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+/* ---------- утилиты ---------- */
 const $ = id => document.getElementById(id);
-const esc = s => (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-let sb = null, ME = null, feed = [], people = [], likesSet = new Set(),
-    followsSet = new Set(), myCards = [], curTrackId = null, playing = false,
-    shuffleOn = false, feedTab = 'tracks', lastScreen = 'feedScr', feedTimer = null;
-
+const esc = s => (s == null ? '' : String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT = null;
 function toast(msg){
-  const t = document.createElement('div');
-  t.className = 'toast'; t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2600);
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), 2600);
 }
-function openModal(id){ $(id).classList.add('on'); }
-function closeModal(id){ $(id).classList.remove('on'); }
-function fmt(s){
-  if (!isFinite(s)) return '0:00';
-  const m = Math.floor(s / 60), r = Math.floor(s % 60);
-  return m + ':' + String(r).padStart(2, '0');
-}
-function showScreen(id){
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
-  $(id).classList.add('on');
-  ['feedScr','waveScr','mineScr','subScr','walletScr'].forEach(s => $('nv_' + s.slice(0,-3)).classList.remove('on'));
-  const map = { feedScr:'nv_feed', waveScr:'nv_wave', mineScr:'nv_mine', subScr:'nv_sub', walletScr:'nv_wallet' };
-  if (map[id]) $(map[id]).classList.add('on');
-  lastScreen = ['feedScr','waveScr','mineScr','subScr','walletScr'].includes(id) ? id : lastScreen;
-  window.scrollTo(0, 0);
-  if (id === 'feedScr') loadFeed();
-  if (id === 'walletScr') loadWallet();
-  if (id === 'statsScr') loadStats();
-  if (id === 'notifScr') loadNotifs();
-  if (id === 'likedScr') loadLiked();
-}
-function goBack(){ showScreen(lastScreen || 'feedScr'); }
+function closeM(id){ $(id).classList.remove('on'); }
+function openM(id){ $(id).classList.add('on'); }
 
-/* ==================== НАСТРОЙКА И ВХОД ==================== */
-function switchAuth(which){
-  $('liBox').style.display = which === 'login' ? 'block' : 'none';
-  $('rgBox').style.display = which === 'reg' ? 'block' : 'none';
+/* ---------- состояние ---------- */
+let ME = null;            // профиль
+let feed = [];            // треки ленты
+let likes = new Set();    // id понр. треков
+let follows = new Set();  // id тех, на кого подписан
+let myCards = [];
+let currentTrack = null;
+let isShuffle = false;
+let queue = [];
+let screen = 'feed';
+
+/* ---------- навигация ---------- */
+function go(name){
+  screen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  const el = $('scr-' + name);
+  if (el) el.classList.add('on');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === name));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- вход/регистрация ---------- */
+function authMode(m){
+  $('segLogin').classList.toggle('on', m === 'login');
+  $('segReg').classList.toggle('on', m === 'reg');
+  $('loginForm').style.display = m === 'login' ? '' : 'none';
+  $('regForm').style.display = m === 'reg' ? '' : 'none';
 }
 async function doLogin(){
   const e = $('liEmail').value.trim(), p = $('liPass').value;
-  if (!e || !p) return toast('Заполни оба поля');
+  if (!e || !p) return toast('Заполни почту и пароль');
   const { error } = await sb.auth.signInWithPassword({ email: e, password: p });
-  if (error) return toast('Ошибка: ' + error.message);
+  if (error) return toast('Ошибка входа: ' + error.message);
   toast('С возвращением!');
 }
-async function doRegister(){
-  const n = $('rName').value.trim(), nk = $('rNick').value.trim().toLowerCase();
-  const e = $('rEmail').value.trim(), p = $('rPass').value, p2 = $('rPass2').value;
-  if (!n || !nk || !e || !p) return toast('Заполни все поля');
-  if (!/^[a-z0-9_]+$/.test(nk)) return toast('Ник — только латиница, цифры и _');
+async function doReg(){
+  const name = $('rgName').value.trim(), nick = $('rgNick').value.trim().toLowerCase();
+  const e = $('rgEmail').value.trim(), p = $('rgPass').value, p2 = $('rgPass2').value;
+  if (!name || !nick || !e || !p) return toast('Заполни все поля');
+  if (!/^[a-z0-9_]{3,20}$/.test(nick)) return toast('Ник: латиница, цифры, от 3 символов');
   if (p !== p2) return toast('Пароли не совпадают');
-  if (p.length < 6) return toast('Пароль — минимум 6 символов');
-  const { data, error } = await sb.auth.signUp({ email: e, password: p, options: { data: { name: n, nick: nk } } });
+  const { error } = await sb.auth.signUp({ email: e, password: p });
   if (error) return toast('Ошибка: ' + error.message);
-  toast('Готово! Если нужно — подтверди почту по письму.');
-  switchAuth('login');
+  toast('Аккаунт создан! Осталось войти');
+  authMode('login');
 }
-async function doLogout(){
-  await sb.auth.signOut();
-  ME = null;
-  $('appTop').style.display = 'none';
-  $('nav').style.display = 'none';
-  showScreen('authScr');
-}
+function doLogout(){ sb.auth.signOut(); }
 
-async function enterApp(user){
-  /* Профиль: создаём, если нет */
-  let { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
-  if (!prof) {
-    const ins = await sb.from('profiles').insert({
-      id: user.id,
-      name: user.user_metadata?.name || 'Слушатель',
-      nick: user.user_metadata?.nick || ('user' + user.id.slice(0, 6))
-    }).select().single();
-    if (ins.error) return toast('Ошибка профиля: ' + ins.error.message);
-    prof = ins.data;
+/* ---------- профиль ---------- */
+async function ensureProfile(user){
+  let { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (!data) {
+    const nick = (user.email || 'user').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') + Math.floor(Math.random() * 90 + 10);
+    const ins = await sb.from('profiles').insert({ id: user.id, name: 'Слушатель', nick: nick }).select().single();
+    if (ins.error) { console.error(ins.error); return null; }
+    data = ins.data;
+    await sb.from('notifications').insert({ user_id: user.id, text: 'Добро пожаловать в FluxSlow! Тебе начислен стартовый бонус 🎁' });
   }
-  ME = prof;
-  $('appTop').style.display = 'block';
-  $('nav').style.display = 'block';
-  $('myAva').src = prof.avatar_url || '';
-  $('myName').textContent = prof.name || '';
-  $('myNick').textContent = '@' + (prof.nick || '');
-  showScreen('feedScr');
-  loadWallet();
-  dailyBonus();
+  return data;
 }
 
-/* ==================== ЛЕНТА ==================== */
+/* ---------- загрузка данных ---------- */
+async function loadMine(){
+  const { data: tr } = await sb.from('tracks').select('*').eq('user_id', ME.id).order('created_at', { ascending: false });
+  const tracks = tr || [];
+  const { count: fans } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('followee', ME.id);
+  const plays = tracks.reduce((s, t) => s + (t.plays || 0), 0);
+  $('mineCard').innerHTML =
+    '<div class="row">' +
+      '<img class="avatar" src="' + esc(ME.avatar_url) + '" onerror="this.style.visibility=\'hidden\'">' +
+      '<div><div style="font-weight:800;font-size:18px">' + esc(ME.name) + '</div>' +
+      '<div style="color:var(--acc2);font-size:13px">@' + esc(ME.nick) + '</div></div>' +
+    '</div>' +
+    '<div class="stat-row" style="margin-top:12px">' +
+      '<div class="stat"><b>' + tracks.length + '</b><span>треков</span></div>' +
+      '<div class="stat"><b>' + plays + '</b><span>прослушиваний</span></div>' +
+      '<div class="stat"><b>' + (fans || 0) + '</b><span>подписчиков</span></div>' +
+    '</div>' +
+    (ME.sub_plan ? '<div style="margin-top:10px"><span class="chip">Подписка: ' + esc(ME.sub_plan) + '</span></div>' : '');
+  return tracks;
+}
+
 async function loadFeed(){
-  const { data, error } = await sb.from('tracks')
-    .select('*, profiles!tracks_user_id_fkey(name, nick, avatar_url)')
-    .order('created_at', { ascending: false }).limit(60);
-  if (error) return toast('Ошибка ленты: ' + error.message);
-  feed = data || [];
-  const { data: lk } = await sb.from('likes').select('track_id').eq('user_id', ME.id);
-  likesSet = new Set((lk || []).map(x => x.track_id));
+  $('feedList').innerHTML = '<div class="empty">Загружаю…</div>';
+  const { data: tracks } = await sb.from('tracks').select('*').order('created_at', { ascending: false }).limit(60);
+  feed = tracks || [];
+  const { data: people } = await sb.from('profiles').select('*').neq('id', ME.id).limit(40);
+  state.people = people || [];
+  const uid = ME.id;
+  const [lk, fl] = await Promise.all([
+    sb.from('likes').select('track_id').eq('user_id', uid),
+    sb.from('follows').select('followee').eq('follower', uid)
+  ]);
+  likes = new Set((lk.data || []).map(x => x.track_id));
+  follows = new Set((fl.data || []).map(x => x.followee));
   renderFeed();
 }
-function feedDebounce(){
-  clearTimeout(feedTimer);
-  feedTimer = setTimeout(() => renderFeed(), 220);
-}
-function renderFeed(){
-  const q = ($('feedSearch').value || '').trim().toLowerCase();
-  if (feedTab === 'tracks') {
-    $('feedList').style.display = 'block';
-    $('peopleList').style.display = 'none';
-    const list = feed.filter(t =>
-      !q || (t.title || '').toLowerCase().includes(q) ||
-      (t.artist || '').toLowerCase().includes(q) ||
-      (t.profiles?.name || '').toLowerCase().includes(q) ||
-      (t.profiles?.nick || '').toLowerCase().includes(q));
-    if (!list.length) {
-      $('feedList').innerHTML = '<div class="empty">Пока тихо... Загрузи первый трек в разделе «Моё»</div>';
-      return;
-    }
-    $('feedList').innerHTML = list.map(t => trackCard(t)).join('');
-  } else {
-    $('feedList').style.display = 'none';
-    $('peopleList').style.display = 'block';
-    renderPeople();
-  }
-}
-function trackCard(t){
-  const isMine = ME && t.user_id === ME.id;
-  return '<div class="card tcard">' +
-    (t.cover_url
-      ? '<img src="' + esc(t.cover_url) + '" onclick="playTrack(\'' + t.id + '\')">'
-      : '<div class="ico" style="width:56px;height:56px;border-radius:14px" onclick="playTrack(\'' + t.id + '\')">🎵</div>') +
-    '<div class="mid" onclick="openUser(\'' + t.user_id + '\')">' +
-      '<div class="tt">' + esc(t.title) + '</div>' +
-      '<div class="ta">' + esc(t.artist || 'Без исполнителя') + ' · ' + esc(t.profiles?.nick ? '@' + t.profiles.nick : '') + '</div>' +
-      '<div style="margin-top:4px">' +
-        (t.mood ? '<span class="chip">' + esc(t.mood) + '</span>' : '') +
-        (t.genre ? '<span class="chip">' + esc(t.genre) + '</span>' : '') +
-        (t.activity ? '<span class="chip">' + esc(t.activity) + '</span>' : '') +
-      '</div>' +
+const state = { people: [], q: '' };
+
+function trackCard(t, ctx){
+  const mine = ME && t.user_id === ME.id;
+  return '<div class="card track-card">' +
+    '<img class="track-art" src="' + esc(t.cover_url) + '" onerror="this.style.visibility=\'hidden\'" onclick="playTrack(\'' + t.id + '\')">' +
+    '<div class="track-info" onclick="playTrack(\'' + t.id + '\')">' +
+      '<div class="track-title">' + esc(t.title) + '</div>' +
+      '<div class="track-artist">' + esc(t.artist || 'Неизвестный исполнитель') + '</div>' +
+      '<div class="track-meta">▶ ' + (t.plays || 0) + (t.mood ? ' · ' + esc(t.mood) : '') + (t.genre ? ' · ' + esc(t.genre) : '') + '</div>' +
     '</div>' +
-    '<div class="acts">' +
-      '<button class="ico' + (likesSet.has(t.id) ? ' liked' : '') + '" onclick="toggleLike(\'' + t.id + '\')">❤</button>' +
-      '<span class="small" id="lk_' + t.id + '">' + (t.likes_count || 0) + '</span>' +
-      '<button class="del" onclick="showLyrics(\'' + t.id + '\')">📝</button>' +
-      (isMine ? '<button class="del" onclick="delTrack(\'' + t.id + '\')">🗑</button>' : '') +
+    '<div class="track-actions">' +
+      '<div class="act-row">' +
+        '<button class="play-mini" onclick="playTrack(\'' + t.id + '\')">▶</button>' +
+        '<span class="del" style="font-size:18px;cursor:pointer" onclick="toggleLike(\'' + t.id + '\')">' + (likes.has(t.id) ? '❤️' : '🤍') + '</span>' +
+        (mine ? '<span class="del" onclick="delTrack(\'' + t.id + '\')">🗑</span>' : '') +
+      '</div>' +
+      (ctx ? '<span class="chip">' + esc(ctx) + '</span>' : '') +
     '</div>' +
   '</div>';
 }
-function switchFeedTab(tab){
-  feedTab = tab;
-  $('tabTracks').classList.toggle('on', tab === 'tracks');
-  $('tabPeople').classList.toggle('on', tab === 'people');
+
+function personCard(p){
+  return '<div class="card person-card">' +
+    '<img class="avatar" src="' + esc(p.avatar_url) + '" onerror="this.style.visibility=\'hidden\'">' +
+    '<div class="track-info" onclick="openUser(\'' + p.id + '\')">' +
+      '<div class="track-title">' + esc(p.name || 'Без имени') + '</div>' +
+      '<div class="track-artist">@' + esc(p.nick) + '</div>' +
+    '</div>' +
+    '<button class="btn sm ' + (follows.has(p.id) ? 'ghost' : '') + '" onclick="toggleFollow(\'' + p.id + '\')">' +
+      (follows.has(p.id) ? 'Отписаться' : 'Подписаться') + '</button>' +
+  '</div>';
+}
+
+function renderFeed(){
+  const q = state.q.toLowerCase();
+  if (state.tab === 'p') {
+    const list = state.people.filter(p =>
+      (p.name || '').toLowerCase().includes(q) || (p.nick || '').includes(q));
+    $('feedList').innerHTML = list.length
+      ? list.map(personCard).join('')
+      : '<div class="empty">Никого не найдено</div>';
+    return;
+  }
+  const list = feed.filter(t =>
+    (t.title || '').toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q));
+  $('feedList').innerHTML = list.length
+    ? list.map(t => trackCard(t)).join('')
+    : '<div class="empty">Пока тихо... Загрузи первый трек в разделе «Моё»</div>';
+}
+state.tab = 't';
+
+function feedTab(tab){
+  state.tab = tab;
+  $('tabT').classList.toggle('on', tab === 't');
+  $('tabP').classList.toggle('on', tab === 'p');
   renderFeed();
 }
-async function renderPeople(){
-  const { data, error } = await sb.from('profiles').select('*').neq('id', ME.id).limit(50);
-  if (error) return;
-  people = data || [];
-  const { data: fl } = await sb.from('follows').select('following').eq('follower', ME.id);
-  followsSet = new Set((fl || []).map(x => x.following));
-  const q = ($('feedSearch').value || '').trim().toLowerCase();
-  const list = people.filter(p => !q ||
-    (p.name || '').toLowerCase().includes(q) || (p.nick || '').toLowerCase().includes(q));
-  $('peopleList').innerHTML = list.length
-    ? list.map(p =>
-      '<div class="card pcard">' +
-        (p.avatar_url ? '<img src="' + esc(p.avatar_url) + '" onclick="openUser(\'' + p.id + '\')">'
-                      : '<div class="ico" onclick="openUser(\'' + p.id + '\')">👤</div>') +
-        '<div class="mid" style="flex:1;cursor:pointer" onclick="openUser(\'' + p.id + '\')">' +
-          '<div class="tt">' + esc(p.name) + '</div>' +
-          '<div class="ta">@' + esc(p.nick) + '</div>' +
-        '</div>' +
-        '<button class="ico' + (followsSet.has(p.id) ? ' liked' : '') + '" onclick="toggleFollow(\'' + p.id + '\')">✚</button>' +
-      '</div>').join('')
-    : '<div class="empty">Пока только ты. Позови друзей!</div>';
-}
+
+/* дебаунс поиска — меньше лишних перерисовок, меньше лагов */
+let searchT = null;
+$('feedSearch').addEventListener('input', e => {
+  clearTimeout(searchT);
+  searchT = setTimeout(() => { state.q = e.target.value; renderFeed(); }, 250);
+});
+
+/* ---------- лайки и подписки ---------- */
 async function toggleLike(id){
-  if (likesSet.has(id)) {
+  if (likes.has(id)) {
+    likes.delete(id);
     await sb.from('likes').delete().eq('user_id', ME.id).eq('track_id', id);
-    likesSet.delete(id);
   } else {
+    likes.add(id);
     await sb.from('likes').insert({ user_id: ME.id, track_id: id });
-    likesSet.add(id);
     const t = feed.find(x => x.id === id);
     if (t && t.user_id !== ME.id)
-      sb.from('notifications').insert({ user_id: t.user_id, text: ME.name + ' лайкнул «' + t.title + '»' });
+      await sb.from('notifications').insert({ user_id: t.user_id, text: ME.name + ' лайкнул твой трек «' + t.title + '» ❤️' });
   }
-  const el = document.querySelector('[onclick="toggleLike(\'' + id + '\')"]');
-  if (el) el.classList.toggle('liked', likesSet.has(id));
-  const { count } = await sb.from('likes').select('*', { count: 'exact', head: true }).eq('track_id', id);
-  const lbl = $('lk_' + id);
-  if (lbl) lbl.textContent = count || 0;
+  renderFeed();
+}
+async function toggleFollow(id){
+  if (follows.has(id)) {
+    follows.delete(id);
+    await sb.from('follows').delete().eq('follower', ME.id).eq('followee', id);
+  } else {
+    follows.add(id);
+    await sb.from('follows').insert({ follower: ME.id, followee: id });
+    await sb.from('notifications').insert({ user_id: id, text: ME.name + ' подписался на тебя 🎉' });
+  }
+  renderFeed();
+}
+
+/* ---------- профиль другого человека ---------- */
+async function openUser(id){
+  const { data: p } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
+  if (!p) return toast('Профиль не найден');
+  const { data: tr } = await sb.from('tracks').select('*').eq('user_id', id).order('created_at', { ascending: false });
+  const { count: fans } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('followee', id);
+  const tracks = tr || [];
+  const plays = tracks.reduce((s, t) => s + (t.plays || 0), 0);
+  $('userCard').innerHTML =
+    '<div class="row">' +
+      '<img class="avatar" src="' + esc(p.avatar_url) + '" onerror="this.style.visibility=\'hidden\'">' +
+      '<div><div style="font-weight:800;font-size:18px">' + esc(p.name || '?') + '</div>' +
+      '<div style="color:var(--acc2);font-size:13px">@' + esc(p.nick) + '</div></div>' +
+    '</div>' +
+    '<div class="stat-row" style="margin-top:12px">' +
+      '<div class="stat"><b>' + tracks.length + '</b><span>треков</span></div>' +
+      '<div class="stat"><b>' + plays + '</b><span>прослушиваний</span></div>' +
+      '<div class="stat"><b>' + (fans || 0) + '</b><span>подписчиков</span></div>' +
+    '</div>' +
+    '<button class="btn" style="margin-top:12px" onclick="toggleFollow(\'' + id + '\');openUser(\'' + id + '\')">' +
+      (follows.has(id) ? 'Отписаться' : 'Подписаться') + '</button>';
+  $('userTracks').innerHTML = tracks.length ? tracks.map(t => trackCard(t)).join('') : '';
+  go('user');
+}
+
+/* ---------- публикация трека ---------- */
+let pubAudio = null, pubCover = null;
+$('fAudio').addEventListener('change', e => {
+  pubAudio = e.target.files[0] || null;
+  $('audioName').textContent = pubAudio ? pubAudio.name : 'Файл не выбран';
+});
+$('fCover').addEventListener('change', e => {
+  pubCover = e.target.files[0] || null;
+  $('coverName').textContent = pubCover ? pubCover.name : 'Файл не выбран';
+});
+function openUpload(){ openM('mUpload'); }
+
+async function publishTrack(){
+  if (!pubAudio) return toast('Выбери аудиофайл');
+  const title = $('upTitle').value.trim();
+  if (!title) return toast('Введи название');
+
+  /* лимит публикаций по подписке */
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0,0,0,0);
+  const { count: monthCount } = await sb.from('tracks')
+    .select('*', { count: 'exact', head: true })
+    .eq('user_id', ME.id).gte('created_at', monthStart.toISOString());
+  const limit = ME.sub_plan === 'Slowman' ? null : (ME.sub_plan === 'Змей' ? 10 : 2);
+  if (limit !== null && (monthCount || 0) >= limit)
+    return toast('Лимит публикаций: ' + limit + ' в месяц. Оформи подписку ⭐');
+
+  toast('Загружаю…');
+  const uid = ME.id;
+  const fid = crypto.randomUUID();
+  const up = await sb.storage.from('tracks').upload(uid + '/' + fid + '.mp3', pubAudio, { upsert: true });
+  if (up.error) { toast('Ошибка загрузки аудио: ' + up.error.message); return; }
+  const { data: au } = sb.storage.from('tracks').getPublicUrl(uid + '/' + fid + '.mp3');
+
+  let covUrl = null;
+  if (pubCover) {
+    const cid = crypto.randomUUID();
+    const uc = await sb.storage.from('tracks').upload(uid + '/' + cid + '.jpg', pubCover, { upsert: true });
+    if (!uc.error) { const { data: co } = sb.storage.from('tracks').getPublicUrl(uid + '/' + cid + '.jpg'); covUrl = co.publicUrl; }
+  }
+
+  const ins = await sb.from('tracks').insert({
+    user_id: uid, title: title,
+    artist: $('upArtist').value.trim() || ME.name,
+    mood: $('upMood').value === '—' ? null : $('upMood').value,
+    genre: $('upGenre').value === '—' ? null : $('upGenre').value,
+    activity: $('upAct').value === '—' ? null : $('upAct').value,
+    audio_url: au.publicUrl, cover_url: covUrl
+  }).select().single();
+  if (ins.error) { toast('Ошибка публикации: ' + ins.error.message); return; }
+  feed.unshift(ins.data);
+  closeM('mUpload');
+  pubAudio = pubCover = null;
+  toast('Опубликовано! 🎵');
+  renderFeed();
+  loadMine();
 }
 async function delTrack(id){
-  if (!confirm('Удалить трек?')) return;
-  const t = feed.find(x => x.id === id);
-  if (t && t.audio_url) {
-    const path = t.audio_url.split('/tracks/')[1];
-    if (path) await sb.storage.from('tracks').remove([path]);
-  }
-  await sb.from('tracks').delete().eq('id', id).eq('user_id', ME.id);
-  loadFeed();
+  await sb.from('tracks').delete().eq('id', id);
+  feed = feed.filter(t => t.id !== id);
+  renderFeed(); loadMine();
+  toast('Трек удалён');
 }
 
-/* ==================== ПРОСЛУШИВАНИЕ ==================== */
-function openUser(uid){
-  const u = people.find(p => p.id === uid) || (feed.find(t => t.user_id === uid)?.profiles);
-  sb.from('profiles').select('*').eq('id', uid).single().then(async ({ data: p }) => {
-    if (!p) return;
-    $('uAva').src = p.avatar_url || '';
-    $('uName').textContent = p.name || '';
-    $('uNick').textContent = '@' + (p.nick || '');
-    const { data: tr } = await sb.from('tracks').select('*, profiles(name,nick,avatar_url)')
-      .eq('user_id', uid).order('created_at', { ascending: false });
-    const { count: pc } = await sb.from('plays').select('*', { count: 'exact', head: true })
-      .in('track_id', (tr || []).map(t => t.id).concat(['00000000-0000-0000-0000-000000000000']));
-    const { count: sc } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('following', uid);
-    $('uTracks').textContent = (tr || []).length;
-    $('uPlays').textContent = pc || 0;
-    $('uSubs').textContent = sc || 0;
-    $('uTrackList').innerHTML = (tr || []).map(t => trackCard(t)).join('') || '<div class="empty">Треков пока нет</div>';
-    const f = followsSet.has(uid);
-    $('btnFollow').textContent = f ? 'Отписаться' : 'Подписаться';
-    $('btnFollow').dataset.uid = uid;
-    showScreen('userScr');
-  });
-}
-async function toggleFollow(){
-  const uid = $('btnFollow').dataset.uid;
-  if (!uid) return;
-  if (followsSet.has(uid)) {
-    await sb.from('follows').delete().eq('follower', ME.id).eq('following', uid);
-    followsSet.delete(uid);
-    $('btnFollow').textContent = 'Подписаться';
-  } else {
-    await sb.from('follows').insert({ follower: ME.id, following: uid });
-    followsSet.add(uid);
-    $('btnFollow').textContent = 'Отписаться';
-    sb.from('notifications').insert({ user_id: uid, text: ME.name + ' подписался на тебя' });
-  }
-  if (feedTab === 'people') renderPeople();
-}
-
-/* ==================== ПЛЕЕР ==================== */
+/* ---------- плеер ---------- */
+const audio = $('audio');
 function playTrack(id){
-  const t = feed.find(x => x.id === id) ||
-    (document.querySelector('.tcard') && null);
+  const t = feed.find(x => x.id === id) || myFeedCache.find(x => x.id === id);
   if (!t) return;
-  curTrackId = id;
-  const a = $('audio');
-  a.src = t.audio_url;
+  currentTrack = t;
   $('pArt').src = t.cover_url || '';
-  $('pTit').textContent = t.title;
-  $('pSub').textContent = t.artist || (t.profiles?.name || '');
-  $('player').style.display = 'block';
-  a.play().then(() => { playing = true; $('btnPlay').textContent = '⏸'; });
-  sb.from('plays').insert({ track_id: id, user_id: ME.id });
+  $('pTitle').textContent = t.title;
+  $('pArtist').textContent = t.artist || '';
+  audio.src = t.audio_url;
+  audio.play().catch(() => {});
+  $('pPlay').textContent = '⏸';
+  $('player').classList.add('on');
+  sb.from('tracks').select('plays').eq('id', id).single()
+    .then(r => { if (r.data) sb.from('tracks').update({ plays: (r.data.plays || 0) + 1 }).eq('id', id); })
+    .catch(() => {});
 }
+let myFeedCache = [];
+const _loadMine = loadMine;
+loadMine = async function(){ myFeedCache = await _loadMine(); return myFeedCache; };
+
 function togglePlay(){
-  const a = $('audio');
-  if (!a.src) return;
-  if (playing) { a.pause(); playing = false; $('btnPlay').textContent = '▶'; }
-  else { a.play(); playing = true; $('btnPlay').textContent = '⏸'; }
+  if (!currentTrack) return;
+  if (audio.paused) { audio.play(); $('pPlay').textContent = '⏸'; }
+  else { audio.pause(); $('pPlay').textContent = '▶'; }
 }
 function toggleShuffle(){
-  shuffleOn = !shuffleOn;
-  $('btnShuffle').classList.toggle('act', shuffleOn);
+  isShuffle = !isShuffle;
+  $('pShuffle').style.opacity = isShuffle ? '1' : '.5';
+  toast(isShuffle ? 'Шаффл включён 🔀' : 'Шаффл выключен');
 }
-$('audio') && $('audio').addEventListener('timeupdate', () => {
-  const a = $('audio');
-  if (!a.duration) return;
-  $('barFill').style.width = (a.currentTime / a.duration * 100) + '%';
-  $('tCur').textContent = fmt(a.currentTime);
-  $('tDur').textContent = fmt(a.duration);
+audio.addEventListener('timeupdate', () => {
+  if (!audio.duration) return;
+  $('pFill').style.width = (audio.currentTime / audio.duration * 100) + '%';
 });
-$('audio') && $('audio').addEventListener('ended', () => {
-  if (shuffleOn && feed.length) {
-    let n;
-    do { n = feed[Math.floor(Math.random() * feed.length)]; } while (n.id === curTrackId && feed.length > 1);
-    playTrack(n.id);
-  } else { playing = false; $('btnPlay').textContent = '▶'; }
+audio.addEventListener('ended', () => {
+  const list = feed.length ? feed : myFeedCache;
+  let idx = list.findIndex(t => t.id === currentTrack.id);
+  if (isShuffle) idx = Math.floor(Math.random() * list.length);
+  else idx = (idx + 1) % list.length;
+  if (list[idx]) playTrack(list[idx].id);
 });
-/* Перемотка: тап и перетаскивание */
+
+/* перемотка: тап и перетаскивание */
 (function(){
-  const bar = $('bar');
-  if (!bar) return;
+  const bar = $('pBar');
   let seeking = false;
   const seekTo = e => {
-    const a = $('audio');
-    if (!a || !a.duration) return;
+    if (!audio.duration) return;
     const r = bar.getBoundingClientRect();
     const p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    a.currentTime = p * a.duration;
+    audio.currentTime = p * audio.duration;
   };
   bar.addEventListener('pointerdown', e => { seeking = true; seekTo(e); });
-  window.addEventListener('pointermove', e => { if (seeking) seekTo(e); });
-  window.addEventListener('pointerup', () => { seeking = false; });
+  window.addEventListener('pointermove', e => { if (seeking) seekTo(e); }, { passive: true });
+  window.addEventListener('pointerup', () => { seeking = false; }, { passive: true });
 })();
 
-/* ==================== ТЕКСТ ПЕСНИ v2 ==================== */
+/* ---------- ТЕКСТ ПЕСНИ v2 (LRCLIB + кэш + чистка названия) ---------- */
 function cleanTitle(s){
   return (s || '')
     .replace(/\(([^)]*(official|video|audio|lyrics?|remix|live|hd|4k|mv)[^)]*)\)/gi, '')
@@ -963,11 +938,11 @@ function cleanTitle(s){
     .trim();
 }
 async function showLyrics(id){
-  const t = feed.find(x => x.id === id);
+  const t = (feed.find(x => x.id === id) || myFeedCache.find(x => x.id === id));
   if (!t) return;
   $('lyrTitle').textContent = t.title + (t.artist ? ' — ' + t.artist : '');
   $('lyrText').textContent = 'Ищу текст…';
-  openModal('lyrModal');
+  openM('mLyrics');
 
   const cacheKey = 'lyr_' + t.id;
   const cached = localStorage.getItem(cacheKey);
@@ -977,12 +952,10 @@ async function showLyrics(id){
   const api = 'https://lrclib.net/api/';
   const tries = [];
   if (t.artist)
-    tries.push(api + 'get?artist_name=' + encodeURIComponent(t.artist) +
-      '&track_name=' + encodeURIComponent(title));
+    tries.push(api + 'get?artist_name=' + encodeURIComponent(t.artist) + '&track_name=' + encodeURIComponent(title));
   const dash = title.split(/\s+[-–—]\s+/);
   if (!t.artist && dash.length === 2)
-    tries.push(api + 'get?artist_name=' + encodeURIComponent(dash[0].trim()) +
-      '&track_name=' + encodeURIComponent(dash[1].trim()));
+    tries.push(api + 'get?artist_name=' + encodeURIComponent(dash[0].trim()) + '&track_name=' + encodeURIComponent(dash[1].trim()));
   tries.push(api + 'search?q=' + encodeURIComponent(title + (t.artist ? ' ' + t.artist : '')));
   tries.push(api + 'search?q=' + encodeURIComponent(title));
 
@@ -996,308 +969,253 @@ async function showLyrics(id){
       if (hit && hit.plainLyrics) { lyr = hit.plainLyrics; break; }
     }
   } catch (_) {}
-
   const result = lyr || 'Текст не найден для «' + title + '»';
   if (lyr) localStorage.setItem(cacheKey, lyr);
   $('lyrText').textContent = result;
 }
 
-/* ==================== ЗАГРУЗКА ТРЕКА ==================== */
-async function publish(){
-  const f = $('upAudio').files[0];
-  if (!f) return toast('Выбери аудио');
-  const title = $('upTitle').value.trim();
-  if (!title) return toast('Впиши название');
+/* ---------- волна ---------- */
+function resetWave(){ $('wType').value = ''; $('wMood').value = ''; $('wAct').value = ''; renderWave([]); }
+async function runWave(){
+  const ty = $('wType').value, mo = $('wMood').value, ac = $('wAct').value;
+  let { data } = await sb.from('tracks').select('*').order('created_at', { ascending: false }).limit(120);
+  let list = data || [];
+  if (ty) list = list.filter(t => t.genre === ty || t.activity === ty);
+  if (mo) list = list.filter(t => t.mood === mo);
+  if (ac) list = list.filter(t => t.activity === ac);
+  list.sort(() => Math.random() - 0.5);
+  renderWave(list);
+}
+function renderWave(list){
+  $('waveList').innerHTML = list.length
+    ? list.map(t => trackCard(t)).join('')
+    : '<div class="empty">Подходящих треков нет. Ослабь фильтры или разметь настроение у треков при загрузке</div>';
+}
 
-  /* Лимиты подписки */
-  if (ME.plan === 'none') {
-    const { count } = await sb.from('tracks').select('*', { count: 'exact', head: true }).eq('user_id', ME.id);
-    if ((count || 0) >= 3) return toast('Без подписки — 3 трека всего. Смотри раздел «Подписка»');
-  }
-  if (ME.plan === 'zmey') {
-    const mStart = new Date(); mStart.setDate(1); mStart.setHours(0, 0, 0, 0);
-    const { count } = await sb.from('tracks').select('*', { count: 'exact', head: true })
-      .eq('user_id', ME.id).gte('created_at', mStart.toISOString());
-    if ((count || 0) >= 10) return toast('Лимит «Змей»: 10 публикаций в месяц');
-  }
-  if (ME.plan === 'slowman') {
-    const { count } = await sb.from('tracks').select('*', { count: 'exact', head: true }).eq('user_id', ME.id);
-    if ((count || 0) >= 18) return toast('Лимит «Slowman»: 18 публикаций на всё время');
-  }
+/* ---------- статистика ---------- */
+async function openStats(){
+  const tracks = myFeedCache.length ? myFeedCache : await loadMine();
+  const { count: fans } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('followee', ME.id);
+  $('stTracks').textContent = tracks.length;
+  $('stPlays').textContent = tracks.reduce((s, t) => s + (t.plays || 0), 0);
+  $('stFans').textContent = fans || 0;
+  const sorted = [...tracks].sort((a, b) => (b.plays || 0) - (a.plays || 0));
+  $('stList').innerHTML = sorted.length
+    ? sorted.map(t => trackCard(t)).join('')
+    : '<div class="empty">Нет треков для статистики</div>';
+  go('stats');
+}
 
-  $('btnPublish').disabled = true;
+/* ---------- уведомления ---------- */
+async function openNotif(){
+  const { data } = await sb.from('notifications').select('*').eq('user_id', ME.id).order('created_at', { ascending: false }).limit(40);
+  const list = data || [];
+  $('notifList').innerHTML = list.length
+    ? list.map(n => '<div class="notif' + (n.read ? '' : ' unread') + '">' + esc(n.text) + '</div>').join('')
+    : '<p style="color:var(--mut);font-size:13px">Пока нет уведомлений</p>';
+  $('notifBadge').style.display = 'none';
+  if (list.length) await sb.from('notifications').update({ read: true }).eq('user_id', ME.id).eq('read', false);
+  go('notif');
+}
+
+/* ---------- понравившиеся ---------- */
+async function openLiked(){
+  const { data: lk } = await sb.from('likes').select('track_id').eq('user_id', ME.id);
+  const ids = (lk || []).map(x => x.track_id);
+  if (!ids.length) { $('likedList').innerHTML = '<div class="empty">Пусто. Поставь лайк чему-нибудь в ленте</div>'; return go('liked'); }
+  const { data } = await sb.from('tracks').select('*').in('id', ids);
+  $('likedList').innerHTML = (data || []).map(t => trackCard(t)).join('');
+  go('liked');
+}
+
+/* ---------- профиль: редактирование ---------- */
+let edAva = null, edCov = null;
+$('fAva').addEventListener('change', e => { edAva = e.target.files[0] || null; $('avaName').textContent = edAva ? edAva.name : 'Не выбрана'; });
+$('fCov').addEventListener('change', e => { edCov = e.target.files[0] || null; $('covName').textContent = edCov ? edCov.name : 'Не выбран'; });
+function openEditProfile(){
+  $('edName').value = ME.name || '';
+  $('edNick').value = ME.nick || '';
+  openM('mProfile');
+}
+async function saveProfile(){
+  const name = $('edName').value.trim(), nick = $('edNick').value.trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(nick)) return toast('Ник: латиница, цифры, от 3 символов');
+  const patch = { name, nick };
   const uid = ME.id;
-  const safe = n => Date.now() + '_' + n.replace(/[^\w.\-]/g, '_');
-
-  const ap = uid + '/' + safe(f.name);
-  let up = await sb.storage.from('tracks').upload(ap, f, { upsert: true });
-  if (up.error) {
-    $('btnPublish').disabled = false;
-    return toast('Не удалось загрузить аудио: ' + up.error.message);
+  if (edAva) {
+    await sb.storage.from('tracks').upload(uid + '/ava_' + Date.now() + '.jpg', edAva, { upsert: true });
+    const { data } = sb.storage.from('tracks').getPublicUrl(uid + '/ava_' + Date.now() + '.jpg');
+    patch.avatar_url = data.publicUrl;
   }
-  const audio_url = sb.storage.from('tracks').getPublicUrl(ap).data.publicUrl;
-
-  let cover_url = null;
-  const cv = $('upCover').files[0];
-  if (cv) {
-    const cp = uid + '/' + safe(cv.name);
-    const up2 = await sb.storage.from('covers').upload(cp, cv, { upsert: true });
-    if (!up2.error) cover_url = sb.storage.from('covers').getPublicUrl(cp).data.publicUrl;
+  if (edCov) {
+    await sb.storage.from('tracks').upload(uid + '/cov_' + Date.now() + '.jpg', edCov, { upsert: true });
+    const { data } = sb.storage.from('tracks').getPublicUrl(uid + '/cov_' + Date.now() + '.jpg');
+    patch.cover_url = data.publicUrl;
   }
-
-  const ins = await sb.from('tracks').insert({
-    user_id: uid, title, artist: $('upArtist').value.trim(),
-    audio_url, cover_url,
-    mood: $('upMood').value || null,
-    genre: $('upGenre').value || null,
-    activity: $('upAct').value || null
-  });
-  $('btnPublish').disabled = false;
-  if (ins.error) return toast('Ошибка публикации: ' + ins.error.message);
-  closeModal('uploadModal');
-  toast('Трек опубликован!');
-  $('upAudio').value = ''; $('upCover').value = ''; $('upTitle').value = ''; $('upArtist').value = '';
-  loadFeed();
+  const { error } = await sb.from('profiles').update(patch).eq('id', uid);
+  if (error) return toast('Ошибка: ' + error.message);
+  ME = { ...ME, ...patch };
+  closeM('mProfile');
+  toast('Профиль сохранён');
+  loadMine();
 }
 
-/* ==================== ВОЛНА ==================== */
-function runWave(){
-  const mood = $('wMood').value, genre = $('wGenre') ? $('wGenre').value : '', act = $('wAct').value;
-  const list = feed.filter(t =>
-    (!mood || t.mood === mood) && (!genre || t.genre === genre) && (!act || t.activity === act));
-  if (!list.length) {
-    $('waveList').innerHTML = '<div class="empty">Подходящих треков нет. Ослабь фильтры или разметь настроение у треков при загрузке</div>';
-    return;
+/* ---------- подписка ---------- */
+async function buySub(plan, price){
+  const total = myCards.reduce((s, c) => s + Number(c.balance || 0), 0);
+  if (total < price) return toast('Нужно ' + price + ' FS, у тебя ' + total + ' FS');
+  /* списываем с карт по порядку */
+  let need = price;
+  for (const c of myCards) {
+    if (need <= 0) break;
+    const take = Math.min(Number(c.balance || 0), need);
+    if (take > 0) {
+      await sb.from('cards').update({ balance: Number(c.balance) - take }).eq('id', c.id);
+      await sb.from('transactions').insert({ from_user: ME.id, to_user: null, amount: take, kind: 'sub:' + plan, card_id: c.id });
+      need -= take; c.balance = Number(c.balance) - take;
+    }
   }
-  list.sort(() => Math.random() - .5);
-  $('waveList').innerHTML = list.map(t => trackCard(t)).join('');
+  const { error } = await sb.from('profiles').update({ sub_plan: plan }).eq('id', ME.id);
+  if (error) return toast('Ошибка: ' + error.message);
+  ME.sub_plan = plan;
+  toast('Подписка «' + plan + '» оформлена! ⭐');
+  loadWallet(); loadMine();
 }
-function resetWave(){
-  $('wMood').value = ''; $('wAct').value = '';
-  $('waveList').innerHTML = '';
+async function cancelSub(){
+  await sb.from('profiles').update({ sub_plan: null }).eq('id', ME.id);
+  ME.sub_plan = null;
+  toast('Подписка отменена');
+  loadMine();
 }
 
-/* ==================== КАРТЫ И ВАЛЮТА ==================== */
+/* ---------- карты и кошелёк ---------- */
 async function loadWallet(){
-  const { data } = await sb.from('cards').select('*').order('created_at');
+  const { data } = await sb.from('cards').select('*').eq('user_id', ME.id).order('created_at');
   myCards = data || [];
-  $('walletTotal').textContent = myCards.reduce((s, c) => s + (c.balance || 0), 0);
-  renderCards();
-  const { data: tx } = await sb.from('transactions').select('*').order('created_at', { ascending: false }).limit(30);
-  $('txList').innerHTML = (tx || []).map(x =>
-    '<div class="card" style="padding:10px 14px;display:flex;justify-content:space-between">' +
-    '<span>' + esc(x.kind || '') + (x.note ? ' · ' + esc(x.note) : '') + '</span>' +
-    '<span style="font-weight:700;color:' + (x.amount >= 0 ? 'var(--ok)' : 'var(--danger)') + '">' +
-    (x.amount >= 0 ? '+' : '') + x.amount + ' FS</span></div>').join('')
-    || '<div class="empty">Операций пока нет</div>';
-}
-function renderCards(){
-  $('cardsList').innerHTML = myCards.map((c, i) =>
-    '<div class="fscard" data-theme="' + esc(c.theme) + '" onclick="this.classList.toggle(\'flip\')">' +
-      '<div class="inner">' +
-        '<div class="face front"><div class="bnum">FluxSlow · ' + (i + 1) + '</div><div style="font-size:24px;font-weight:800">' + c.balance + ' FS</div></div>' +
-        '<div class="face back"><div style="font-size:13px;color:#9db">Тема: ' + esc(c.theme) + '</div><div style="font-size:15px">Покрути карту пальцем</div></div>' +
+  const total = myCards.reduce((s, c) => s + Number(c.balance || 0), 0);
+  $('walTotal').textContent = total + ' FS';
+  const themes = {
+    'default': ['Классика', 'fs-theme-default'],
+    'Змей': ['Змей', 'fs-theme-snake'],
+    'Хэллоуин': ['Хэллоуин', 'fs-theme-halloween'],
+    'Горыныч': ['Горыныч', 'fs-theme-gorynych'],
+    'Новый год': ['Новый год', 'fs-theme-ny']
+  };
+  $('cardList').innerHTML = myCards.map((c, i) => {
+    const th = themes[c.theme || 'default'] || themes['default'];
+    return '<div class="fs-card" id="fc' + i + '" onclick="this.classList.toggle(\'flip\')">' +
+      '<div class="fs-inner">' +
+        '<div class="fs-face ' + th[1] + '">' +
+          '<div class="row between"><b>FluxSlow</b><span>💳</span></div>' +
+          '<div class="fs-bal">' + Number(c.balance) + ' FS</div>' +
+          '<div class="fs-id">' + th[0] + ' · карта ' + (i + 1) + ' · покрути карту пальцем</div>' +
+        '</div>' +
+        '<div class="fs-face back ' + th[1] + '">' +
+          '<div class="row between"><b>FS Card</b><span>' + (i + 1) + '</span></div>' +
+          '<div class="fs-id" style="word-break:break-all">' + c.id + '</div>' +
+        '</div>' +
       '</div>' +
-    '</div>').join('');
+    '</div>';
+  }).join('');
+  /* транзакции */
+  const { data: tx } = await sb.from('transactions').select('*')
+    .or('from_user.eq.' + ME.id + ',to_user.eq.' + ME.id)
+    .order('created_at', { ascending: false }).limit(20);
+  $('txList').innerHTML = (tx && tx.length)
+    ? tx.map(t => '<div class="notif"><span>' + esc(t.kind || 'операция') + '</span><span style="margin-left:auto;font-weight:700;color:var(--acc2)">' +
+        (t.from_user === ME.id ? '−' : '+') + Number(t.amount) + ' FS</span></div>').join('')
+    : '<p style="color:var(--mut);font-size:13px">Операций пока нет</p>';
 }
 async function createCard(){
   if (myCards.length >= 3) return toast('Максимум 3 карты');
-  const total = myCards.reduce((s, c) => s + (c.balance || 0), 0);
-  if (myCards.length >= 1 && total < 8) return toast('Нужен суммарный баланс от 8 FS');
-  if (myCards.length >= 1 && total < 8) return;
-  const { data, error } = await sb.from('cards').insert({ user_id: ME.id, balance: myCards.length ? 0 : 5 }).select().single();
+  const total = myCards.reduce((s, c) => s + Number(c.balance || 0), 0);
+  if (myCards.length > 0 && total < 8) return toast('Нужна сумма от 8 FS на картах');
+  const theme = myCards.length === 0 ? 'default' : (ME.sub_plan === 'Змей' ? 'Змей' : (ME.sub_plan === 'Slowman' ? 'Хэллоуин' : 'default'));
+  const { data, error } = await sb.from('cards').insert({ user_id: ME.id, balance: myCards.length === 0 ? 10 : 0, theme }).select().single();
   if (error) return toast('Ошибка: ' + error.message);
-  await sb.from('transactions').insert({ user_id: ME.id, kind: 'Карта', amount: myCards.length ? 0 : 5, note: 'Новая карта' });
+  myCards.push(data);
+  toast('Карта создана!');
   loadWallet();
 }
 function openTransfer(){
   if (!myCards.length) return toast('Сначала создай карту');
-  $('tfFrom').innerHTML = myCards.map(c => '<option value="' + c.id + '">Карта · ' + c.balance + ' FS</option>').join('');
-  $('tfBalLbl').textContent = 'Баланс: ' + myCards[0].balance + ' FS';
-  $('tfFrom').onchange = () => {
-    const c = myCards.find(x => x.id === $('tfFrom').value);
-    $('tfBalLbl').textContent = 'Баланс: ' + (c ? c.balance : 0) + ' FS';
-  };
-  openModal('transferModal');
+  $('trCard').innerHTML = myCards.map((c, i) => '<option value="' + i + '">Карта ' + (i + 1) + '</option>').join('');
+  $('trBal').textContent = 'Баланс: ' + Number(myCards[0].balance) + ' FS';
+  $('trCard').onchange = () => { $('trBal').textContent = 'Баланс: ' + Number(myCards[$('trCard').value].balance) + ' FS'; };
+  openM('mTransfer');
 }
 async function doTransfer(){
-  const from = myCards.find(c => c.id === $('tfFrom').value);
-  const amt = parseInt($('tfAmount').value) || 0;
-  const nick = $('tfNick').value.trim().toLowerCase();
-  if (!from || amt <= 0) return toast('Выбери карту и сумму');
-  if (from.balance < amt) return toast('Недостаточно FS на карте');
-  const { data: target } = await sb.from('profiles').select('id').eq('nick', nick).maybeSingle();
-  if (!target) return toast('Получатель с таким ником не найден');
-  await sb.from('cards').update({ balance: from.balance - amt }).eq('id', from.id);
-  const { data: tc } = await sb.from('cards').select('*').eq('user_id', target.id).order('created_at').limit(1);
-  if (tc && tc.length)
-    await sb.from('cards').update({ balance: tc[0].balance + amt }).eq('id', tc[0].id);
-  else
-    await sb.from('cards').insert({ user_id: target.id, balance: amt });
-  await sb.from('transactions').insert({ user_id: ME.id, kind: 'Перевод', amount: -amt, note: 'к @' + nick });
-  await sb.from('transactions').insert({ user_id: target.id, kind: 'Перевод', amount: amt, note: 'от @' + ME.nick });
-  closeModal('transferModal');
-  toast('Переведено ' + amt + ' FS');
+  const c = myCards[$('trCard').value];
+  const amount = Number($('trAmt').value);
+  const nick = $('trNick').value.trim().toLowerCase();
+  if (!c || !amount || amount <= 0) return toast('Проверь сумму');
+  if (Number(c.balance) < amount) return toast('Недостаточно FS на карте');
+  const { data: dest } = await sb.from('profiles').select('*').eq('nick', nick).maybeSingle();
+  if (!dest) return toast('Получатель не найден');
+  if (dest.id === ME.id) return toast('Нельзя переводить себе');
+  await sb.from('cards').update({ balance: Number(c.balance) - amount }).eq('id', c.id);
+  const { data: dcards } = await sb.from('cards').select('*').eq('user_id', dest.id);
+  if (dcards && dcards.length) {
+    await sb.from('cards').update({ balance: Number(dcards[0].balance) + amount }).eq('id', dcards[0].id);
+  }
+  await sb.from('transactions').insert({ from_user: ME.id, to_user: dest.id, amount, kind: 'перевод', card_id: c.id });
+  await sb.from('notifications').insert({ user_id: dest.id, text: ME.name + ' перевёл тебе ' + amount + ' FS 💸' });
+  closeM('mTransfer');
+  toast('Переведено ' + amount + ' FS');
   loadWallet();
 }
 async function dailyBonus(){
-  const today = new Date().toISOString().slice(0, 10);
-  const { data: b } = await sb.from('transactions').select('id')
-    .eq('user_id', ME.id).eq('kind', 'Бонус').gte('created_at', today + 'T00:00:00Z').limit(1);
-  if (b && b.length) return;
-  const { data: c0 } = await sb.from('cards').select('*').eq('user_id', ME.id).order('created_at').limit(1);
-  if (c0 && c0.length) {
-    await sb.from('cards').update({ balance: c0[0].balance + 1 }).eq('id', c0[0].id);
-    await sb.from('transactions').insert({ user_id: ME.id, kind: 'Бонус', amount: 1, note: 'Ежедневный бонус' });
-    toast('+1 FS за сегодня!');
-  }
-}
-
-/* ==================== ПОДПИСКА ==================== */
-async function spendFS(amount){
-  let rest = amount;
-  for (const c of myCards) {
-    if (rest <= 0) break;
-    const take = Math.min(c.balance, rest);
-    if (take > 0) {
-      await sb.from('cards').update({ balance: c.balance - take }).eq('id', c.id);
-      rest -= take;
-    }
-  }
-  await sb.from('transactions').insert({ user_id: ME.id, kind: 'Покупка', amount: -amount, note: 'Подписка' });
-}
-async function buyPlan(plan){
-  const price = plan === 'zmey' ? 35 : 100;
-  const total = myCards.reduce((s, c) => s + (c.balance || 0), 0);
-  if (total < price) return toast('Нужно ' + price + ' FS, у тебя ' + total);
-  await spendFS(price);
-  await sb.from('profiles').update({ plan }).eq('id', ME.id);
-  ME.plan = plan;
-  toast('Подписка оформлена!');
-  loadWallet();
-}
-async function cancelPlan(){
-  if (ME.plan === 'none') return toast('У тебя и так нет подписки');
-  if (!confirm('Отменить подписку?')) return;
-  await sb.from('profiles').update({ plan: 'none' }).eq('id', ME.id);
-  ME.plan = 'none';
-  toast('Подписка отменена');
+  const today = new Date().toDateString();
+  if (localStorage.getItem('fsBonus') === today) return toast('Бонус уже получен. Приходи завтра!');
+  if (!myCards.length) return toast('Сначала создай карту');
+  const c = myCards[0];
+  await sb.from('cards').update({ balance: Number(c.balance) + 2 }).eq('id', c.id);
+  localStorage.setItem('fsBonus', today);
+  toast('+2 FS зачислено! 🎁');
   loadWallet();
 }
 
-/* ==================== ПРОФИЛЬ, СТАТИСТИКА, УВЕДОМЛЕНИЯ ==================== */
-function openEdit(){
-  $('eName').value = ME.name || '';
-  $('eNick').value = ME.nick || '';
-  openModal('editModal');
-}
-async function saveProfile(){
-  const patch = { name: $('eName').value.trim(), nick: $('eNick').value.trim().toLowerCase() };
-  if (patch.nick && !/^[a-z0-9_]+$/.test(patch.nick)) return toast('Ник — только латиница, цифры и _');
-  const cv = $('eAva').files[0];
-  if (cv) {
-    const p = ME.id + '/ava_' + Date.now() + '_' + cv.name.replace(/[^\w.\-]/g, '_');
-    const up = await sb.storage.from('covers').upload(p, cv, { upsert: true });
-    if (!up.error) patch.avatar_url = sb.storage.from('covers').getPublicUrl(p).data.publicUrl;
-  }
-  const cc = $('eCover').files[0];
-  if (cc) {
-    const p = ME.id + '/cov_' + Date.now() + '_' + cc.name.replace(/[^\w.\-]/g, '_');
-    const up = await sb.storage.from('covers').upload(p, cc, { upsert: true });
-    if (!up.error) patch.cover_url = sb.storage.from('covers').getPublicUrl(p).data.publicUrl;
-  }
-  const { error } = await sb.from('profiles').update(patch).eq('id', ME.id);
-  if (error) return toast('Ошибка: ' + error.message);
-  ME = Object.assign(ME, patch);
-  $('myAva').src = ME.avatar_url || '';
-  $('myName').textContent = ME.name || '';
-  $('myNick').textContent = '@' + (ME.nick || '');
-  closeModal('editModal');
-  toast('Сохранено');
-}
-async function loadStats(){
-  const { data: tr } = await sb.from('tracks').select('id,title,cover_url').eq('user_id', ME.id);
-  const ids = (tr || []).map(t => t.id);
-  let pc = 0, perTrack = {};
-  if (ids.length) {
-    const { data: pl } = await sb.from('plays').select('track_id').in('track_id', ids);
-    (pl || []).forEach(x => { perTrack[x.track_id] = (perTrack[x.track_id] || 0) + 1; pc++; });
-  }
-  const { count: sc } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('following', ME.id);
-  $('sTracks').textContent = ids.length;
-  $('sPlays').textContent = pc;
-  $('sSubs').textContent = sc || 0;
-  $('mTracks').textContent = ids.length;
-  $('mPlays').textContent = pc;
-  $('mSubs').textContent = sc || 0;
-  $('statsList').innerHTML = ids.length
-    ? (tr || []).map(t =>
-      '<div class="card tcard">' +
-        (t.cover_url ? '<img src="' + esc(t.cover_url) + '">' : '<div class="ico" style="width:56px;height:56px;border-radius:14px">🎵</div>') +
-        '<div class="mid"><div class="tt">' + esc(t.title) + '</div><div class="ta">' + (perTrack[t.id] || 0) + ' прослушиваний</div></div>' +
-      '</div>').join('')
-    : '<div class="empty">Нет треков для статистики</div>';
-}
-async function loadNotifs(){
-  const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30);
-  $('notifList').innerHTML = (data || []).map(n =>
-    '<div class="card" style="padding:12px 14px"><div class="tt" style="font-weight:400">' + esc(n.text) + '</div>' +
-    '<div class="small">' + new Date(n.created_at).toLocaleString('ru') + '</div></div>').join('')
-    || '<div class="empty">Пока нет уведомлений</div>';
-}
-function openNotif(){ showScreen('notifScr'); }
-async function loadLiked(){
-  const { data } = await sb.from('likes').select('track_id').eq('user_id', ME.id);
-  const ids = (data || []).map(x => x.track_id);
-  if (!ids.length) {
-    $('likedList').innerHTML = '<div class="empty">Пусто. Поставь лайк чему-нибудь в ленте</div>';
-    return;
-  }
-  const { data: tr } = await sb.from('tracks').select('*, profiles(name,nick,avatar_url)').in('id', ids);
-  $('likedList').innerHTML = (tr || []).map(t => trackCard(t)).join('');
-}
+/* ---------- интерфейс ---------- */
 function toggleTheme(){
-  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-  const next = cur === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('fs_theme', next);
-  $('themeLbl').textContent = next === 'dark' ? '🌙' : '☀️';
+  document.body.classList.toggle('light');
+  localStorage.setItem('fsLight', document.body.classList.contains('light') ? '1' : '');
 }
-function toggleAnim(){
-  const off = !$('uiAnim').checked;
-  document.querySelectorAll('*').forEach(() => {});
-  document.documentElement.style.setProperty('--anim', off ? '0' : '1');
-  document.body.classList.toggle('no-anim', off);
-}
-function toggleCompact(){
-  document.body.classList.toggle('compact', $('uiCompact').checked);
-  localStorage.setItem('fs_compact', $('uiCompact').checked ? '1' : '0');
+function ifaceSet(){
+  document.body.classList.toggle('no-anim', !$('setAnim').checked);
+  document.body.classList.toggle('compact', $('setCompact').checked);
+  localStorage.setItem('fsAnim', $('setAnim').checked ? '' : '0');
+  localStorage.setItem('fsCompact', $('setCompact').checked ? '1' : '');
 }
 
-/* ==================== СТАРТ ==================== */
-(async function init(){
-  const th = localStorage.getItem('fs_theme');
-  if (th) { document.documentElement.setAttribute('data-theme', th); if (th === 'light' && $('themeLbl')) $('themeLbl').textContent = '☀️'; }
-  const cp = localStorage.getItem('fs_compact');
-  if (cp === '1') { document.body.classList.add('compact'); if ($('uiCompact')) $('uiCompact').checked = true; }
-  sb = supabase.createClient(FS_URL, FS_KEY);
-  const { data: au } = await sb.auth.getUser();
-  if (au && au.user) await enterApp(au.user);
-  else { $('authScr').classList.add('on'); }
-  sb.auth.onAuthStateChange(async (_e, s) => {
-    if (s && s.user && !ME) { await enterApp(s.user); }
-    if (!s || !s.user) {
-      ME = null;
-      $('appTop').style.display = 'none'; $('nav').style.display = 'none';
-      $('authScr').classList.add('on');
-    }
-  });
-})();
+/* ---------- стрим уведомлений в шапке ---------- */
+setInterval(async () => {
+  if (!ME) return;
+  const { count } = await sb.from('notifications')
+    .select('*', { count: 'exact', head: true }).eq('user_id', ME.id).eq('read', false);
+  if (count > 0) { $('notifBadge').textContent = count; $('notifBadge').style.display = ''; }
+}, 30000);
+
+/* ---------- запуск ---------- */
+if (localStorage.getItem('fsLight')) document.body.classList.add('light');
+if (localStorage.getItem('fsAnim') === '0') document.body.classList.add('no-anim');
+if (localStorage.getItem('fsCompact')) document.body.classList.add('compact');
+
+sb.auth.getSession().then(async ({ data }) => {
+  const user = data.session && data.session.user;
+  if (!user) return;
+  ME = await ensureProfile(user);
+  if (!ME) return toast('Не удалось загрузить профиль');
+  $('auth').style.display = 'none';
+  $('app').style.display = '';
+  await loadMine();
+  await loadFeed();
+  await loadWallet();
+  go('feed');
+});
+sb.auth.onAuthStateChange((_e, session) => {
+  if (session && session.user && !ME) location.reload();
+  if (!session) { ME = null; $('auth').style.display = ''; $('app').style.display = 'none'; $('player').classList.remove('on'); }
+});
 </script>
-<style>
-body.compact .card{padding:10px;margin-bottom:8px}
-body.compact{padding-bottom:120px}
-body.no-anim *,body.no-anim *::before,body.no-anim *::after{animation:none !important;transition:none !important}
-</style>
 </body>
 </html>
