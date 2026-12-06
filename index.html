@@ -8,8 +8,8 @@ FluxSlow — полный файл со всеми изменениями
 
 ВАЖНО: перед первым запуском выполни в Supabase SQL Editor весь блок SQL,
 который идёт ниже между ===SQL=== и ===/SQL===. Без него загрузка песен
-и всё остальное работать не будет. Ключи проекта приложение спросит само
-при первом открытии и сохранит их в браузере.
+и всё остальное работать не будет. Ключи проекта уже вшиты в файл,
+ничего настраивать не нужно.
 ============================================================
 ===SQL===
 -- ПРОФИЛИ
@@ -370,20 +370,6 @@ h2{font-size:20px;margin-bottom:10px}
 </head>
 <body>
 
-<!-- НАСТРОЙКА ПРОЕКТА -->
-<div id="setupModal" class="modal on">
-  <div class="sheet" style="margin:auto;border-radius:24px;max-width:420px">
-    <h3>Настройка Supabase</h3>
-    <p class="mut">Вставь данные своего проекта. SQL из комментария в начале этого файла выполни в SQL Editor один раз.</p>
-    <label>Project URL</label>
-    <input id="suUrl" placeholder="https://xxxx.supabase.co">
-    <label>Anon public key</label>
-    <input id="suKey" placeholder="eyJhbGci...">
-    <br><br>
-    <button class="btn" onclick="saveSetup()">Сохранить и открыть FluxSlow</button>
-  </div>
-</div>
-
 <!-- АВТОРИЗАЦИЯ -->
 <div id="authScr" class="screen on">
   <div class="logo">FluxSlow</div>
@@ -664,6 +650,9 @@ h2{font-size:20px;margin-bottom:10px}
 
 <script>
 /* ==================== БАЗА ==================== */
+/* Проект вшит в файл: ничего спрашивать и настраивать не нужно */
+const FS_URL = 'https://zftggwvbyhuflhsrzaqy.supabase.co';
+const FS_KEY = 'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q';
 const $ = id => document.getElementById(id);
 const esc = s => (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -701,14 +690,6 @@ function showScreen(id){
 function goBack(){ showScreen(lastScreen || 'feedScr'); }
 
 /* ==================== НАСТРОЙКА И ВХОД ==================== */
-function saveSetup(){
-  const u = $('suUrl').value.trim().replace(/\/+$/, '');
-  const k = $('suKey').value.trim();
-  if (!u.startsWith('https://') || k.length < 20) return toast('Проверь URL и ключ');
-  localStorage.setItem('fs_url', u);
-  localStorage.setItem('fs_key', k);
-  location.reload();
-}
 function switchAuth(which){
   $('liBox').style.display = which === 'login' ? 'block' : 'none';
   $('rgBox').style.display = which === 'reg' ? 'block' : 'none';
@@ -1299,14 +1280,12 @@ function toggleCompact(){
   if (th) { document.documentElement.setAttribute('data-theme', th); if (th === 'light' && $('themeLbl')) $('themeLbl').textContent = '☀️'; }
   const cp = localStorage.getItem('fs_compact');
   if (cp === '1') { document.body.classList.add('compact'); if ($('uiCompact')) $('uiCompact').checked = true; }
-  const u = localStorage.getItem('fs_url'), k = localStorage.getItem('fs_key');
-  if (!u || !k) { $('setupModal').classList.add('on'); return; }
-  sb = supabase.createClient(u, k);
+  sb = supabase.createClient(FS_URL, FS_KEY);
   const { data: au } = await sb.auth.getUser();
   if (au && au.user) await enterApp(au.user);
-  else { $('authScr').classList.add('on'); $('setupModal').classList.remove('on'); }
+  else { $('authScr').classList.add('on'); }
   sb.auth.onAuthStateChange(async (_e, s) => {
-    if (s && s.user && !ME) { $('setupModal').classList.remove('on'); await enterApp(s.user); }
+    if (s && s.user && !ME) { await enterApp(s.user); }
     if (!s || !s.user) {
       ME = null;
       $('appTop').style.display = 'none'; $('nav').style.display = 'none';
