@@ -8,6 +8,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--bg:#000;--text:#f2eef7;--mut:#9a8fb0;--glass:rgba(255,255,255,.055);--glassbrd:rgba(255,255,255,.12);--b1:rgba(139,92,246,.16);--b2:rgba(236,72,153,.12);--ac1:#8b5cf6;--ac2:#ec4899}
+[data-theme=dark]{--b1:rgba(139,92,246,.05);--b2:rgba(236,72,153,.04)}
 [data-theme=light]{--bg:#eef0f6;--text:#14101c;--mut:#5f5774;--glass:rgba(255,255,255,.62);--glassbrd:rgba(255,255,255,.85);--b1:rgba(124,58,237,.2);--b2:rgba(236,72,153,.16)}
 [data-theme=violet]{--bg:#0d0618;--b1:rgba(168,85,247,.22);--b2:rgba(124,58,237,.16);--ac1:#a855f7;--ac2:#7c3aed}
 [data-theme=cyberpunk]{--bg:#06080f;--b1:rgba(255,0,127,.18);--b2:rgba(0,240,255,.13);--ac1:#ff007f;--ac2:#00f0ff}
@@ -24,7 +25,7 @@ button{cursor:pointer}
 h2{font-size:20px;margin-top:6px}
 .mut{color:var(--mut)}
 .small{font-size:12px}
-.blob{position:fixed;border-radius:50%;filter:blur(70px);z-index:0;pointer-events:none;will-change:transform}
+.blob{position:fixed;border-radius:50%;filter:blur(70px);z-index:0;pointer-events:none;will-change:transform;transition:background .3s}
 .blob-a{width:62vw;height:62vw;left:-22vw;top:-12vw;background:var(--b1);animation:drift1 26s ease-in-out infinite alternate}
 .blob-b{width:56vw;height:56vw;right:-20vw;bottom:6vh;background:var(--b2);animation:drift2 32s ease-in-out infinite alternate}
 @keyframes drift1{from{transform:translate(0,0)}to{transform:translate(9vw,7vh)}}
@@ -52,7 +53,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .alert.show{display:block}
 .alert.bad{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.35)}
 .alert.good{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
-#appa{margin:12px 20px 0;position:relative;z-index:5}
+#appa{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;margin:0;max-width:min(440px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .btn{display:block;width:100%;padding:15px;border-radius:16px;font-weight:600;margin-top:16px}
 .btn[disabled]{opacity:.6;pointer-events:none}
 .grad{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;box-shadow:0 8px 24px rgba(139,92,246,.35)}
@@ -67,7 +68,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .topspacer{width:40px}
 #drawer{position:fixed;top:0;left:0;bottom:0;width:min(74vw,300px);z-index:70;transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:18px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;border-radius:0 26px 26px 0}
 #drawer.open{transform:translateX(0)}
-#drawer .dbrand{font-weight:800;font-size:22px;margin:6px 0 14px}
+#drawer .dbrand{font-weight:800;font-size:24px;margin:0 0 16px;padding:10px 18px 0;letter-spacing:.3px;display:flex;align-items:baseline}
 #drawer .dbrand span{color:var(--ac2)}
 #drawer button{text-align:left;padding:14px 16px;background:rgba(255,255,255,.05);border:1px solid var(--glassbrd);border-radius:16px;font-weight:600}
 #drawer button.on{background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;border-color:transparent}
@@ -79,11 +80,11 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .tabitem .tlabel{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;font-weight:600;font-size:13.5px;transition:max-width .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
 .tabitem.on{color:var(--text)}
 .tabitem.on .tlabel{max-width:110px;opacity:1}
-#offbar{display:none;background:rgba(245,158,11,.2);color:var(--text);border-bottom:1px solid var(--glassbrd);font-size:12.5px;text-align:center;padding:6px 10px;font-weight:600}
+#offbar{display:none;background:rgba(245,158,11,.2);color:var(--text);border-bottom:1px solid var(--glassbrd);font-size:12.5px;text-align:center;padding:6px 10px;font-weight:600;position:sticky;top:0;z-index:22}
 #offbar.show{display:block}
 .screen{display:none;padding:16px 16px 40px;position:relative;z-index:3}
 .screen.active{display:block}
-#loading{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:60}
+#loading{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:90}
 #loading.show{display:flex}
 .spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -99,9 +100,10 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .tname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsub{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tuser{color:var(--ac2);font-weight:600;cursor:pointer}
-.heart{display:flex;align-items:center;gap:5px;color:var(--mut);padding:8px;border-radius:12px;font-size:13px;transition:transform .15s}
-.heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;transition:fill .15s}
-.heart.on{color:#ec4899}.heart.on svg{fill:#ec4899}
+.heart{display:flex;align-items:center;gap:5px;color:var(--mut);padding:8px;border-radius:12px;font-size:13px;transition:transform .15s,color .15s}
+.heart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;transition:fill .15s,filter .15s}
+.heart.on{color:#ec4899}
+.heart.on svg{fill:#ec4899;filter:drop-shadow(0 0 6px rgba(236,72,153,.6))}
 .heart:active{transform:scale(1.25)}
 .delbtn{color:var(--mut);padding:8px;border-radius:12px}
 .delbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
@@ -200,17 +202,53 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 #cm-actions{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .cmrow{display:flex;gap:8px}
 .cmrow button{flex:1}
-#sheetplayer{position:fixed;left:8px;right:8px;bottom:0;z-index:55;border-radius:22px 22px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform;overflow:hidden}
-#sp-bg{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(26px) brightness(.4) saturate(1.4);z-index:0}
+
+/* ============ PLAYER: MODERN ============ */
+#sheetplayer{
+  position:fixed;left:10px;right:10px;bottom:0;z-index:55;
+  border-radius:24px 24px 0 0;
+  padding:10px 16px calc(14px + env(safe-area-inset-bottom));
+  transform:translateY(110%);
+  transition:transform .32s cubic-bezier(.2,.8,.2,1);
+  overflow:hidden;
+  background:linear-gradient(180deg,rgba(22,22,34,.96) 0%,rgba(8,8,16,.99) 100%);
+  -webkit-backdrop-filter:blur(40px) saturate(180%);
+  backdrop-filter:blur(40px) saturate(180%);
+  border:1px solid rgba(255,255,255,.08);
+  border-bottom:none;
+  box-shadow:0 -24px 70px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.12);
+}
+#sheetplayer.show{transform:translateY(0)}
+#sheetplayer::before{
+  content:'';position:absolute;inset:-30%;
+  background:
+    radial-gradient(circle at 20% 40%,rgba(139,92,246,.35),transparent 42%),
+    radial-gradient(circle at 80% 60%,rgba(236,72,153,.28),transparent 42%);
+  filter:blur(50px);
+  animation:fpFloat 18s ease-in-out infinite;
+  z-index:0;pointer-events:none;opacity:.8;
+}
+#sp-bg{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(30px) brightness(.55) saturate(1.5);z-index:0;opacity:.6}
 #sheetplayer>*:not(#sp-bg){position:relative;z-index:1}
-.grabzone{display:flex;align-items:center;gap:12px;padding-top:4px;position:relative;touch-action:none}
-.grabzone::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:42px;height:4px;border-radius:4px;background:rgba(255,255,255,.45)}
-#p-cover{width:54px;height:54px;border-radius:14px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2));flex-shrink:0;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.grabzone{display:flex;align-items:center;gap:12px;padding-top:6px;position:relative;touch-action:none}
+.grabzone::before{content:'';position:absolute;top:-4px;left:50%;transform:translateX(-50%);width:42px;height:4px;border-radius:4px;background:rgba(255,255,255,.5)}
+#p-cover{width:56px;height:56px;border-radius:16px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2));flex-shrink:0;box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
 #sp-mid{flex:1;min-width:0;cursor:pointer}
 #p-title{font-weight:700;font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #p-artist{color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-size:12.5px}
 #p-like{flex-shrink:0;color:#fff}
+#p-like.on{color:#ec4899}
+#p-like.on svg{fill:#ec4899;stroke:#ec4899;filter:drop-shadow(0 0 8px rgba(236,72,153,.7))}
 #p-likecount{font-size:13px}
+#p-prog,#fp-prog{width:100%;margin-top:10px;-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:rgba(255,255,255,.1);position:relative;z-index:1;box-shadow:inset 0 1px 3px rgba(0,0,0,.5);cursor:pointer}
+#p-prog::-webkit-slider-thumb,#fp-prog::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#fff 0%,#e0d4ff 100%);box-shadow:0 0 0 4px rgba(139,92,246,.25),0 2px 12px rgba(139,92,246,.5),0 1px 4px rgba(0,0,0,.4);cursor:pointer;transition:transform .15s,box-shadow .15s}
+#p-prog:active::-webkit-slider-thumb,#fp-prog:active::-webkit-slider-thumb{transform:scale(1.18);box-shadow:0 0 0 7px rgba(139,92,246,.35),0 4px 20px rgba(139,92,246,.7)}
+#sheetplayer.playing #p-prog::-webkit-slider-thumb,#fullplayer.playing #fp-prog::-webkit-slider-thumb{animation:thumbPulse 2s ease-in-out infinite}
+@keyframes thumbPulse{
+  0%,100%{box-shadow:0 0 0 4px rgba(139,92,246,.25),0 2px 12px rgba(139,92,246,.5)}
+  50%{box-shadow:0 0 0 8px rgba(139,92,246,.4),0 4px 20px rgba(236,72,153,.7)}
+}
+.ptime{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:rgba(255,255,255,.7);margin-top:5px;position:relative;z-index:1;font-variant-numeric:tabular-nums}
 .pcontrols{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;position:relative;z-index:1}
 .ctl{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85)}
 .ctl svg{width:20px;height:20px;fill:currentColor}
@@ -218,29 +256,71 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 .pctl{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55);transition:color .2s}
 .pctl.on{color:var(--ac2)}
 .pctl svg{width:21px;height:21px;fill:currentColor}
-.pplay{width:60px;height:60px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px rgba(139,92,246,.55);transition:transform .15s;flex-shrink:0}
+.pplay{width:60px;height:60px;border-radius:50%;background:linear-gradient(120deg,var(--ac1),var(--ac2));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px rgba(139,92,246,.55);transition:transform .15s,box-shadow .2s;flex-shrink:0}
 .pplay:active{transform:scale(.9)}
 .pplay svg{width:26px;height:26px;fill:#fff;margin-left:2px}
-#fullplayer{position:fixed;left:0;right:0;top:0;bottom:0;z-index:56;border-radius:0;padding:0 22px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .42s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden;will-change:transform}
+#fullplayer{
+  position:fixed;left:0;right:0;top:0;bottom:0;z-index:56;
+  padding:0 24px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(100%);
+  transition:transform .42s cubic-bezier(.2,.8,.2,1);
+  display:flex;flex-direction:column;overflow:hidden;
+  background:#050510;will-change:transform;
+}
+#fullplayer::before{
+  content:'';position:absolute;inset:-40%;
+  background:
+    radial-gradient(circle at 25% 25%,rgba(139,92,246,.45),transparent 45%),
+    radial-gradient(circle at 80% 65%,rgba(236,72,153,.35),transparent 45%),
+    radial-gradient(circle at 50% 95%,rgba(59,130,246,.28),transparent 45%);
+  filter:blur(70px);
+  animation:fpFloat 22s ease-in-out infinite;
+  z-index:0;pointer-events:none;
+}
+@keyframes fpFloat{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(6%,-4%) scale(1.08)}
+  66%{transform:translate(-6%,4%) scale(.95)}
+}
 #fullplayer.show{transform:translateY(0)}
-#fp-bg{position:absolute;inset:-48px;background-size:cover;background-position:center;filter:blur(54px) brightness(.42) saturate(1.5);z-index:0}
+#fp-bg{position:absolute;inset:-50px;background-size:cover;background-position:center;filter:blur(54px) brightness(.5) saturate(1.6);z-index:0;opacity:.7}
 #fullplayer>*:not(#fp-bg){position:relative;z-index:1}
-.fphead{display:flex;align-items:center;justify-content:space-between;padding-top:calc(10px + env(safe-area-inset-top));touch-action:none}
-.fpheadtitle{font-size:12px;color:rgba(255,255,255,.7);font-weight:600;letter-spacing:.5px;text-transform:uppercase}
-#fullplayer .xbtn{background:rgba(0,0,0,.28);color:#fff}
-.fpcoverwrap{width:min(70vw,290px);margin:auto 0;align-self:center}
-#fp-cover{width:100%;aspect-ratio:1/1;border-radius:28px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2));box-shadow:0 26px 70px rgba(0,0,0,.7)}
-.fpinfo{display:flex;align-items:center;gap:12px;margin-top:18px}
+.fphead{display:flex;align-items:center;justify-content:space-between;padding-top:calc(12px + env(safe-area-inset-top));touch-action:none}
+.fpheadtitle{font-size:12px;color:rgba(255,255,255,.7);font-weight:600;letter-spacing:1px;text-transform:uppercase}
+#fullplayer .xbtn{background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.15)}
+.fpcoverwrap{width:min(72vw,300px);margin:auto 0;align-self:center;position:relative}
+.fpcoverwrap::after{
+  content:'';position:absolute;inset:-20px;border-radius:40px;
+  background:linear-gradient(135deg,rgba(139,92,246,.35),rgba(236,72,153,.25));
+  filter:blur(40px);z-index:-1;opacity:.8;
+  transition:opacity .4s;
+}
+#fullplayer.playing .fpcoverwrap::after{animation:glowPulse 3.5s ease-in-out infinite}
+@keyframes glowPulse{
+  0%,100%{opacity:.6;transform:scale(.98)}
+  50%{opacity:1;transform:scale(1.02)}
+}
+#fp-cover{width:100%;aspect-ratio:1/1;border-radius:28px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2));box-shadow:0 26px 70px rgba(0,0,0,.75);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+#fullplayer.playing #fp-cover{box-shadow:0 26px 80px rgba(0,0,0,.75),0 0 60px rgba(139,92,246,.35)}
+.fpinfo{display:flex;align-items:center;gap:12px;margin-top:22px}
 .fpmeta{flex:1;min-width:0}
-#fp-title{font-size:22px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fp-artist{margin-top:2px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fp-like{flex-shrink:0;color:#fff}
-#fp-likecount{font-size:13px}
-#p-prog,#fp-prog{width:100%;margin-top:12px;-webkit-appearance:none;appearance:none;height:5px;border-radius:4px;background:rgba(255,255,255,.18);position:relative;z-index:1;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
-#p-prog::-webkit-slider-thumb,#fp-prog::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.55),0 0 0 5px rgba(139,92,246,.25);cursor:pointer;transition:transform .12s}
-#p-prog:active::-webkit-slider-thumb,#fp-prog:active::-webkit-slider-thumb{transform:scale(1.25)}
-.ptime{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:rgba(255,255,255,.7);margin-top:3px}
-.fp-textbtn{margin-top:14px;text-align:center;color:rgba(255,255,255,.85);background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:13px}
+#fp-title{font-size:22px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.3px}
+#fp-artist{margin-top:3px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;display:flex;align-items:center}
+#fp-artist-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fp-like{flex-shrink:0;color:#fff;padding:10px 12px}
+#fp-like.on{color:#ec4899}
+#fp-like.on svg{fill:#ec4899;stroke:#ec4899;filter:drop-shadow(0 0 10px rgba(236,72,153,.7))}
+#fp-likecount{font-size:14px}
+.eq-bars{display:inline-flex;gap:3px;align-items:flex-end;height:14px;margin-right:8px;opacity:0;transition:opacity .3s;vertical-align:middle;flex-shrink:0}
+.playing .eq-bars{opacity:1}
+.eq-bars i{display:block;width:3px;background:linear-gradient(180deg,#fff,var(--ac2));border-radius:2px;transform-origin:bottom}
+.eq-bars i:nth-child(1){height:6px;animation:eq 1s ease-in-out infinite 0s}
+.eq-bars i:nth-child(2){height:12px;animation:eq 1s ease-in-out infinite .15s}
+.eq-bars i:nth-child(3){height:8px;animation:eq 1s ease-in-out infinite .3s}
+.eq-bars i:nth-child(4){height:14px;animation:eq 1s ease-in-out infinite .45s}
+.eq-bars i:nth-child(5){height:6px;animation:eq 1s ease-in-out infinite .6s}
+@keyframes eq{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.fp-textbtn{margin-top:16px;text-align:center;color:rgba(255,255,255,.85);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:13px;font-weight:600;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 #mini{position:fixed;left:8px;right:8px;bottom:8px;z-index:45;display:none;align-items:center;gap:10px;border-radius:20px;padding:8px 10px 10px;overflow:hidden;animation:up .3s cubic-bezier(.2,.8,.2,1)}
 #mini.show{display:flex}
 #mini-art{width:44px;height:44px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,var(--ac1),var(--ac2))}
@@ -262,11 +342,9 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 <div id="snowbox"></div>
 <div class="cobweb-overlay"></div>
 
-<!-- ★ ВАЖНО: эти три элемента перенесены ЗА пределы #app,
-     чтобы работать на экране входа, где #app ещё display:none -->
+<!-- Вынесены из #app чтобы работать на экране входа -->
 <div id="loading"><div class="spin"></div></div>
 <div id="appa" class="alert"></div>
-<div id="offbar"></div>
 
 <div id="auth">
   <div class="authwrap">
@@ -299,13 +377,13 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
         <input id="su-pass2" type="password" required autocomplete="new-password">
         <button class="btn grad" type="submit">Создать аккаунт</button>
       </form>
-      <!-- ★ теперь auth-ошибки и статус видны прямо в форме -->
       <div id="a-auth" class="alert"></div>
     </div>
   </div>
 </div>
 
 <div id="app">
+  <div id="offbar"></div>
   <header class="topbar glass">
     <button id="burger" class="burgerbtn" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
     <div class="topbrand">Flux<span>Slow</span></div>
@@ -535,7 +613,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
   </div>
 </div>
 
-<div id="sheetplayer" class="glass">
+<div id="sheetplayer">
   <div id="sp-bg"></div>
   <div id="sp-grab" class="grabzone">
     <img id="p-cover" alt="">
@@ -567,7 +645,7 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
   <div class="fpinfo">
     <div class="fpmeta">
       <div id="fp-title"></div>
-      <div id="fp-artist"></div>
+      <div id="fp-artist"><span class="eq-bars"><i></i><i></i><i></i><i></i><i></i></span><span id="fp-artist-text"></span></div>
     </div>
     <button id="fp-like" class="heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg><span id="fp-likecount">0</span></button>
   </div>
@@ -594,564 +672,413 @@ form input,.sheet input,#fsearch{width:100%;padding:13px 16px;border-radius:14px
 </div>
 <script>
 'use strict';
-// ====== CONFIG ======
 const SUPABASE_URL = 'https://zftggwvbyhuflhsrzaqy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mCdzDenhxcmOC2FTsefpQQ_16fIkW2Q';
 const T_FAST = 6000, T_HEAVY = 10000, T_UPLOAD = 60000;
+const BUCKET_TRACKS='tracks', BUCKET_COVERS='covers', BUCKET_AVATARS='avatars', BUCKET_BANNERS='banners';
 
-const BUCKET_TRACKS = 'tracks';
-const BUCKET_COVERS = 'covers';
-const BUCKET_AVATARS = 'avatars';
-const BUCKET_BANNERS = 'banners';
-
-// ★ Guard: если CDN не загрузился — покажем явную ошибку, а не мёртвую кнопку
 let sb = null;
 try {
-  if (window.supabase && window.supabase.createClient) {
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
-    });
+  if (window.supabase && window.supabase.createClient){
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } });
   }
-} catch (e) { console.error('Supabase init error', e); }
+} catch(e){ console.error('Supabase init', e); }
 
-// ====== TINY HELPERS ======
 const $ = id => document.getElementById(id);
-const setTxt = (id, v) => { const e = $(id); if (e) e.textContent = v; };
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const numFmt = n => (n || 0).toLocaleString('ru-RU');
-const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
-const plural = (n, o, f, m) => { const a = n%10, b = n%100; if (a===1 && b!==11) return o; if (a>=2 && a<=4 && (b<12 || b>14)) return f; return m; };
-const playsText = n => n + ' ' + plural(n, 'прослушивание', 'прослушивания', 'прослушиваний');
+const setTxt = (id,v) => { const e = $(id); if (e) e.textContent = v; };
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const numFmt = n => (n||0).toLocaleString('ru-RU');
+const fmt = s => { s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const plural = (n,o,f,m) => { const a=n%10,b=n%100; if(a===1&&b!==11)return o; if(a>=2&&a<=4&&(b<12||b>14))return f; return m; };
+const playsText = n => n+' '+plural(n,'прослушивание','прослушивания','прослушиваний');
+const url = p => { if(!p)return ''; if(/^https?:\/\//i.test(p))return p; return SUPABASE_URL+'/storage/v1/object/public/'+p; };
 
-// ★ Путь к файлу: принимает и 'bucket/path' и полный URL
-const url = p => {
-  if (!p) return '';
-  if (/^https?:\/\//i.test(p)) return p;
-  return SUPABASE_URL + '/storage/v1/object/public/' + p;
-};
+const PLACEHOLDER = 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><path d="M63 24v32.5a11 11 0 1 1-6-9.8V32l-17 4.2v32.3a11 11 0 1 1-6-9.8V28z" fill="#fff" opacity=".9"/></svg>');
 
-const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
-  '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
-  '<stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/>' +
-  '</linearGradient></defs><rect width="100" height="100" fill="url(#g)"/>' +
-  '<path d="M63 24v32.5a11 11 0 1 1-6-9.8V32l-17 4.2v32.3a11 11 0 1 1-6-9.8V28z" fill="#fff" opacity=".9"/></svg>');
+const withTimeout = (p,ms) => Promise.race([Promise.resolve(p), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
 
-function withTimeout(p, ms){
-  return Promise.race([
-    Promise.resolve(p),
-    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
-  ]);
+function toast(msg,ok){
+  const a=$('appa'); if(!a){ console.log('[toast]',msg); return; }
+  a.textContent=msg; a.className='alert show '+(ok?'good':'bad');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>a.classList.remove('show'),4500);
 }
-
-function toast(msg, ok){
-  const a = $('appa'); if (!a) { console.log('[toast]', msg); return; }
-  a.textContent = msg;
-  a.className = 'alert show ' + (ok ? 'good' : 'bad');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => a.classList.remove('show'), 4500);
+function authAlert(msg,kind){
+  const a=$('a-auth'); if(!a)return;
+  if(!msg){ a.className='alert'; a.textContent=''; return; }
+  a.className='alert show '+(kind||'bad'); a.textContent=msg;
 }
-function authAlert(msg, kind){
-  const a = $('a-auth'); if (!a) return;
-  if (!msg){ a.className = 'alert'; a.textContent = ''; return; }
-  a.className = 'alert show ' + (kind || 'bad');
-  a.textContent = msg;
-}
-function showLoading(v){ const e = $('loading'); if (e) e.classList.toggle('show', !!v); }
+function showLoading(v){ const e=$('loading'); if(e)e.classList.toggle('show',!!v); }
+window.onerror = (m,s,l) => { try{ toast('Ошибка: '+m+' (строка '+l+')',false); }catch(e){} };
 
-window.onerror = (m, s, l) => { try { toast('Ошибка: ' + m + ' (строка ' + l + ')', false); } catch(e){} };
+let me=null, meProfile=null, currentTracks=[];
+let likedIds=new Set();
+let myCards=[], pl=[], cur=-1, playingId=null, isSeeking=false;
+let playTimer=null, playedLocal={}, explicitLogout=false;
+let shuffleOn=false, repeatOn=false;
+let theme = localStorage.getItem('fs_theme')||'dark';
+let uiMode = localStorage.getItem('fs_ui')||'new';
+const MOODS=['Бодрое','Весёлое','Спокойное','Грустное','Злое'];
+const GENRES=['Поп','Рок','Электронная','Хип-хоп','Инструментал','Другое'];
+const ACTS=['В дороге','Работаю','Засыпаю','Тренируюсь','Отдыхаю'];
+const WAVETYPES=['Популярное','Любимое','Новое'];
+let upM='',upG='',upA='';
+let wvType=WAVETYPES.includes(localStorage.getItem('fs_wv_type'))?localStorage.getItem('fs_wv_type'):'Популярное';
+let wvMood=MOODS.includes(localStorage.getItem('fs_wv_mood'))?localStorage.getItem('fs_wv_mood'):'';
+let wvAct=ACTS.includes(localStorage.getItem('fs_wv_act'))?localStorage.getItem('fs_wv_act'):'';
+let likeCountsMap={}; try{ likeCountsMap=JSON.parse(localStorage.getItem('fs_lc')||'{}'); }catch(e){ likeCountsMap={}; }
 
-// ====== STATE ======
-let me = null, meProfile = null, currentTracks = [];
-let likedIds = new Set();
-let myCards = [], pl = [], cur = -1, playingId = null, isSeeking = false;
-let playTimer = null, playedLocal = {}, explicitLogout = false;
-let shuffleOn = false, repeatOn = false;
-let theme = localStorage.getItem('fs_theme') || 'dark';
-let uiMode = localStorage.getItem('fs_ui') || 'new';
-const MOODS = ['Бодрое','Весёлое','Спокойное','Грустное','Злое'];
-const GENRES = ['Поп','Рок','Электронная','Хип-хоп','Инструментал','Другое'];
-const ACTS = ['В дороге','Работаю','Засыпаю','Тренируюсь','Отдыхаю'];
-const WAVETYPES = ['Популярное','Любимое','Новое'];
-let upM = '', upG = '', upA = '';
-let wvType = WAVETYPES.includes(localStorage.getItem('fs_wv_type')) ? localStorage.getItem('fs_wv_type') : 'Популярное';
-let wvMood = MOODS.includes(localStorage.getItem('fs_wv_mood')) ? localStorage.getItem('fs_wv_mood') : '';
-let wvAct = ACTS.includes(localStorage.getItem('fs_wv_act')) ? localStorage.getItem('fs_wv_act') : '';
-let likeCountsMap = {};
-try { likeCountsMap = JSON.parse(localStorage.getItem('fs_lc') || '{}'); } catch(e) { likeCountsMap = {}; }
+const audio = new Audio(); audio.preload='auto';
 
-const audio = new Audio();
-audio.preload = 'auto';
-
-const PLANNAME = { none:'Без подписки', snake:'Змей', slowman:'Slowman' };
-const PLANLEVEL = { none:0, snake:1, slowman:2 };
-const THEMENAME = { basic:'Глянец', snake:'Змей', halloween:'Хэллоуин', gorynych:'Горыныч', new_year:'Новый год' };
-const THEME_GRAD = {
-  basic:'linear-gradient(130deg,#2b2b34,#000)',
-  snake:'linear-gradient(130deg,#1c6b3a,#052312)',
-  halloween:'linear-gradient(130deg,#2b0a2e,#9a3412)',
-  gorynych:'linear-gradient(130deg,#3a0c0c,#ff7a18)',
-  new_year:'linear-gradient(130deg,#1a4f8a,#071a33)'
+const PLANNAME={none:'Без подписки',snake:'Змей',slowman:'Slowman'};
+const PLANLEVEL={none:0,snake:1,slowman:2};
+const THEMENAME={basic:'Глянец',snake:'Змей',halloween:'Хэллоуин',gorynych:'Горыныч',new_year:'Новый год'};
+const THEME_GRAD={basic:'linear-gradient(130deg,#2b2b34,#000)',snake:'linear-gradient(130deg,#1c6b3a,#052312)',halloween:'linear-gradient(130deg,#2b0a2e,#9a3412)',gorynych:'linear-gradient(130deg,#3a0c0c,#ff7a18)',new_year:'linear-gradient(130deg,#1a4f8a,#071a33)'};
+const THEMES={
+  dark:{n:'Чёрная',c:'linear-gradient(120deg,#3a3a3a,#000)'},
+  light:{n:'Светлая',c:'linear-gradient(120deg,#2563eb,#3b82f6)'},
+  violet:{n:'Виолет',c:'linear-gradient(120deg,#8b5cf6,#a855f7)'},
+  cyberpunk:{n:'Киберпанк',c:'linear-gradient(120deg,#ff007f,#00f0ff)'},
+  halloween:{n:'Хэллоуин',c:'linear-gradient(120deg,#ff5500,#ff9900)'},
+  new_year:{n:'Новый год',c:'linear-gradient(120deg,#3b82f6,#64ffda)'}
 };
-const THEMES = {
-  dark: { n:'Чёрная', c:'linear-gradient(120deg,#3a3a3a,#000)' },
-  light: { n:'Светлая', c:'linear-gradient(120deg,#2563eb,#3b82f6)' },
-  violet: { n:'Виолет', c:'linear-gradient(120deg,#8b5cf6,#a855f7)' },
-  cyberpunk: { n:'Киберпанк', c:'linear-gradient(120deg,#ff007f,#00f0ff)' },
-  halloween: { n:'Хэллоуин', c:'linear-gradient(120deg,#ff5500,#ff9900)' },
-  new_year: { n:'Новый год', c:'linear-gradient(120deg,#3b82f6,#64ffda)' }
-};
+const planLevel=p=>PLANLEVEL[p]||0;
+const themeAllowed=t=>{ const l=planLevel(meProfile&&meProfile.sub_plan); if(t==='basic')return true; if(t==='snake')return l>=1; return l>=2; };
+const likeCount=t=>t._likes!==undefined?t._likes:(likeCountsMap[t.id]||0);
+const totalBal=()=>myCards.reduce((s,c)=>s+(c.balance||0),0);
 
-const planLevel = p => PLANLEVEL[p] || 0;
-const themeAllowed = t => {
-  const lvl = planLevel(meProfile && meProfile.sub_plan);
-  if (t === 'basic') return true;
-  if (t === 'snake') return lvl >= 1;
-  return lvl >= 2;
-};
-const likeCount = t => t._likes !== undefined ? t._likes : (likeCountsMap[t.id] || 0);
-const totalBal = () => myCards.reduce((s,c) => s + (c.balance||0), 0);
-
-// ====== NETWORK ======
-let NET = navigator.onLine;
-let REACHABLE = true;
+let NET=navigator.onLine, REACHABLE=true;
 function syncOffbar(){
-  if (!me) return;
-  const b = $('offbar'); if (!b) return;
-  if (!NET || !REACHABLE){
-    const ts = parseInt(localStorage.getItem('fs_c_ts') || '0', 10);
-    b.textContent = (!NET ? 'Нет сети' : 'Сеть недоступна') +
-      (ts ? ' · данные на ' + new Date(ts).toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'}) : '') +
-      ' · офлайн-режим';
+  if(!me)return;
+  const b=$('offbar'); if(!b)return;
+  if(!NET||!REACHABLE){
+    const ts=parseInt(localStorage.getItem('fs_c_ts')||'0',10);
+    b.textContent=(!NET?'Нет сети':'Сеть недоступна')+(ts?' · данные на '+new Date(ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'')+' · офлайн-режим';
     b.classList.add('show');
   } else b.classList.remove('show');
 }
 function probeNetwork(){
-  if (!NET) { REACHABLE = false; syncOffbar(); return; }
-  let settled = false;
-  const done = ok => {
-    if (settled) return; settled = true;
-    REACHABLE = ok; syncOffbar();
-    if (ok && me) loadFeed();
-  };
-  const t = setTimeout(() => done(false), 5000);
-  fetch(url('probe/ping_' + Date.now() + '.png'), { mode:'no-cors', cache:'no-store' })
-    .then(() => { clearTimeout(t); done(true); })
-    .catch(() => { clearTimeout(t); done(false); });
+  if(!NET){ REACHABLE=false; syncOffbar(); return; }
+  let settled=false;
+  const done=ok=>{ if(settled)return; settled=true; REACHABLE=ok; syncOffbar(); if(ok&&me) loadFeed(); };
+  const t=setTimeout(()=>done(false),5000);
+  fetch(url('probe/ping_'+Date.now()+'.png'),{mode:'no-cors',cache:'no-store'}).then(()=>{clearTimeout(t);done(true);}).catch(()=>{clearTimeout(t);done(false);});
 }
-window.addEventListener('online', () => { NET = true; probeNetwork(); if (me) toast('Сеть вернулась', true); });
-window.addEventListener('offline', () => { NET = false; REACHABLE = false; syncOffbar(); if (me) toast('Нет сети — офлайн', false); });
+window.addEventListener('online',()=>{ NET=true; probeNetwork(); if(me) toast('Сеть вернулась',true); });
+window.addEventListener('offline',()=>{ NET=false; REACHABLE=false; syncOffbar(); if(me) toast('Нет сети — офлайн',false); });
 
-// ====== LOCAL CACHE (localStorage) ======
-function saveCache(k, d){ try{ localStorage.setItem('fs_c_' + k, JSON.stringify(d)); localStorage.setItem('fs_c_ts', String(Date.now())); }catch(e){} }
-function loadCache(k){ try{ const r = localStorage.getItem('fs_c_' + k); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
-const clearSess = () => { try{ localStorage.removeItem('fs_sess'); }catch(e){} };
-const saveMyId = () => { try{ if (me) localStorage.setItem('fs_me_id', me.id); }catch(e){} };
-const loadPlayedLocal = () => { try{ playedLocal = JSON.parse(localStorage.getItem('fs_played_' + (me ? me.id : '')) || '{}'); }catch(e){ playedLocal = {}; } };
-const savePlayedLocal = () => { try{ localStorage.setItem('fs_played_' + (me ? me.id : ''), JSON.stringify(playedLocal)); }catch(e){} };
+function saveCache(k,d){ try{ localStorage.setItem('fs_c_'+k,JSON.stringify(d)); localStorage.setItem('fs_c_ts',String(Date.now())); }catch(e){} }
+function loadCache(k){ try{ const r=localStorage.getItem('fs_c_'+k); return r?JSON.parse(r):null; }catch(e){ return null; } }
+const clearSess=()=>{ try{ localStorage.removeItem('fs_sess'); }catch(e){} };
+const saveMyId=()=>{ try{ if(me)localStorage.setItem('fs_me_id',me.id); }catch(e){} };
+const loadPlayedLocal=()=>{ try{ playedLocal=JSON.parse(localStorage.getItem('fs_played_'+(me?me.id:''))||'{}'); }catch(e){ playedLocal={}; } };
+const savePlayedLocal=()=>{ try{ localStorage.setItem('fs_played_'+(me?me.id:''),JSON.stringify(playedLocal)); }catch(e){} };
 
-// ====== INDEXEDDB MEDIA CACHE ======
-let _dbP = null;
+let _dbP=null;
 function mediaDb(){
-  if (_dbP) return _dbP;
-  _dbP = new Promise(res => {
-    try{
-      const r = indexedDB.open('fsmedia', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('files');
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => res(null);
-    }catch(e){ res(null); }
-  });
+  if(_dbP)return _dbP;
+  _dbP=new Promise(res=>{ try{ const r=indexedDB.open('fsmedia',1); r.onupgradeneeded=()=>r.result.createObjectStore('files'); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }catch(e){ res(null); } });
   return _dbP;
 }
-async function mediaGet(k){
-  const d = await mediaDb(); if (!d) return null;
-  return new Promise(res => {
-    try{ const rq = d.transaction('files','readonly').objectStore('files').get(k);
-      rq.onsuccess = () => res(rq.result || null);
-      rq.onerror = () => res(null);
-    }catch(e){ res(null); }
-  });
-}
-async function mediaPut(k, b){
-  const d = await mediaDb(); if (!d || !b) return;
-  try{ d.transaction('files','readwrite').objectStore('files').put(b, k); }catch(e){}
-}
-const _om = {};
-async function mediaPurge(kind, path){
-  const key = kind + '_' + path;
-  if (_om[key]){ try{ URL.revokeObjectURL(_om[key]); }catch(e){} delete _om[key]; }
-  const d = await mediaDb();
-  if (d){ try{ d.transaction('files','readwrite').objectStore('files').delete(key); }catch(e){} }
-}
-async function mediaFor(kind, path){
-  if (!path) return null;
-  const key = kind + '_' + path;
-  if (_om[key]) return _om[key];
-  const blob = await mediaGet(key);
-  if (blob){ _om[key] = URL.createObjectURL(blob); return _om[key]; }
-  if (NET && REACHABLE){
-    fetch(url(path)).then(r => r.ok ? r.blob() : null).then(b => b && mediaPut(key, b)).catch(() => {});
-  }
+async function mediaGet(k){ const d=await mediaDb(); if(!d)return null; return new Promise(res=>{ try{ const rq=d.transaction('files','readonly').objectStore('files').get(k); rq.onsuccess=()=>res(rq.result||null); rq.onerror=()=>res(null); }catch(e){ res(null); } }); }
+async function mediaPut(k,b){ const d=await mediaDb(); if(!d||!b)return; try{ d.transaction('files','readwrite').objectStore('files').put(b,k); }catch(e){} }
+const _om={};
+async function mediaPurge(kind,path){ const key=kind+'_'+path; if(_om[key]){ try{URL.revokeObjectURL(_om[key]);}catch(e){} delete _om[key]; } const d=await mediaDb(); if(d){ try{ d.transaction('files','readwrite').objectStore('files').delete(key); }catch(e){} } }
+async function mediaFor(kind,path){
+  if(!path)return null;
+  const key=kind+'_'+path;
+  if(_om[key])return _om[key];
+  const blob=await mediaGet(key);
+  if(blob){ _om[key]=URL.createObjectURL(blob); return _om[key]; }
+  if(NET&&REACHABLE){ fetch(url(path)).then(r=>r.ok?r.blob():null).then(b=>b&&mediaPut(key,b)).catch(()=>{}); }
   return url(path);
 }
-function setImg(el, kind, path){
-  if (!el) return;
-  el.onerror = () => { if (el.src !== PLACEHOLDER) el.src = PLACEHOLDER; };
-  if (!path){ el.src = PLACEHOLDER; return; }
-  mediaFor(kind, path).then(src => { if (src && el.isConnected) el.src = src; });
-}
+function setImg(el,kind,path){ if(!el)return; el.onerror=()=>{ if(el.src!==PLACEHOLDER)el.src=PLACEHOLDER; }; if(!path){ el.src=PLACEHOLDER; return; } mediaFor(kind,path).then(src=>{ if(src&&el.isConnected)el.src=src; }); }
 
-// Lazy load covers
-const _lazyIO = ('IntersectionObserver' in window) ? new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (!e.isIntersecting) return;
-    const img = e.target;
-    const p = img.getAttribute('data-path');
-    if (p) mediaFor('img', p).then(src => { if (src && img.isConnected) img.src = src; });
-    img.removeAttribute('data-path');
-    _lazyIO.unobserve(img);
-  });
-}, { rootMargin:'250px 0px' }) : null;
-function observeLazyImg(img){
-  if (_lazyIO && img.getAttribute('data-path')) _lazyIO.observe(img);
-  else { const p = img.getAttribute('data-path'); if (p) mediaFor('img', p).then(src => { if (src && img.isConnected) img.src = src; }); }
-}
+const _lazyIO = ('IntersectionObserver' in window) ? new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(!e.isIntersecting)return; const img=e.target; const p=img.getAttribute('data-path'); if(p) mediaFor('img',p).then(src=>{ if(src&&img.isConnected)img.src=src; }); img.removeAttribute('data-path'); _lazyIO.unobserve(img); });
+},{rootMargin:'250px 0px'}) : null;
+function observeLazyImg(img){ if(_lazyIO&&img.getAttribute('data-path')) _lazyIO.observe(img); else { const p=img.getAttribute('data-path'); if(p) mediaFor('img',p).then(src=>{ if(src&&img.isConnected)img.src=src; }); } }
 
-// ====== BACKGROUND AUDIO CACHE ======
-let _cachBusy = false, _cachSig = '';
+let _cachBusy=false, _cachSig='';
 async function cacheAllAudio(list){
-  if (!NET || !REACHABLE || _cachBusy || !list || !list.length) return;
-  const sig = list.map(t => t.id).join(',');
-  if (sig === _cachSig) return;
-  _cachSig = sig;
-  _cachBusy = true;
-  (async () => {
-    for (const t of list){
-      while (!audio.paused && playingId){ await new Promise(r => setTimeout(r, 1500)); if (!NET || !REACHABLE) break; }
-      if (!NET || !REACHABLE) break;
-      if (t.file_url) await mediaFor('aud', t.file_url);
-      if (t.cover_url) await mediaFor('img', t.cover_url);
+  if(!NET||!REACHABLE||_cachBusy||!list||!list.length)return;
+  const sig=list.map(t=>t.id).join(','); if(sig===_cachSig)return;
+  _cachSig=sig; _cachBusy=true;
+  (async()=>{
+    for(const t of list){
+      while(!audio.paused&&playingId){ await new Promise(r=>setTimeout(r,1500)); if(!NET||!REACHABLE)break; }
+      if(!NET||!REACHABLE)break;
+      if(t.file_url) await mediaFor('aud',t.file_url);
+      if(t.cover_url) await mediaFor('img',t.cover_url);
     }
-    _cachBusy = false;
+    _cachBusy=false;
   })();
 }
 
-// ====== THEME / UI ======
 function applyTheme(t){
-  if (!THEMES[t]) t = 'dark';
-  theme = t;
-  document.documentElement.setAttribute('data-theme', t);
-  localStorage.setItem('fs_theme', t);
+  if(!THEMES[t])t='dark';
+  theme=t;
+  document.documentElement.setAttribute('data-theme',t);
+  localStorage.setItem('fs_theme',t);
   renderSnow(); renderWeb();
-  if ($('themepanel') && $('themepanel').classList.contains('open')) buildThemePanel();
+  if($('themepanel')&&$('themepanel').classList.contains('open')) buildThemePanel();
 }
 function buildThemePanel(){
-  const p = $('themepanel'); if (!p) return;
-  p.innerHTML = '';
-  Object.keys(THEMES).forEach(k => {
-    const b = document.createElement('button');
-    b.className = 'themeopt' + (theme === k ? ' on' : '');
-    b.innerHTML = '<span class="dot" style="background:' + THEMES[k].c + '"></span>' + THEMES[k].n;
-    b.onclick = () => applyTheme(k);
+  const p=$('themepanel'); if(!p)return;
+  p.innerHTML='';
+  Object.keys(THEMES).forEach(k=>{
+    const b=document.createElement('button');
+    b.className='themeopt'+(theme===k?' on':'');
+    b.innerHTML='<span class="dot" style="background:'+THEMES[k].c+'"></span>'+THEMES[k].n;
+    b.onclick=()=>applyTheme(k);
     p.appendChild(b);
   });
 }
 function renderSnow(){
-  const box = $('snowbox'); if (!box) return;
-  box.innerHTML = '';
-  if (theme !== 'new_year') return;
-  for (let i = 0; i < 40; i++){
-    const f = document.createElement('div');
-    f.className = 'snow-particle';
-    const sz = (2 + Math.random()*5).toFixed(1);
-    f.style.cssText = 'left:' + (Math.random()*100).toFixed(1) + 'vw;width:' + sz + 'px;height:' + sz + 'px;animation-duration:' + (8 + Math.random()*14).toFixed(1) + 's;animation-delay:-' + (Math.random()*20).toFixed(1) + 's;--dx:' + Math.round((Math.random()-.5)*160) + 'px';
+  const box=$('snowbox'); if(!box)return;
+  box.innerHTML='';
+  if(theme!=='new_year')return;
+  for(let i=0;i<40;i++){
+    const f=document.createElement('div');
+    f.className='snow-particle';
+    const sz=(2+Math.random()*5).toFixed(1);
+    f.style.cssText='left:'+(Math.random()*100).toFixed(1)+'vw;width:'+sz+'px;height:'+sz+'px;animation-duration:'+(8+Math.random()*14).toFixed(1)+'s;animation-delay:-'+(Math.random()*20).toFixed(1)+'s;--dx:'+Math.round((Math.random()-.5)*160)+'px';
     box.appendChild(f);
   }
 }
-function renderWeb(){
-  const o = document.querySelector('.cobweb-overlay');
-  if (o) o.style.display = (theme === 'halloween') ? 'block' : 'none';
-}
-let activeScreen = 'scr-feed';
+function renderWeb(){ const o=document.querySelector('.cobweb-overlay'); if(o)o.style.display=(theme==='halloween')?'block':'none'; }
+let activeScreen='scr-feed';
 function applyUIMode(){
-  const nav = uiMode === 'new';
-  document.body.classList.toggle('nav-on', nav);
-  if ($('bottomnav')) $('bottomnav').style.display = nav ? 'flex' : 'none';
-  if ($('burger')) $('burger').style.display = nav ? 'none' : 'flex';
-  if ($('drawer')) $('drawer').style.display = nav ? 'none' : 'flex';
-  setTxt('uimode', nav ? 'новый' : 'классика');
-  document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.classList.toggle('on', b.dataset.nav === activeScreen));
+  const nav=uiMode==='new';
+  document.body.classList.toggle('nav-on',nav);
+  if($('bottomnav'))$('bottomnav').style.display=nav?'flex':'none';
+  if($('burger'))$('burger').style.display=nav?'none':'flex';
+  if($('drawer'))$('drawer').style.display=nav?'none':'flex';
+  setTxt('uimode',nav?'новый':'классика');
+  document.querySelectorAll('#bottomnav .tabitem').forEach(b=>b.classList.toggle('on',b.dataset.nav===activeScreen));
 }
 function setScreen(id){
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  const sc = $(id); if (sc) sc.classList.add('active');
-  document.querySelectorAll('#drawer button').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
-  document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.classList.toggle('on', b.dataset.nav === id));
-  activeScreen = id;
-  $('drawer').classList.remove('open');
-  $('drawer-overlay').classList.remove('show');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const sc=$(id); if(sc)sc.classList.add('active');
+  document.querySelectorAll('#drawer button').forEach(b=>b.classList.toggle('on',b.dataset.nav===id));
+  document.querySelectorAll('#bottomnav .tabitem').forEach(b=>b.classList.toggle('on',b.dataset.nav===id));
+  activeScreen=id;
+  $('drawer').classList.remove('open'); $('drawer-overlay').classList.remove('show');
   window.scrollTo(0,0);
 }
 
-// ====== AUTH ======
 function switchTab(f){
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.f === f));
-  $('f-login').style.display = f === 'login' ? 'block' : 'none';
-  $('f-signup').style.display = f === 'signup' ? 'block' : 'none';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+  $('f-login').style.display=f==='login'?'block':'none';
+  $('f-signup').style.display=f==='signup'?'block':'none';
   authAlert('');
 }
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.f));
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.f));
 
 async function checkUsername(v){
-  const h = $('u-hint');
-  if (!/^[a-z0-9_]{3,24}$/.test(v)){
-    h.textContent = v ? 'Латиница, цифры, подчёркивание, 3–24 симв.' : '';
-    h.className = 'hint';
-    return;
-  }
-  if (!NET || !REACHABLE || !sb){ h.textContent = 'Проверка недоступна'; h.className = 'hint bad'; return; }
+  const h=$('u-hint');
+  if(!/^[a-z0-9_]{3,24}$/.test(v)){ h.textContent=v?'Латиница, цифры, подчёркивание, 3–24 симв.':''; h.className='hint'; return; }
+  if(!NET||!REACHABLE||!sb){ h.textContent='Проверка недоступна'; h.className='hint bad'; return; }
   try{
-    const { data } = await withTimeout(sb.from('profiles').select('user_id').eq('username', v).maybeSingle(), T_FAST);
-    h.textContent = data ? 'Ник занят' : 'Ник свободен';
-    h.className = 'hint ' + (data ? 'bad' : 'ok');
-  }catch(e){ h.textContent = 'Не удалось проверить'; h.className = 'hint bad'; }
+    const { data } = await withTimeout(sb.from('profiles').select('user_id').eq('username',v).maybeSingle(),T_FAST);
+    h.textContent=data?'Ник занят':'Ник свободен';
+    h.className='hint '+(data?'bad':'ok');
+  }catch(e){ h.textContent='Не удалось проверить'; h.className='hint bad'; }
 }
-$('su-user').addEventListener('input', () => { clearTimeout(checkUsername._t); checkUsername._t = setTimeout(() => checkUsername($('su-user').value.trim().toLowerCase()), 400); });
+$('su-user').addEventListener('input',()=>{ clearTimeout(checkUsername._t); checkUsername._t=setTimeout(()=>checkUsername($('su-user').value.trim().toLowerCase()),400); });
 
 $('f-login').onsubmit = async e => {
   e.preventDefault();
-  try {
-    if (!sb) return authAlert('Supabase не загрузился. Проверь интернет и перезагрузи страницу.');
-    if (!NET) return authAlert('Нет интернета. Включи и попробуй ещё раз.');
-    authAlert('Входим…', 'good');
-    showLoading(true);
-    const { data, error } = await withTimeout(
-      sb.auth.signInWithPassword({
-        email: $('li-email').value.trim(),
-        password: $('li-pass').value
-      }), T_HEAVY
-    );
+  try{
+    if(!sb) return authAlert('Supabase не загрузился. Проверь интернет и перезагрузи страницу.');
+    if(!NET) return authAlert('Нет интернета. Включи и попробуй ещё раз.');
+    authAlert('Входим…','good'); showLoading(true);
+    const { data, error } = await withTimeout(sb.auth.signInWithPassword({ email:$('li-email').value.trim(), password:$('li-pass').value }), T_HEAVY);
     showLoading(false);
-    if (error){
-      const m = /invalid/i.test(error.message || '') || /credentials/i.test(error.message || '')
-        ? 'Неверная почта или пароль'
-        : error.message || 'Ошибка входа';
-      return authAlert(m, 'bad');
+    if(error){
+      const m = /invalid/i.test(error.message||'')||/credentials/i.test(error.message||'') ? 'Неверная почта или пароль' : error.message||'Ошибка входа';
+      return authAlert(m,'bad');
     }
-    if (!data || !data.user) return authAlert('Не удалось войти, попробуй ещё раз', 'bad');
-    authAlert('');
-    $('f-login').reset();
-    me = data.user;
-    saveMyId();
-    enter(true);
-  } catch (err){
+    if(!data||!data.user) return authAlert('Не удалось войти, попробуй ещё раз','bad');
+    authAlert(''); $('f-login').reset();
+    me=data.user; saveMyId(); enter(true);
+  }catch(err){
     showLoading(false);
-    authAlert(err.message === 'timeout' ? 'Сеть не отвечает, попробуй позже' : ('Ошибка: ' + (err.message || err)), 'bad');
+    authAlert(err.message==='timeout'?'Сеть не отвечает, попробуй позже':('Ошибка: '+(err.message||err)),'bad');
   }
 };
 
 $('f-signup').onsubmit = async e => {
   e.preventDefault();
-  try {
-    if (!sb) return authAlert('Supabase не загрузился.');
-    if (!NET) return authAlert('Нет интернета.');
-    const u = $('su-user').value.trim().toLowerCase();
-    if ($('su-pass').value !== $('su-pass2').value) return authAlert('Пароли не совпадают', 'bad');
-    if (!/^[a-z0-9_]{3,24}$/.test(u)) return authAlert('Ник: латиница, цифры, _, 3–24', 'bad');
-    authAlert('Создаём аккаунт…', 'good');
-    showLoading(true);
+  try{
+    if(!sb) return authAlert('Supabase не загрузился.');
+    if(!NET) return authAlert('Нет интернета.');
+    const u=$('su-user').value.trim().toLowerCase();
+    if($('su-pass').value!==$('su-pass2').value) return authAlert('Пароли не совпадают','bad');
+    if(!/^[a-z0-9_]{3,24}$/.test(u)) return authAlert('Ник: латиница, цифры, _, 3–24','bad');
+    authAlert('Создаём аккаунт…','good'); showLoading(true);
     const { data, error } = await withTimeout(sb.auth.signUp({
-      email: $('su-email').value.trim(),
-      password: $('su-pass').value,
-      options: { data: { display_name: $('su-name').value.trim(), username: u } }
+      email:$('su-email').value.trim(), password:$('su-pass').value,
+      options:{ data:{ display_name:$('su-name').value.trim(), username:u } }
     }), T_HEAVY);
     showLoading(false);
-    if (error) return authAlert(error.message, 'bad');
-    if (data.session && data.user){
-      authAlert('');
-      me = data.user; saveMyId(); enter(true);
-    } else {
-      authAlert('Аккаунт создан! Проверь почту и войди.', 'good');
-      switchTab('login');
-    }
-  } catch (err){
+    if(error) return authAlert(error.message,'bad');
+    if(data.session&&data.user){ authAlert(''); me=data.user; saveMyId(); enter(true); }
+    else { authAlert('Аккаунт создан! Проверь почту и войди.','good'); switchTab('login'); }
+  }catch(err){
     showLoading(false);
-    authAlert(err.message === 'timeout' ? 'Сеть не отвечает' : ('Ошибка: ' + (err.message || err)), 'bad');
+    authAlert(err.message==='timeout'?'Сеть не отвечает':('Ошибка: '+(err.message||err)),'bad');
   }
 };
 
-// ====== PROFILE ======
-let _loadingProfile = false;
+let _loadingProfile=false;
 async function loadProfile(){
-  if (_loadingProfile) return;
-  _loadingProfile = true;
-  try {
-    let data = null;
-    if (NET && REACHABLE && sb){
-      const r = await withTimeout(sb.from('profiles').select('*').eq('user_id', me.id).maybeSingle(), T_FAST).catch(() => null);
-      if (r && !r.error) data = r.data;
+  if(_loadingProfile)return; _loadingProfile=true;
+  try{
+    let data=null;
+    if(NET&&REACHABLE&&sb){
+      const r=await withTimeout(sb.from('profiles').select('*').eq('user_id',me.id).maybeSingle(),T_FAST).catch(()=>null);
+      if(r&&!r.error)data=r.data;
     }
-    if (!data) data = loadCache('profile');
-    if (data && data.user_id === me.id){
-      meProfile = data;
-      if (NET && REACHABLE) saveCache('profile', data);
-      return;
+    if(!data)data=loadCache('profile');
+    if(data&&data.user_id===me.id){ meProfile=data; if(NET&&REACHABLE)saveCache('profile',data); return; }
+    let base=(me.user_metadata&&me.user_metadata.username)||('user'+Date.now().toString(36));
+    let attempt=base;
+    for(let i=0;i<5;i++){
+      const { data:taken }=await withTimeout(sb.from('profiles').select('user_id').eq('username',attempt).maybeSingle(),T_FAST).catch(()=>({data:null}));
+      if(!taken)break;
+      attempt=base+Math.floor(Math.random()*90+10);
     }
-    let base = (me.user_metadata && me.user_metadata.username) || ('user' + Date.now().toString(36));
-    let attempt = base;
-    for (let i = 0; i < 5; i++){
-      const { data: taken } = await withTimeout(sb.from('profiles').select('user_id').eq('username', attempt).maybeSingle(), T_FAST).catch(() => ({ data:null }));
-      if (!taken) break;
-      attempt = base + Math.floor(Math.random()*90 + 10);
-    }
-    const { data: created, error: eC } = await withTimeout(sb.from('profiles').insert({
-      user_id: me.id,
-      username: attempt,
-      display_name: (me.user_metadata && me.user_metadata.display_name) || 'Пользователь'
-    }).select().single(), T_HEAVY);
-    if (eC) throw eC;
-    meProfile = created;
-    saveCache('profile', created);
-  } finally { _loadingProfile = false; }
+    const { data:created, error:eC }=await withTimeout(sb.from('profiles').insert({
+      user_id:me.id, username:attempt, display_name:(me.user_metadata&&me.user_metadata.display_name)||'Пользователь'
+    }).select().single(),T_HEAVY);
+    if(eC)throw eC;
+    meProfile=created; saveCache('profile',created);
+  } finally { _loadingProfile=false; }
 }
-function paintAvatar(el, p){
-  if (!el) return;
-  el.textContent = (p.display_name || 'F')[0].toUpperCase();
-  el.style.backgroundImage = '';
-  if (p.avatar_url){
-    mediaFor('img', p.avatar_url).then(src => {
-      if (src && el.isConnected){ el.style.backgroundImage = 'url(' + src + ')'; el.textContent = ''; }
-    });
+
+function paintAvatar(el,p){
+  if(!el)return;
+  el.textContent=(p.display_name||'F')[0].toUpperCase(); el.style.backgroundImage='';
+  if(p.avatar_url){
+    mediaFor('img',p.avatar_url).then(src=>{ if(src&&el.isConnected){ el.style.backgroundImage='url('+src+')'; el.textContent=''; } });
   }
 }
-function setBadge(el, p, cards){
-  if (!el) return;
-  const vis = (cards || []).filter(c => !c.hidden);
-  if (vis.length){
-    el.style.display = 'inline-block';
-    el.style.background = THEME_GRAD[vis[0].theme] || THEME_GRAD.basic;
-    el.onclick = () => openCardModal(p, vis, p && me && p.user_id === me.id, vis[0]);
-  } else el.style.display = 'none';
+function setBadge(el,p,cards){
+  if(!el)return;
+  const vis=(cards||[]).filter(c=>!c.hidden);
+  if(vis.length){
+    el.style.display='inline-block'; el.style.background=THEME_GRAD[vis[0].theme]||THEME_GRAD.basic;
+    el.onclick=()=>openCardModal(p,vis,p&&me&&p.user_id===me.id,vis[0]);
+  } else el.style.display='none';
 }
 function paintProfile(){
-  if (!meProfile || !me) return;
-  paintAvatar($('p-ava'), meProfile);
-  $('p-banner').style.backgroundImage = meProfile.banner_url ? 'url(' + url(meProfile.banner_url) + ')' : '';
-  setTxt('p-name', meProfile.display_name || 'Пользователь');
-  setTxt('p-user', '@' + (meProfile.username || 'user'));
-  setBadge($('p-badge'), meProfile, myCards);
-  const feed = currentTracks.length ? currentTracks : (loadCache('feed') || []);
-  const mine = feed.filter(t => t.user_id === me.id);
-  setTxt('st-tracks', mine.length);
-  setTxt('st-plays', mine.reduce((s,t) => s + (t.plays_count||0), 0));
+  if(!meProfile||!me)return;
+  paintAvatar($('p-ava'),meProfile);
+  $('p-banner').style.backgroundImage=meProfile.banner_url?'url('+url(meProfile.banner_url)+')':'';
+  setTxt('p-name',meProfile.display_name||'Пользователь');
+  setTxt('p-user','@'+(meProfile.username||'user'));
+  setBadge($('p-badge'),meProfile,myCards);
+  const feed=currentTracks.length?currentTracks:(loadCache('feed')||[]);
+  const mine=feed.filter(t=>t.user_id===me.id);
+  setTxt('st-tracks',mine.length);
+  setTxt('st-plays',mine.reduce((s,t)=>s+(t.plays_count||0),0));
 }
 
-let _refreshingLimits = false;
+let _refreshingLimits=false;
 async function refreshLimits(){
-  if (!me || !NET || !REACHABLE || _refreshingLimits || !sb) return;
-  _refreshingLimits = true;
-  try {
-    const { data } = await withTimeout(sb.rpc('can_publish'), T_FAST);
-    setTxt('uplim', data === false ? 'лимит исчерпан' : '');
-  } catch(e){} finally { _refreshingLimits = false; }
+  if(!me||!NET||!REACHABLE||_refreshingLimits||!sb)return;
+  _refreshingLimits=true;
+  try{ const { data }=await withTimeout(sb.rpc('can_publish'),T_FAST); setTxt('uplim',data===false?'лимит исчерпан':''); }
+  catch(e){} finally{ _refreshingLimits=false; }
 }
 
-// ====== LIKES ======
 async function loadLikeCounts(list){
-  if (!list || !list.length) return;
-  if (NET && REACHABLE && sb){
-    const ids = list.map(t => t.id);
-    const { data } = await withTimeout(sb.from('likes').select('track_id').in('track_id', ids), T_FAST).catch(() => ({ data: null }));
-    if (data){
-      const c = {};
-      data.forEach(l => { c[l.track_id] = (c[l.track_id] || 0) + 1; });
-      list.forEach(t => { t._likes = c[t.id] || 0; likeCountsMap[t.id] = c[t.id] || 0; });
-      try { localStorage.setItem('fs_lc', JSON.stringify(likeCountsMap)); } catch(e){}
+  if(!list||!list.length)return;
+  if(NET&&REACHABLE&&sb){
+    const ids=list.map(t=>t.id);
+    const { data }=await withTimeout(sb.from('likes').select('track_id').in('track_id',ids),T_FAST).catch(()=>({data:null}));
+    if(data){
+      const c={};
+      data.forEach(l=>{ c[l.track_id]=(c[l.track_id]||0)+1; });
+      list.forEach(t=>{ t._likes=c[t.id]||0; likeCountsMap[t.id]=c[t.id]||0; });
+      try{ localStorage.setItem('fs_lc',JSON.stringify(likeCountsMap)); }catch(e){}
       return;
     }
   }
-  list.forEach(t => { t._likes = likeCountsMap[t.id] || 0; });
+  list.forEach(t=>{ t._likes=likeCountsMap[t.id]||0; });
 }
 async function refreshLikes(){
-  let arr = null;
-  if (NET && REACHABLE && sb){
-    const { data, error } = await withTimeout(sb.from('likes').select('track_id').eq('user_id', me.id), T_FAST).catch(() => ({ data:null, error:true }));
-    if (!error && data){ arr = data; saveCache('mylikes', arr); }
+  let arr=null;
+  if(NET&&REACHABLE&&sb){
+    const { data, error }=await withTimeout(sb.from('likes').select('track_id').eq('user_id',me.id),T_FAST).catch(()=>({data:null,error:true}));
+    if(!error&&data){ arr=data; saveCache('mylikes',arr); }
   }
-  if (!arr) arr = loadCache('mylikes') || [];
-  likedIds = new Set(arr.map(l => l.track_id));
+  if(!arr)arr=loadCache('mylikes')||[];
+  likedIds=new Set(arr.map(l=>l.track_id));
 }
 
-// ====== FEED ======
-let _loadingFeed = false;
+let _loadingFeed=false;
 async function loadFeed(){
-  if (_loadingFeed) return;
-  _loadingFeed = true;
-  try {
-    const cached = loadCache('feed') || [];
-    if (cached.length){
-      currentTracks = cached;
+  if(_loadingFeed)return; _loadingFeed=true;
+  try{
+    const cached=loadCache('feed')||[];
+    if(cached.length){
+      currentTracks=cached;
       await loadLikeCounts(cached);
-      if (!$('fsearch').value.trim()) renderTrackList('feedtracks', cached);
+      if(!$('fsearch').value.trim()) renderTrackList('feedtracks',cached);
       else applySearch();
-      $('feedempty').style.display = 'none';
+      $('feedempty').style.display='none';
     } else showLoading(true);
-
     syncOffbar();
-    if (!NET || !REACHABLE || !sb){ showLoading(false); return; }
-
-    let r = await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
-    if (!r || (r.error && /relationship/i.test(r.error.message || ''))){
-      r = await withTimeout(sb.from('tracks').select('*').order('created_at', { ascending:false }), T_HEAVY).catch(() => null);
+    if(!NET||!REACHABLE||!sb){ showLoading(false); return; }
+    let r=await withTimeout(sb.from('tracks').select('*, profiles(username, display_name, avatar_url)').order('created_at',{ascending:false}),T_HEAVY).catch(()=>null);
+    if(!r||(r.error&&/relationship/i.test(r.error.message||''))){
+      r=await withTimeout(sb.from('tracks').select('*').order('created_at',{ascending:false}),T_HEAVY).catch(()=>null);
     }
     showLoading(false);
-    if (r && !r.error && r.data){
-      saveCache('feed', r.data);
-      currentTracks = r.data;
+    if(r&&!r.error&&r.data){
+      saveCache('feed',r.data); currentTracks=r.data;
       await loadLikeCounts(r.data);
-      if (!$('fsearch').value.trim()) renderTrackList('feedtracks', r.data);
+      if(!$('fsearch').value.trim()) renderTrackList('feedtracks',r.data);
       else applySearch();
       cacheAllAudio(r.data);
-      $('feedempty').style.display = r.data.length ? 'none' : 'block';
+      $('feedempty').style.display=r.data.length?'none':'block';
       paintProfile();
     }
-  } finally { _loadingFeed = false; }
+  } finally{ _loadingFeed=false; }
 }
 
-// ====== TRACK LIST ======
-function renderTrackList(boxId, list, limit){
-  const box = $(boxId); if (!box) return;
-  const sig = list.map(t => t.id + ':' + (likedIds.has(t.id)?1:0) + ':' + (t._likes||0) + ':' + (t.plays_count||0)).join('|');
-  if (box._sig === sig) return;
-  box._sig = sig;
-  box.innerHTML = '';
-  const shown = limit ? list.slice(0, limit) : list;
-  if (boxId === 'lk-list') $('lk-empty').style.display = list.length ? 'none' : 'block';
-  const frag = document.createDocumentFragment();
-  shown.forEach((t, idx) => {
-    const row = document.createElement('div');
-    row.className = 'trow';
-    const un = (t.profiles && t.profiles.username) || 'user';
-    const dn = (t.profiles && t.profiles.display_name) || t.artist || 'Пользователь';
-    const tags = [t.mood, t.genre].filter(Boolean).map(x => '#' + x).join(' ');
-    const del = (me && (t.user_id === me.id || (meProfile && meProfile.is_mod)))
-      ? '<button class="delbtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>' : '';
-    row.innerHTML =
-      '<div class="art"><img src="' + PLACEHOLDER + '" data-path="' + (t.cover_url ? esc(t.cover_url) : '') + '"></div>' +
-      '<div class="tinfo"><div class="tname">' + esc(t.title) + '</div>' +
-      '<div class="tsub">' + esc(dn) + ' <b class="tuser">@' + esc(un) + '</b>' + (tags ? ' · ' + esc(tags) : '') + '</div></div>' +
-      '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
-      '<button class="heart' + (likedIds.has(t.id)?' on':'') + '" data-tid="' + t.id + '">' +
-      '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg>' +
-      '<span>' + likeCount(t) + '</span></button>' + del +
+function renderTrackList(boxId,list,limit){
+  const box=$(boxId); if(!box)return;
+  const sig=list.map(t=>t.id+':'+(likedIds.has(t.id)?1:0)+':'+(t._likes||0)+':'+(t.plays_count||0)).join('|');
+  if(box._sig===sig)return;
+  box._sig=sig; box.innerHTML='';
+  const shown=limit?list.slice(0,limit):list;
+  if(boxId==='lk-list')$('lk-empty').style.display=list.length?'none':'block';
+  const frag=document.createDocumentFragment();
+  shown.forEach((t,idx)=>{
+    const row=document.createElement('div');
+    row.className='trow';
+    const un=(t.profiles&&t.profiles.username)||'user';
+    const dn=(t.profiles&&t.profiles.display_name)||t.artist||'Пользователь';
+    const tags=[t.mood,t.genre].filter(Boolean).map(x=>'#'+x).join(' ');
+    const del=(me&&(t.user_id===me.id||(meProfile&&meProfile.is_mod)))
+      ?'<button class="delbtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>':'';
+    row.innerHTML=
+      '<div class="art"><img src="'+PLACEHOLDER+'" data-path="'+(t.cover_url?esc(t.cover_url):'')+'"></div>'+
+      '<div class="tinfo"><div class="tname">'+esc(t.title)+'</div>'+
+      '<div class="tsub">'+esc(dn)+' <b class="tuser">@'+esc(un)+'</b>'+(tags?' · '+esc(tags):'')+'</div></div>'+
+      '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0">'+
+      '<button class="heart'+(likedIds.has(t.id)?' on':'')+'" data-tid="'+t.id+'">'+
+      '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></svg>'+
+      '<span>'+likeCount(t)+'</span></button>'+del+
       '<button class="playmini"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg></button></div>';
-    row.querySelector('.tinfo').onclick = () => openSheetPlayer(idx, list);
-    row.querySelector('.playmini').onclick = ev => { ev.stopPropagation(); openSheetPlayer(idx, list); };
-    row.querySelector('.tuser').onclick = ev => { ev.stopPropagation(); openUserProfile(un); };
-    row.querySelector('.heart').onclick = ev => { ev.stopPropagation(); toggleLike(t); };
-    const db = row.querySelector('.delbtn');
-    if (db) db.onclick = ev => { ev.stopPropagation(); deleteTrack(t); };
+    row.querySelector('.tinfo').onclick=()=>openSheetPlayer(idx,list);
+    row.querySelector('.playmini').onclick=ev=>{ ev.stopPropagation(); openSheetPlayer(idx,list); };
+    row.querySelector('.tuser').onclick=ev=>{ ev.stopPropagation(); openUserProfile(un); };
+    row.querySelector('.heart').onclick=ev=>{ ev.stopPropagation(); toggleLike(t); };
+    const db=row.querySelector('.delbtn'); if(db)db.onclick=ev=>{ ev.stopPropagation(); deleteTrack(t); };
     frag.appendChild(row);
   });
   box.appendChild(frag);
@@ -1159,1004 +1086,825 @@ function renderTrackList(boxId, list, limit){
 }
 
 async function deleteTrack(t){
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-  if (!confirm('Удалить «' + t.title + '»?')) return;
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+  if(!confirm('Удалить «'+t.title+'»?'))return;
   showLoading(true);
-  const { error } = await withTimeout(sb.from('tracks').delete().eq('id', t.id), T_HEAVY).catch(() => ({ error:{ message:'Сеть не отвечает' } }));
+  const { error }=await withTimeout(sb.from('tracks').delete().eq('id',t.id),T_HEAVY).catch(()=>({error:{message:'Сеть не отвечает'}}));
   showLoading(false);
-  if (error) return toast('Не удалось удалить', false);
-  toast('Удалён', true);
-  _cachSig = '';
-  loadFeed();
+  if(error)return toast('Не удалось удалить',false);
+  toast('Удалён',true); _cachSig=''; loadFeed();
 }
 async function toggleLike(t){
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-  if (likedIds.has(t.id)){
-    await withTimeout(sb.from('likes').delete().match({ track_id:t.id, user_id:me.id }), T_FAST).catch(() => {});
-    likedIds.delete(t.id);
-  } else {
-    await withTimeout(sb.from('likes').insert({ track_id:t.id, user_id:me.id }), T_FAST).catch(() => {});
-    likedIds.add(t.id);
-  }
-  const { count } = await withTimeout(sb.from('likes').select('*', { count:'exact', head:true }).eq('track_id', t.id), T_FAST).catch(() => ({ count: t._likes || 0 }));
-  t._likes = count || 0;
-  likeCountsMap[t.id] = t._likes;
-  try { localStorage.setItem('fs_lc', JSON.stringify(likeCountsMap)); } catch(e){}
-  document.querySelectorAll('.heart[data-tid="' + t.id + '"]').forEach(h => {
-    h.classList.toggle('on', likedIds.has(t.id));
-    const s = h.querySelector('span'); if (s) s.textContent = t._likes;
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+  if(likedIds.has(t.id)){ await withTimeout(sb.from('likes').delete().match({track_id:t.id,user_id:me.id}),T_FAST).catch(()=>{}); likedIds.delete(t.id); }
+  else { await withTimeout(sb.from('likes').insert({track_id:t.id,user_id:me.id}),T_FAST).catch(()=>{}); likedIds.add(t.id); }
+  const { count }=await withTimeout(sb.from('likes').select('*',{count:'exact',head:true}).eq('track_id',t.id),T_FAST).catch(()=>({count:t._likes||0}));
+  t._likes=count||0; likeCountsMap[t.id]=t._likes;
+  try{ localStorage.setItem('fs_lc',JSON.stringify(likeCountsMap)); }catch(e){}
+  document.querySelectorAll('.heart[data-tid="'+t.id+'"]').forEach(h=>{
+    h.classList.toggle('on',likedIds.has(t.id));
+    const s=h.querySelector('span'); if(s)s.textContent=t._likes;
   });
-  if (pl[cur] && pl[cur].id === t.id){
-    setTxt('p-likecount', t._likes);
-    setTxt('fp-likecount', t._likes);
+  if(pl[cur]&&pl[cur].id===t.id){
+    setTxt('p-likecount',t._likes);
+    setTxt('fp-likecount',t._likes);
+    ['p-like','fp-like'].forEach(id=>{ const e=$(id); if(e)e.classList.toggle('on',likedIds.has(t.id)); });
   }
-  if ($('scr-liked').classList.contains('active')) loadLiked();
+  if($('scr-liked').classList.contains('active')) loadLiked();
 }
 
-// ====== PLAYER ======
-function setPlayerBg(el, t){
-  if (!el) return;
-  const grad = 'linear-gradient(135deg,var(--ac1),var(--ac2))';
-  if (!t || !t.cover_url){ el.style.backgroundImage = grad; return; }
-  const im = new Image();
-  im.onload = () => { if (el.isConnected) el.style.backgroundImage = 'url(' + url(t.cover_url) + ')'; };
-  im.onerror = () => { el.style.backgroundImage = grad; };
-  im.src = url(t.cover_url);
+// ============ PLAYER ============
+function setPlayerBg(el,t){
+  if(!el)return;
+  const grad='linear-gradient(135deg,var(--ac1),var(--ac2))';
+  if(!t||!t.cover_url){ el.style.backgroundImage=grad; return; }
+  const im=new Image();
+  im.onload=()=>{ if(el.isConnected)el.style.backgroundImage='url('+url(t.cover_url)+')'; };
+  im.onerror=()=>{ el.style.backgroundImage=grad; };
+  im.src=url(t.cover_url);
+}
+function updatePlayerLike(t){
+  const liked=likedIds.has(t.id);
+  ['p-like','fp-like'].forEach(id=>{ const e=$(id); if(e)e.classList.toggle('on',liked); });
 }
 function applyTrackToSheet(t){
-  setPlayerBg($('sp-bg'), t);
-  setImg($('p-cover'), 'img', t.cover_url);
-  setImg($('mini-art'), 'img', t.cover_url);
-  setTxt('p-title', t.title);
-  setTxt('p-artist', t.artist || '');
-  setTxt('mini-title', t.title);
-  setTxt('mini-artist', t.artist || '');
-  setTxt('p-likecount', likeCount(t));
-  setTxt('p-plays', playsText(t.plays_count || 0));
+  setPlayerBg($('sp-bg'),t);
+  setImg($('p-cover'),'img',t.cover_url);
+  setImg($('mini-art'),'img',t.cover_url);
+  setTxt('p-title',t.title);
+  setTxt('p-artist',t.artist||'');
+  setTxt('mini-title',t.title);
+  setTxt('mini-artist',t.artist||'');
+  setTxt('p-likecount',likeCount(t));
+  setTxt('p-plays',playsText(t.plays_count||0));
+  updatePlayerLike(t);
 }
-function openSheetPlayer(idx, list){
-  const t = (list || currentTracks)[idx]; if (!t) return;
-  pl = list || currentTracks;
-  cur = idx;
+function openSheetPlayer(idx,list){
+  const t=(list||currentTracks)[idx]; if(!t)return;
+  pl=list||currentTracks; cur=idx;
   applyTrackToSheet(t);
-  if (playingId !== t.id){
-    setTxt('p-cur', '0:00');
-    setTxt('p-dur', '0:00');
-    $('p-prog').value = 0;
+  if(playingId!==t.id){
+    $('p-prog').value=0;
     playCurrent();
   } else {
-    $('p-prog').value = audio.duration ? (audio.currentTime / audio.duration) * 1000 : 0;
-    setTxt('p-cur', fmt(audio.currentTime));
-    setTxt('p-dur', fmt(audio.duration || 0));
+    $('p-prog').value=audio.duration?(audio.currentTime/audio.duration)*1000:0;
   }
   $('sheetplayer').classList.add('show');
   document.body.classList.add('mini-on');
 }
 function playCurrent(){
-  const t = pl[cur]; if (!t) return;
-  playingId = t.id;
-  audio._retried = false;
-  mediaFor('aud', t.file_url).then(src => {
-    if (playingId !== t.id || !src) return;
-    audio.src = src;
-    audio.play().catch(() => {});
+  const t=pl[cur]; if(!t)return;
+  playingId=t.id; audio._retried=false;
+  mediaFor('aud',t.file_url).then(src=>{
+    if(playingId!==t.id||!src)return;
+    audio.src=src; audio.play().catch(()=>{});
   });
 }
 function playPause(){
-  const t = pl[cur]; if (!t) return;
-  if (playingId !== t.id || !audio.src){ playCurrent(); return; }
-  if (audio.paused) audio.play().catch(() => playCurrent());
+  const t=pl[cur]; if(!t)return;
+  if(playingId!==t.id||!audio.src){ playCurrent(); return; }
+  if(audio.paused) audio.play().catch(()=>playCurrent());
   else audio.pause();
 }
-audio.addEventListener('error', () => {
-  const t = pl[cur]; if (!t) return;
-  if (!audio._retried){
-    audio._retried = true;
-    mediaPurge('aud', t.file_url).then(() => {
-      if (playingId !== t.id) return;
-      audio.src = url(t.file_url);
-      audio.play().catch(() => {});
+audio.addEventListener('error',()=>{
+  const t=pl[cur]; if(!t)return;
+  if(!audio._retried){
+    audio._retried=true;
+    mediaPurge('aud',t.file_url).then(()=>{
+      if(playingId!==t.id)return;
+      audio.src=url(t.file_url); audio.play().catch(()=>{});
     });
     return;
   }
-  if (!NET || !REACHABLE) toast('Трек не докачан офлайн. Включи сеть', false);
-  else toast('Файл не читается', false);
+  if(!NET||!REACHABLE)toast('Трек не докачан офлайн. Включи сеть',false);
+  else toast('Файл не читается',false);
 });
-const pickRandom = except => { if (pl.length < 2) return cur; let n; do { n = Math.floor(Math.random()*pl.length); } while (n === except); return n; };
-function nextTrack(){
-  if (!pl.length) return;
-  cur = shuffleOn ? pickRandom(cur) : (cur + 1) % pl.length;
-  applyTrackToSheet(pl[cur]);
-  if ($('fullplayer').classList.contains('show')) syncFull();
-  playCurrent();
-}
-function prevTrack(){
-  if (!pl.length) return;
-  cur = shuffleOn ? pickRandom(cur) : (cur - 1 + pl.length) % pl.length;
-  applyTrackToSheet(pl[cur]);
-  if ($('fullplayer').classList.contains('show')) syncFull();
-  playCurrent();
-}
+const pickRandom=except=>{ if(pl.length<2)return cur; let n; do{ n=Math.floor(Math.random()*pl.length); }while(n===except); return n; };
+function nextTrack(){ if(!pl.length)return; cur=shuffleOn?pickRandom(cur):(cur+1)%pl.length; applyTrackToSheet(pl[cur]); if($('fullplayer').classList.contains('show'))syncFull(); playCurrent(); }
+function prevTrack(){ if(!pl.length)return; cur=shuffleOn?pickRandom(cur):(cur-1+pl.length)%pl.length; applyTrackToSheet(pl[cur]); if($('fullplayer').classList.contains('show'))syncFull(); playCurrent(); }
 function closeSheetPlayer(){ $('sheetplayer').classList.remove('show'); document.body.classList.remove('mini-on'); closeFull(); }
 function closeAllPlayer(){ closeFull(); closeSheetPlayer(); }
 function syncFull(){
-  const t = pl[cur]; if (!t) return;
-  setPlayerBg($('fp-bg'), t);
-  setImg($('fp-cover'), 'img', t.cover_url);
-  setTxt('fp-title', t.title);
-  setTxt('fp-artist', t.artist || '');
-  setTxt('fp-plays', playsText(t.plays_count || 0));
-  setTxt('fp-likecount', likeCount(t));
+  const t=pl[cur]; if(!t)return;
+  setPlayerBg($('fp-bg'),t);
+  setImg($('fp-cover'),'img',t.cover_url);
+  setTxt('fp-title',t.title);
+  setTxt('fp-artist-text',t.artist||'');
+  setTxt('fp-plays',playsText(t.plays_count||0));
+  setTxt('fp-likecount',likeCount(t));
+  updatePlayerLike(t);
 }
 function openFull(){ syncFull(); $('fullplayer').classList.add('show'); }
 function closeFull(){ $('fullplayer').classList.remove('show'); }
 
-$('fp-collapse').onclick = closeFull;
-$('fp-close').onclick = closeAllPlayer;
-$('sp-mid').onclick = openFull;
-$('p-play').onclick = playPause;
-$('fp-play').onclick = playPause;
-$('p-like').onclick = () => { if (pl[cur]) toggleLike(pl[cur]); };
-$('fp-like').onclick = () => { if (pl[cur]) toggleLike(pl[cur]); };
-$('p-prev').onclick = prevTrack;
-$('p-next').onclick = nextTrack;
-$('fp-prev').onclick = prevTrack;
-$('fp-next').onclick = nextTrack;
+$('fp-collapse').onclick=closeFull;
+$('fp-close').onclick=closeAllPlayer;
+$('sp-mid').onclick=openFull;
+$('p-play').onclick=playPause;
+$('fp-play').onclick=playPause;
+$('p-like').onclick=()=>{ if(pl[cur])toggleLike(pl[cur]); };
+$('fp-like').onclick=()=>{ if(pl[cur])toggleLike(pl[cur]); };
+$('p-prev').onclick=prevTrack;
+$('p-next').onclick=nextTrack;
+$('fp-prev').onclick=prevTrack;
+$('fp-next').onclick=nextTrack;
 
-function toggleShuffle(){
-  shuffleOn = !shuffleOn;
-  ['p-shuffle','fp-shuffle'].forEach(i => { const e = $(i); if (e) e.classList.toggle('on', shuffleOn); });
-  toast(shuffleOn ? 'Перемешивание вкл' : 'Перемешивание выкл', true);
-}
-function toggleRepeat(){
-  repeatOn = !repeatOn;
-  ['p-rep','fp-rep'].forEach(i => { const e = $(i); if (e) e.classList.toggle('on', repeatOn); });
-  toast(repeatOn ? 'Повтор вкл' : 'Повтор выкл', true);
-}
-$('p-shuffle').onclick = toggleShuffle;
-$('fp-shuffle').onclick = toggleShuffle;
-$('p-rep').onclick = toggleRepeat;
-$('fp-rep').onclick = toggleRepeat;
+function toggleShuffle(){ shuffleOn=!shuffleOn; ['p-shuffle','fp-shuffle'].forEach(i=>{ const e=$(i); if(e)e.classList.toggle('on',shuffleOn); }); toast(shuffleOn?'Перемешивание вкл':'Перемешивание выкл',true); }
+function toggleRepeat(){ repeatOn=!repeatOn; ['p-rep','fp-rep'].forEach(i=>{ const e=$(i); if(e)e.classList.toggle('on',repeatOn); }); toast(repeatOn?'Повтор вкл':'Повтор выкл',true); }
+$('p-shuffle').onclick=toggleShuffle; $('fp-shuffle').onclick=toggleShuffle;
+$('p-rep').onclick=toggleRepeat; $('fp-rep').onclick=toggleRepeat;
 
 function bindSeek(id){
-  const el = $(id); if (!el) return;
-  el.addEventListener('input', () => {
-    if (!audio.duration) return;
-    isSeeking = true;
-    audio.currentTime = (el.value / 1000) * audio.duration;
-    seekFill();
-  });
-  el.addEventListener('change', () => { isSeeking = false; });
+  const el=$(id); if(!el)return;
+  el.addEventListener('input',()=>{ if(!audio.duration)return; isSeeking=true; audio.currentTime=(el.value/1000)*audio.duration; seekFill(); });
+  el.addEventListener('change',()=>{ isSeeking=false; });
 }
 bindSeek('p-prog'); bindSeek('fp-prog');
-
 function seekFill(){
-  ['p-prog','fp-prog'].forEach(i => {
-    const el = $(i);
-    if (!el || !audio.duration) return;
-    const p = (el.value / 1000) * 100;
-    el.style.background = 'linear-gradient(90deg, var(--ac1) 0%, var(--ac2) ' + p.toFixed(1) + '%, rgba(255,255,255,.18) ' + p.toFixed(1) + '%)';
+  ['p-prog','fp-prog'].forEach(i=>{
+    const el=$(i); if(!el||!audio.duration)return;
+    const p=(el.value/1000)*100;
+    el.style.background='linear-gradient(90deg, var(--ac1) 0%, var(--ac2) '+p.toFixed(1)+'%, rgba(255,255,255,.1) '+p.toFixed(1)+'%, rgba(255,255,255,.1) 100%)';
   });
 }
 
 (function bindGestures(){
-  const fp = $('fullplayer'), spg = $('sp-grab'), fpg = $('fp-grab');
-  if (!fp || !spg || !fpg) return;
-  const LIMIT = 0.22;
-  let sy=0, dy=0, on=false, started=false;
-  spg.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; on=true; started=false; sy=e.touches[0].clientY; dy=0; }, { passive:true });
-  spg.addEventListener('touchmove', e => {
-    if (!on) return;
-    dy = e.touches[0].clientY - sy;
-    if (!started && dy < -6) started = true;
-    if (!started || dy >= 0) return;
-    const p = Math.min(1, (-dy) / (window.innerHeight * 0.45));
-    fp.style.transition = 'none';
-    fp.style.transform = 'translateY(' + (110 * (1 - p)).toFixed(2) + '%)';
-  }, { passive:true });
-  spg.addEventListener('touchend', () => {
-    if (!on) return; on = false;
-    if (!started) return;
-    const p = Math.min(1, (-dy) / (window.innerHeight * 0.45));
-    fp.style.transition = ''; fp.style.transform = '';
-    if (p > LIMIT) openFull(); else closeFull();
-    started = false;
-  });
-  let fy=0, fdy=0, fon=false, fstarted=false;
-  fpg.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; fon=true; fstarted=false; fy=e.touches[0].clientY; fdy=0; }, { passive:true });
-  fpg.addEventListener('touchmove', e => {
-    if (!fon) return;
-    fdy = e.touches[0].clientY - fy;
-    if (!fstarted && fdy > 6) fstarted = true;
-    if (!fstarted || fdy < 0) return;
-    fp.style.transition = 'none';
-    fp.style.transform = 'translateY(' + (fdy * 0.5).toFixed(1) + 'px)';
-  }, { passive:true });
-  fpg.addEventListener('touchend', () => {
-    if (!fon) return; fon = false;
-    if (!fstarted) return;
-    fp.style.transition = ''; fp.style.transform = '';
-    if (fdy > 90) closeFull();
-    fstarted = false;
-  });
+  const fp=$('fullplayer'), spg=$('sp-grab'), fpg=$('fp-grab');
+  if(!fp||!spg||!fpg)return;
+  const LIMIT=0.22;
+  let sy=0,dy=0,on=false,started=false;
+  spg.addEventListener('touchstart',e=>{ if(e.touches.length!==1)return; on=true; started=false; sy=e.touches[0].clientY; dy=0; },{passive:true});
+  spg.addEventListener('touchmove',e=>{ if(!on)return; dy=e.touches[0].clientY-sy; if(!started&&dy<-6)started=true; if(!started||dy>=0)return; const p=Math.min(1,(-dy)/(window.innerHeight*0.45)); fp.style.transition='none'; fp.style.transform='translateY('+(110*(1-p)).toFixed(2)+'%)'; },{passive:true});
+  spg.addEventListener('touchend',()=>{ if(!on)return; on=false; if(!started)return; const p=Math.min(1,(-dy)/(window.innerHeight*0.45)); fp.style.transition=''; fp.style.transform=''; if(p>LIMIT)openFull(); else closeFull(); started=false; });
+  let fy=0,fdy=0,fon=false,fstarted=false;
+  fpg.addEventListener('touchstart',e=>{ if(e.touches.length!==1)return; fon=true; fstarted=false; fy=e.touches[0].clientY; fdy=0; },{passive:true});
+  fpg.addEventListener('touchmove',e=>{ if(!fon)return; fdy=e.touches[0].clientY-fy; if(!fstarted&&fdy>6)fstarted=true; if(!fstarted||fdy<0)return; fp.style.transition='none'; fp.style.transform='translateY('+(fdy*0.5).toFixed(1)+'px)'; },{passive:true});
+  fpg.addEventListener('touchend',()=>{ if(!fon)return; fon=false; if(!fstarted)return; fp.style.transition=''; fp.style.transform=''; if(fdy>90)closeFull(); fstarted=false; });
 })();
 
-audio.addEventListener('loadedmetadata', () => {
-  setTxt('p-dur', fmt(audio.duration));
-  setTxt('fp-dur', fmt(audio.duration));
-});
-audio.addEventListener('timeupdate', () => {
-  if (!isSeeking && audio.duration){
-    const pp = $('p-prog'), fp2 = $('fp-prog');
-    if (pp) pp.value = (audio.currentTime / audio.duration) * 1000;
-    if (fp2) fp2.value = (audio.currentTime / audio.duration) * 1000;
+audio.addEventListener('loadedmetadata',()=>{ setTxt('p-dur',fmt(audio.duration)); setTxt('fp-dur',fmt(audio.duration)); });
+audio.addEventListener('timeupdate',()=>{
+  if(!isSeeking&&audio.duration){
+    const pp=$('p-prog'), fp2=$('fp-prog');
+    if(pp)pp.value=(audio.currentTime/audio.duration)*1000;
+    if(fp2)fp2.value=(audio.currentTime/audio.duration)*1000;
     seekFill();
-    setTxt('p-cur', fmt(audio.currentTime));
-    setTxt('fp-cur', fmt(audio.currentTime));
+    setTxt('p-cur',fmt(audio.currentTime));
+    setTxt('fp-cur',fmt(audio.currentTime));
   }
-  const mp = $('mini-prog');
-  if (mp) mp.style.width = (audio.duration ? audio.currentTime / audio.duration * 100 : 0) + '%';
+  const mp=$('mini-prog'); if(mp)mp.style.width=(audio.duration?audio.currentTime/audio.duration*100:0)+'%';
   updateKaraoke();
 });
-audio.addEventListener('play', () => {
+audio.addEventListener('play',()=>{
   updIcons();
-  if ($('mini')) $('mini').classList.add('show');
+  $('sheetplayer').classList.add('playing');
+  $('fullplayer').classList.add('playing');
+  if($('mini'))$('mini').classList.add('show');
   document.body.classList.add('mini-on');
-  const t = pl[cur];
-  if (!t || !NET || !REACHABLE || !sb || playedLocal[t.id]) return;
+  const t=pl[cur];
+  if(!t||!NET||!REACHABLE||!sb||playedLocal[t.id])return;
   clearTimeout(playTimer);
-  playTimer = setTimeout(async () => {
-    if (!pl[cur] || playedLocal[t.id]) return;
+  playTimer=setTimeout(async()=>{
+    if(!pl[cur]||playedLocal[t.id])return;
     try{
-      const { data } = await withTimeout(sb.rpc('register_play', { p_track_id: t.id }), T_FAST);
-      if (data === 1){
-        t.plays_count = (t.plays_count||0) + 1;
-        setTxt('p-plays', playsText(t.plays_count));
-        setTxt('fp-plays', playsText(t.plays_count));
-      }
-      playedLocal[t.id] = true;
-      savePlayedLocal();
+      const { data }=await withTimeout(sb.rpc('register_play',{p_track_id:t.id}),T_FAST);
+      if(data===1){ t.plays_count=(t.plays_count||0)+1; setTxt('p-plays',playsText(t.plays_count)); setTxt('fp-plays',playsText(t.plays_count)); }
+      playedLocal[t.id]=true; savePlayedLocal();
     }catch(e){}
-  }, 3000);
+  },3000);
 });
-audio.addEventListener('pause', () => { clearTimeout(playTimer); updIcons(); });
-audio.addEventListener('ended', () => {
-  if (repeatOn){ audio.currentTime = 0; audio.play().catch(() => {}); return; }
-  nextTrack();
+audio.addEventListener('pause',()=>{
+  clearTimeout(playTimer); updIcons();
+  $('sheetplayer').classList.remove('playing');
+  $('fullplayer').classList.remove('playing');
 });
+audio.addEventListener('ended',()=>{ if(repeatOn){ audio.currentTime=0; audio.play().catch(()=>{}); return; } nextTrack(); });
 
-const IC_P = '<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/>';
-const IC_S = '<rect x="6" y="5" width="4.5" height="14" rx="1.6"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.6"/>';
-function updIcons(){
-  const i = audio.paused ? IC_P : IC_S;
-  ['p-playicon','fp-playicon','mini-playicon'].forEach(x => { const e = $(x); if (e) e.innerHTML = i; });
-}
-$('mini-play').onclick = playPause;
-$('mini-mid').onclick = () => { if (cur >= 0){ openSheetPlayer(cur, pl); openFull(); } };
+const IC_P='<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5Z"/>';
+const IC_S='<rect x="6" y="5" width="4.5" height="14" rx="1.6"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.6"/>';
+function updIcons(){ const i=audio.paused?IC_P:IC_S; ['p-playicon','fp-playicon','mini-playicon'].forEach(x=>{ const e=$(x); if(e)e.innerHTML=i; }); }
+$('mini-play').onclick=playPause;
+$('mini-mid').onclick=()=>{ if(cur>=0){ openSheetPlayer(cur,pl); openFull(); } };
 
 // ====== LYRICS ======
-let lrcLines = null, lrcActive = -1;
+let lrcLines=null, lrcActive=-1;
 function parseLRC(text){
-  const out = [];
-  String(text || '').split('\n').forEach(line => {
-    const m = line.match(/^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\](.*)$/);
-    if (m){
-      const frac = m[3] ? parseInt(m[3].padEnd(3,'0'), 10)/1000 : 0;
-      out.push({ t: parseInt(m[1],10)*60 + parseInt(m[2],10) + frac, s: m[4].trim() });
-    }
+  const out=[];
+  String(text||'').split('\n').forEach(line=>{
+    const m=line.match(/^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\](.*)$/);
+    if(m){ const frac=m[3]?parseInt(m[3].padEnd(3,'0'),10)/1000:0; out.push({t:parseInt(m[1],10)*60+parseInt(m[2],10)+frac,s:m[4].trim()}); }
   });
-  return out.filter(L => L.s).sort((a,b) => a.t - b.t);
+  return out.filter(L=>L.s).sort((a,b)=>a.t-b.t);
 }
-function renderLRC(src, synced){
-  const box = $('t-body'); box.innerHTML = '';
-  lrcLines = parseLRC(src); lrcActive = -1;
-  if (!synced || !lrcLines.length){ box.textContent = src; return; }
-  lrcLines.forEach(L => {
-    const d = document.createElement('div');
-    d.className = 'lyline'; L.el = d;
-    d.innerHTML = L.s.split('').map(ch => ch === ' ' ? ' ' : '<span class="ch">' + esc(ch) + '</span>').join('');
+function renderLRC(src,synced){
+  const box=$('t-body'); box.innerHTML='';
+  lrcLines=parseLRC(src); lrcActive=-1;
+  if(!synced||!lrcLines.length){ box.textContent=src; return; }
+  lrcLines.forEach(L=>{
+    const d=document.createElement('div'); d.className='lyline'; L.el=d;
+    d.innerHTML=L.s.split('').map(ch=>ch===' '?' ':'<span class="ch">'+esc(ch)+'</span>').join('');
     box.appendChild(d);
   });
 }
 function updateKaraoke(){
-  if (!lrcLines || !lrcLines.length) return;
-  const tm = $('t-modal'); if (!tm || !tm.classList.contains('show')) return;
-  const ct = audio.currentTime;
-  let ai = -1;
-  for (let i = 0; i < lrcLines.length; i++){ if (lrcLines[i].t <= ct) ai = i; else break; }
-  if (ai !== lrcActive){
-    lrcActive = ai;
-    lrcLines.forEach((L,i) => { if (L.el) L.el.classList.toggle('act', i === ai); });
-    if (ai >= 0 && lrcLines[ai].el) lrcLines[ai].el.scrollIntoView({ block:'center', behavior:'smooth' });
+  if(!lrcLines||!lrcLines.length)return;
+  const tm=$('t-modal'); if(!tm||!tm.classList.contains('show'))return;
+  const ct=audio.currentTime;
+  let ai=-1;
+  for(let i=0;i<lrcLines.length;i++){ if(lrcLines[i].t<=ct)ai=i; else break; }
+  if(ai!==lrcActive){
+    lrcActive=ai;
+    lrcLines.forEach((L,i)=>{ if(L.el)L.el.classList.toggle('act',i===ai); });
+    if(ai>=0&&lrcLines[ai].el)lrcLines[ai].el.scrollIntoView({block:'center',behavior:'smooth'});
   }
-  if (ai >= 0 && lrcLines[ai].el){
-    const line = lrcLines[ai];
-    const nextT = lrcLines[ai+1] ? lrcLines[ai+1].t : line.t + 5;
-    const span = Math.max(0.8, nextT - line.t);
-    const p = Math.min(1, Math.max(0, (ct - line.t)/span));
-    const spans = line.el.querySelectorAll('.ch');
-    const cut = Math.floor(p * spans.length);
-    spans.forEach((sp,i) => sp.classList.toggle('k-on', i < cut));
+  if(ai>=0&&lrcLines[ai].el){
+    const line=lrcLines[ai];
+    const nextT=lrcLines[ai+1]?lrcLines[ai+1].t:line.t+5;
+    const span=Math.max(0.8,nextT-line.t);
+    const p=Math.min(1,Math.max(0,(ct-line.t)/span));
+    const spans=line.el.querySelectorAll('.ch');
+    const cut=Math.floor(p*spans.length);
+    spans.forEach((sp,i)=>sp.classList.toggle('k-on',i<cut));
   }
 }
 async function loadLyrics(t){
-  lrcLines = null; lrcActive = -1;
+  lrcLines=null; lrcActive=-1;
   $('t-modal').classList.add('show');
-  const box = $('t-body');
-  const key = 'fs_lyr_' + t.id;
-  const c = localStorage.getItem(key);
-  if (c){
-    if (c.startsWith('LRC:')) renderLRC(c.slice(4), true);
-    else box.textContent = c;
-    return;
-  }
-  if (!NET || !REACHABLE){ box.textContent = 'Нет сети — текст недоступен'; return; }
-  box.textContent = 'Ищу текст...';
+  const box=$('t-body');
+  const key='fs_lyr_'+t.id;
+  const c=localStorage.getItem(key);
+  if(c){ if(c.startsWith('LRC:'))renderLRC(c.slice(4),true); else box.textContent=c; return; }
+  if(!NET||!REACHABLE){ box.textContent='Нет сети — текст недоступен'; return; }
+  box.textContent='Ищу текст...';
   try{
-    const q = encodeURIComponent(((t.artist||'') + ' ' + (t.title||'')).trim());
-    const r = await withTimeout(fetch('https://lrclib.net/api/search?q=' + q), T_HEAVY);
-    const arr = await r.json();
-    const list = Array.isArray(arr) ? arr : [];
-    const titleLow = (t.title || '').toLowerCase();
-    const hit = list.find(x => x.syncedLyrics && (x.trackName||'').toLowerCase() === titleLow)
-      || list.find(x => x.syncedLyrics) || list.find(x => x.plainLyrics);
-    if (hit && hit.syncedLyrics){
-      localStorage.setItem(key, 'LRC:' + hit.syncedLyrics);
-      renderLRC(hit.syncedLyrics, true);
-    } else if (hit && hit.plainLyrics){
-      localStorage.setItem(key, hit.plainLyrics);
-      box.textContent = hit.plainLyrics;
-    } else box.textContent = 'Текст не найден';
-  }catch(e){ box.textContent = 'Не удалось найти текст'; }
+    const q=encodeURIComponent(((t.artist||'')+' '+(t.title||'')).trim());
+    const r=await withTimeout(fetch('https://lrclib.net/api/search?q='+q),T_HEAVY);
+    const arr=await r.json();
+    const list=Array.isArray(arr)?arr:[];
+    const titleLow=(t.title||'').toLowerCase();
+    const hit=list.find(x=>x.syncedLyrics&&(x.trackName||'').toLowerCase()===titleLow)||list.find(x=>x.syncedLyrics)||list.find(x=>x.plainLyrics);
+    if(hit&&hit.syncedLyrics){ localStorage.setItem(key,'LRC:'+hit.syncedLyrics); renderLRC(hit.syncedLyrics,true); }
+    else if(hit&&hit.plainLyrics){ localStorage.setItem(key,hit.plainLyrics); box.textContent=hit.plainLyrics; }
+    else box.textContent='Текст не найден';
+  }catch(e){ box.textContent='Не удалось найти текст'; }
 }
-$('fp-text').onclick = () => { const t = pl[cur]; if (t) loadLyrics(t); };
-$('t-close').onclick = () => $('t-modal').classList.remove('show');
+$('fp-text').onclick=()=>{ const t=pl[cur]; if(t)loadLyrics(t); };
+$('t-close').onclick=()=>$('t-modal').classList.remove('show');
 
 // ====== WAVE ======
-function buildChips(boxId, items, current, onPick){
-  const box = $(boxId); if (!box) return;
-  box.innerHTML = '';
-  items.forEach(x => {
-    const b = document.createElement('button');
-    b.className = 'wchip' + (current === x ? ' on' : '');
-    b.textContent = x;
-    b.onclick = () => onPick(x);
+function buildChips(boxId,items,current,onPick){
+  const box=$(boxId); if(!box)return;
+  box.innerHTML='';
+  items.forEach(x=>{
+    const b=document.createElement('button');
+    b.className='wchip'+(current===x?' on':'');
+    b.textContent=x;
+    b.onclick=()=>onPick(x);
     box.appendChild(b);
   });
 }
-let wvList = [];
-function saveWave(){ try{ localStorage.setItem('fs_wv_type', wvType); localStorage.setItem('fs_wv_mood', wvMood); localStorage.setItem('fs_wv_act', wvAct); }catch(e){} }
+let wvList=[];
+function saveWave(){ try{ localStorage.setItem('fs_wv_type',wvType); localStorage.setItem('fs_wv_mood',wvMood); localStorage.setItem('fs_wv_act',wvAct); }catch(e){} }
 function waveScore(t){
-  let s = 0;
-  if (wvMood && t.mood === wvMood) s += 4;
-  if (wvAct && t.act === wvAct) s += 3;
-  if (wvType === 'Любимое'){ if (!likedIds.has(t.id)) return -1; s += 2; }
-  if (wvType === 'Популярное') s += Math.min(3, (t.plays_count || 0) * 0.5);
-  if (wvType === 'Новое'){
-    const days = (Date.now() - new Date(t.created_at || 0).getTime()) / 86400000;
-    s += Math.max(0, 3 - days);
-  }
-  s += Math.random() * 1.5;
+  let s=0;
+  if(wvMood&&t.mood===wvMood)s+=4;
+  if(wvAct&&t.act===wvAct)s+=3;
+  if(wvType==='Любимое'){ if(!likedIds.has(t.id))return -1; s+=2; }
+  if(wvType==='Популярное')s+=Math.min(3,(t.plays_count||0)*0.5);
+  if(wvType==='Новое'){ const days=(Date.now()-new Date(t.created_at||0).getTime())/86400000; s+=Math.max(0,3-days); }
+  s+=Math.random()*1.5;
   return s;
 }
-function waveDesc(){
-  const parts = [wvType.toLowerCase()];
-  if (wvMood) parts.push('настроение: ' + wvMood.toLowerCase());
-  if (wvAct) parts.push(wvAct.toLowerCase());
-  return parts.join(' · ');
-}
+function waveDesc(){ const parts=[wvType.toLowerCase()]; if(wvMood)parts.push('настроение: '+wvMood.toLowerCase()); if(wvAct)parts.push(wvAct.toLowerCase()); return parts.join(' · '); }
 function openWave(){
-  buildChips('wv-type', WAVETYPES, wvType, v => { wvType = v; saveWave(); openWave(); });
-  buildChips('wv-mood', ['Любое'].concat(MOODS), wvMood || 'Любое', v => { wvMood = v === 'Любое' ? '' : v; saveWave(); openWave(); });
-  buildChips('wv-act', ['Любое'].concat(ACTS), wvAct || 'Любое', v => { wvAct = v === 'Любое' ? '' : v; saveWave(); openWave(); });
-  let pool = (currentTracks.length ? currentTracks : (loadCache('feed') || [])).slice();
-  if (wvMood || wvAct || wvType === 'Любимое'){
-    pool = pool.filter(t => {
-      if (wvMood && t.mood !== wvMood) return false;
-      if (wvAct && t.act !== wvAct) return false;
-      if (wvType === 'Любимое' && !likedIds.has(t.id)) return false;
+  buildChips('wv-type',WAVETYPES,wvType,v=>{ wvType=v; saveWave(); openWave(); });
+  buildChips('wv-mood',['Любое'].concat(MOODS),wvMood||'Любое',v=>{ wvMood=v==='Любое'?'':v; saveWave(); openWave(); });
+  buildChips('wv-act',['Любое'].concat(ACTS),wvAct||'Любое',v=>{ wvAct=v==='Любое'?'':v; saveWave(); openWave(); });
+  let pool=(currentTracks.length?currentTracks:(loadCache('feed')||[])).slice();
+  if(wvMood||wvAct||wvType==='Любимое'){
+    pool=pool.filter(t=>{
+      if(wvMood&&t.mood!==wvMood)return false;
+      if(wvAct&&t.act!==wvAct)return false;
+      if(wvType==='Любимое'&&!likedIds.has(t.id))return false;
       return true;
     });
   }
-  wvList = pool.map(t => ({ t, s: waveScore(t) })).sort((a,b) => b.s - a.s).map(x => x.t);
-  setTxt('wv-meta', waveDesc());
-  setTxt('wv-count', wvList.length ? 'Подобрано: ' + wvList.length + ' ' + plural(wvList.length, 'трек', 'трека', 'треков') : '');
-  $('wv-empty').style.display = wvList.length ? 'none' : 'block';
-  renderTrackList('wv-list', wvList, 60);
+  wvList=pool.map(t=>({t,s:waveScore(t)})).sort((a,b)=>b.s-a.s).map(x=>x.t);
+  setTxt('wv-meta',waveDesc());
+  setTxt('wv-count',wvList.length?'Подобрано: '+wvList.length+' '+plural(wvList.length,'трек','трека','треков'):'');
+  $('wv-empty').style.display=wvList.length?'none':'block';
+  renderTrackList('wv-list',wvList,60);
 }
-$('wv-back').onclick = () => { setScreen('scr-feed'); loadFeed(); };
-$('wv-reset').onclick = () => { wvType='Популярное'; wvMood=''; wvAct=''; saveWave(); openWave(); };
-$('playwave').onclick = () => { if (!wvList.length) return toast('Пусто', false); openSheetPlayer(0, wvList); };
+$('wv-back').onclick=()=>{ setScreen('scr-feed'); loadFeed(); };
+$('wv-reset').onclick=()=>{ wvType='Популярное'; wvMood=''; wvAct=''; saveWave(); openWave(); };
+$('playwave').onclick=()=>{ if(!wvList.length)return toast('Пусто',false); openSheetPlayer(0,wvList); };
 
-// ====== SUBSCRIPTION ======
+// ====== SUB ======
 function paintSubscription(){
-  const plan = (meProfile && meProfile.sub_plan) || 'none';
-  const lvl = planLevel(plan);
-  const cur = $('sb-current');
-  if (cur){
-    if (plan !== 'none'){
-      cur.classList.add('active');
-      cur.innerHTML = '<span class="sok">Активна:</span> ' + PLANNAME[plan] + ' — навсегда';
-    } else {
-      cur.classList.remove('active');
-      cur.textContent = 'Подписка: нет';
-    }
+  const plan=(meProfile&&meProfile.sub_plan)||'none';
+  const lvl=planLevel(plan);
+  const cur=$('sb-current');
+  if(cur){
+    if(plan!=='none'){ cur.classList.add('active'); cur.innerHTML='<span class="sok">Активна:</span> '+PLANNAME[plan]+' — навсегда'; }
+    else { cur.classList.remove('active'); cur.textContent='Подписка: нет'; }
   }
-  [['pc-snake','sb-buy-snake',1], ['pc-slowman','sb-buy-slowman',2]].forEach(([cardId, btnId, lvlReq]) => {
-    const card = $(cardId), btn = $(btnId); if (!card || !btn) return;
+  [['pc-snake','sb-buy-snake',1],['pc-slowman','sb-buy-slowman',2]].forEach(([cardId,btnId,lvlReq])=>{
+    const card=$(cardId), btn=$(btnId); if(!card||!btn)return;
     card.classList.remove('locked');
-    const old = card.querySelector('.pl-owned'); if (old) old.remove();
-    if (lvl >= lvlReq){
-      card.classList.add('locked');
-      card.insertAdjacentHTML('beforeend', '<div class="pl-owned">Уже активна</div>');
-      btn.style.display = 'none'; btn.disabled = true;
-    } else { btn.style.display = 'block'; btn.disabled = false; }
+    const old=card.querySelector('.pl-owned'); if(old)old.remove();
+    if(lvl>=lvlReq){ card.classList.add('locked'); card.insertAdjacentHTML('beforeend','<div class="pl-owned">Уже активна</div>'); btn.style.display='none'; btn.disabled=true; }
+    else { btn.style.display='block'; btn.disabled=false; }
   });
 }
 async function loadSub(){ paintSubscription(); }
 async function buyPlan(plan){
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-  const plan0 = (meProfile && meProfile.sub_plan) || 'none';
-  if (planLevel(plan) <= planLevel(plan0)){ toast('Уже активна', false); paintSubscription(); return; }
-  if (!confirm('Купить «' + PLANNAME[plan] + '»?')) return;
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+  const plan0=(meProfile&&meProfile.sub_plan)||'none';
+  if(planLevel(plan)<=planLevel(plan0)){ toast('Уже активна',false); paintSubscription(); return; }
+  if(!confirm('Купить «'+PLANNAME[plan]+'»?'))return;
   showLoading(true);
-  const r = await withTimeout(sb.rpc('buy_subscription', { p_plan: plan }), T_HEAVY).catch(() => null);
+  const r=await withTimeout(sb.rpc('buy_subscription',{p_plan:plan}),T_HEAVY).catch(()=>null);
   showLoading(false);
-  if (!r) return toast('Сеть не отвечает', false);
-  if (r.error) return toast('Ошибка: ' + r.error.message, false);
-  if (r.data === 'ok'){ await loadProfile(); paintSubscription(); loadWallet(); toast('Активирована!', true); }
-  else if (r.data === 'funds') toast('Мало FS', false);
-  else if (r.data === 'nocard') toast('Сначала создай карту', false);
-  else if (r.data === 'already') toast('Уже активна', false);
-  else toast('Не удалось', false);
+  if(!r)return toast('Сеть не отвечает',false);
+  if(r.error)return toast('Ошибка: '+r.error.message,false);
+  if(r.data==='ok'){ await loadProfile(); paintSubscription(); loadWallet(); toast('Активирована!',true); }
+  else if(r.data==='funds')toast('Мало FS',false);
+  else if(r.data==='nocard')toast('Сначала создай карту',false);
+  else if(r.data==='already')toast('Уже активна',false);
+  else toast('Не удалось',false);
 }
-$('sb-buy-snake').onclick = () => buyPlan('snake');
-$('sb-buy-slowman').onclick = () => buyPlan('slowman');
-$('sb-cancel').onclick = async () => {
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-  if (!confirm('Отменить подписку?')) return;
+$('sb-buy-snake').onclick=()=>buyPlan('snake');
+$('sb-buy-slowman').onclick=()=>buyPlan('slowman');
+$('sb-cancel').onclick=async()=>{
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+  if(!confirm('Отменить подписку?'))return;
   showLoading(true);
-  const rr = await withTimeout(sb.rpc('cancel_subscription'), T_HEAVY).catch(() => null);
+  const rr=await withTimeout(sb.rpc('cancel_subscription'),T_HEAVY).catch(()=>null);
   showLoading(false);
-  if (!rr || rr.error) return toast('Ошибка сети', false);
-  await loadProfile(); paintSubscription(); toast('Отменена', true);
+  if(!rr||rr.error)return toast('Ошибка сети',false);
+  await loadProfile(); paintSubscription(); toast('Отменена',true);
 };
-$('sb-back').onclick = () => { setScreen('scr-prof'); paintProfile(); };
+$('sb-back').onclick=()=>{ setScreen('scr-prof'); paintProfile(); };
 
 // ====== WALLET ======
-let _refreshingCards = false;
+let _refreshingCards=false;
 async function refreshMyCards(){
-  if (!me || !NET || !REACHABLE || _refreshingCards || !sb) return;
-  _refreshingCards = true;
+  if(!me||!NET||!REACHABLE||_refreshingCards||!sb)return;
+  _refreshingCards=true;
   try{
-    const { data } = await withTimeout(sb.from('cards').select('*').eq('user_id', me.id).order('created_at'), T_HEAVY);
-    if (data){ myCards = data; saveCache('cards', data); setBadge($('p-badge'), meProfile, myCards); }
-  }catch(e){ const c = loadCache('cards'); if (c) myCards = c; }
-  finally{ _refreshingCards = false; }
+    const { data }=await withTimeout(sb.from('cards').select('*').eq('user_id',me.id).order('created_at'),T_HEAVY);
+    if(data){ myCards=data; saveCache('cards',data); setBadge($('p-badge'),meProfile,myCards); }
+  }catch(e){ const c=loadCache('cards'); if(c)myCards=c; }
+  finally{ _refreshingCards=false; }
 }
 async function loadWallet(){
   setScreen('scr-wallet');
-  if (!NET || !REACHABLE){ syncOffbar(); const c = loadCache('cards'); if (c) myCards = c; renderCards(); return; }
-  showLoading(true);
-  await refreshMyCards();
-  showLoading(false);
-  renderCards();
+  if(!NET||!REACHABLE){ syncOffbar(); const c=loadCache('cards'); if(c)myCards=c; renderCards(); return; }
+  showLoading(true); await refreshMyCards(); showLoading(false); renderCards();
 }
 function renderCards(){
-  const box = $('w-cards'); if (!box) return;
-  box.innerHTML = '';
-  setTxt('w-bal', numFmt(totalBal()));
-  if (!myCards.length){
-    box.innerHTML = '<div class="mut small" style="margin:10px 0">Карт пока нет</div>';
-    return;
-  }
-  myCards.forEach(c => {
-    const row = document.createElement('div');
-    row.className = 'trow';
-    row.innerHTML =
-      '<button class="cbadge" style="width:26px;height:26px;background:' + (THEME_GRAD[c.theme]||THEME_GRAD.basic) + '"></button>' +
-      '<div class="tinfo"><div class="tname">' + (THEMENAME[c.theme]||c.theme) + (c.hidden?' (скрыта)':'') + '</div>' +
-      '<div class="tsub">Баланс: ' + numFmt(c.balance||0) + ' FS</div></div>' +
-      '<div style="display:flex;gap:6px;flex-shrink:0">' +
-      '<button class="psee txopen">История</button>' +
+  const box=$('w-cards'); if(!box)return;
+  box.innerHTML=''; setTxt('w-bal',numFmt(totalBal()));
+  if(!myCards.length){ box.innerHTML='<div class="mut small" style="margin:10px 0">Карт пока нет</div>'; return; }
+  myCards.forEach(c=>{
+    const row=document.createElement('div'); row.className='trow';
+    row.innerHTML=
+      '<button class="cbadge" style="width:26px;height:26px;background:'+(THEME_GRAD[c.theme]||THEME_GRAD.basic)+'"></button>'+
+      '<div class="tinfo"><div class="tname">'+(THEMENAME[c.theme]||c.theme)+(c.hidden?' (скрыта)':'')+'</div>'+
+      '<div class="tsub">Баланс: '+numFmt(c.balance||0)+' FS</div></div>'+
+      '<div style="display:flex;gap:6px;flex-shrink:0">'+
+      '<button class="psee txopen">История</button>'+
       '<button class="psee sendopen">Перевести</button></div>';
-    const open = () => openCardModal(meProfile, myCards, true, c);
-    row.querySelector('.cbadge').onclick = open;
-    row.querySelector('.tinfo').onclick = open;
-    row.querySelector('.txopen').onclick = e => { e.stopPropagation(); openTx(); };
-    row.querySelector('.sendopen').onclick = e => { e.stopPropagation(); openSendModal(c); };
+    const open=()=>openCardModal(meProfile,myCards,true,c);
+    row.querySelector('.cbadge').onclick=open;
+    row.querySelector('.tinfo').onclick=open;
+    row.querySelector('.txopen').onclick=e=>{ e.stopPropagation(); openTx(); };
+    row.querySelector('.sendopen').onclick=e=>{ e.stopPropagation(); openSendModal(c); };
     box.appendChild(row);
   });
 }
-$('w-newcard').onclick = async () => {
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
+$('w-newcard').onclick=async()=>{
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
   showLoading(true);
-  const r = await withTimeout(sb.rpc('create_card'), T_HEAVY).catch(() => null);
+  const r=await withTimeout(sb.rpc('create_card'),T_HEAVY).catch(()=>null);
   showLoading(false);
-  if (!r || r.error) return toast('Ошибка', false);
-  if (r.data === 'ok'){ toast('Карта создана', true); await refreshMyCards(); renderCards(); }
-  else if (r.data === 'limit') toast('Максимум 3', false);
-  else if (r.data === 'funds') toast('Нужно 8 FS', false);
-  else toast('Не удалось', false);
+  if(!r||r.error)return toast('Ошибка',false);
+  if(r.data==='ok'){ toast('Карта создана',true); await refreshMyCards(); renderCards(); }
+  else if(r.data==='limit')toast('Максимум 3',false);
+  else if(r.data==='funds')toast('Нужно 8 FS',false);
+  else toast('Не удалось',false);
 };
-$('wt-back').onclick = () => setScreen('scr-prof');
+$('wt-back').onclick=()=>setScreen('scr-prof');
 
-// ====== CARD MODAL ======
-let cmCurrent = null;
-function openCardModal(p, cards, own, selected){
-  if (!p) return;
-  cmCurrent = selected || (cards && cards[0]) || null;
-  setTxt('cm-title', p.display_name || 'Карта');
-  setTxt('cm-bal', numFmt(cmCurrent ? (cmCurrent.balance||0) : 0));
-  setTxt('cm-name', p.display_name || '');
-  setTxt('cm-nick', '@' + (p.username||''));
-  const face = $('cface');
-  face.className = 'cardface cf-' + (cmCurrent ? cmCurrent.theme : 'basic');
-  face.style.transform = '';
-  const acts = $('cm-actions'); acts.innerHTML = '';
-  if (own && cmCurrent){
-    const grid = document.createElement('div');
-    grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:6px';
-    Object.keys(THEMENAME).forEach(t => {
-      const b = document.createElement('button');
-      const ok = themeAllowed(t);
-      b.className = 'themeopt' + (cmCurrent.theme === t ? ' on' : '');
-      b.style.cssText = 'flex:1 1 45%' + (ok ? '' : ';opacity:.45');
-      b.innerHTML = '<span class="dot" style="background:' + THEME_GRAD[t] + '"></span>' + THEMENAME[t] + (ok ? '' : ' 🔒');
-      b.onclick = async () => {
-        if (!ok) return toast('Тема по подписке', false);
-        if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-        const r = await withTimeout(sb.rpc('set_card_theme', { p_card_id: cmCurrent.id, p_theme: t }), T_HEAVY).catch(() => null);
-        if (r && r.data === 'ok'){
-          cmCurrent.theme = t;
-          face.className = 'cardface cf-' + t;
-          setBadge($('p-badge'), meProfile, myCards);
-          renderCards(); toast('Тема обновлена', true);
-        } else toast('Не удалось', false);
+let cmCurrent=null;
+function openCardModal(p,cards,own,selected){
+  if(!p)return;
+  cmCurrent=selected||(cards&&cards[0])||null;
+  setTxt('cm-title',p.display_name||'Карта');
+  setTxt('cm-bal',numFmt(cmCurrent?(cmCurrent.balance||0):0));
+  setTxt('cm-name',p.display_name||'');
+  setTxt('cm-nick','@'+(p.username||''));
+  const face=$('cface');
+  face.className='cardface cf-'+(cmCurrent?cmCurrent.theme:'basic');
+  face.style.transform='';
+  const acts=$('cm-actions'); acts.innerHTML='';
+  if(own&&cmCurrent){
+    const grid=document.createElement('div');
+    grid.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:6px';
+    Object.keys(THEMENAME).forEach(t=>{
+      const b=document.createElement('button'); const ok=themeAllowed(t);
+      b.className='themeopt'+(cmCurrent.theme===t?' on':'');
+      b.style.cssText='flex:1 1 45%'+(ok?'':';opacity:.45');
+      b.innerHTML='<span class="dot" style="background:'+THEME_GRAD[t]+'"></span>'+THEMENAME[t]+(ok?'':' 🔒');
+      b.onclick=async()=>{
+        if(!ok)return toast('Тема по подписке',false);
+        if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+        const r=await withTimeout(sb.rpc('set_card_theme',{p_card_id:cmCurrent.id,p_theme:t}),T_HEAVY).catch(()=>null);
+        if(r&&r.data==='ok'){ cmCurrent.theme=t; face.className='cardface cf-'+t; setBadge($('p-badge'),meProfile,myCards); renderCards(); toast('Тема обновлена',true); }
+        else toast('Не удалось',false);
       };
       grid.appendChild(b);
     });
     acts.appendChild(grid);
-    const row2 = document.createElement('div'); row2.className = 'cmrow';
-    const bSend = document.createElement('button'); bSend.className = 'ghost'; bSend.textContent = 'Перевести';
-    bSend.onclick = () => { $('cardmodal').classList.remove('show'); openSendModal(cmCurrent); };
-    const bTx = document.createElement('button'); bTx.className = 'ghost'; bTx.textContent = 'История';
-    bTx.onclick = () => { $('cardmodal').classList.remove('show'); openTx(); };
-    const bHide = document.createElement('button'); bHide.className = 'ghost';
-    bHide.textContent = cmCurrent.hidden ? 'Показать' : 'Скрыть';
-    bHide.onclick = async () => {
-      if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-      const r = await withTimeout(sb.rpc('set_card_hidden', { p_card_id: cmCurrent.id, p_hidden: !cmCurrent.hidden }), T_HEAVY).catch(() => null);
-      if (r && r.data === 'ok'){
-        cmCurrent.hidden = !cmCurrent.hidden;
-        bHide.textContent = cmCurrent.hidden ? 'Показать' : 'Скрыть';
-        setBadge($('p-badge'), meProfile, myCards); renderCards();
-      } else toast('Не удалось', false);
+    const row2=document.createElement('div'); row2.className='cmrow';
+    const bSend=document.createElement('button'); bSend.className='ghost'; bSend.textContent='Перевести';
+    bSend.onclick=()=>{ $('cardmodal').classList.remove('show'); openSendModal(cmCurrent); };
+    const bTx=document.createElement('button'); bTx.className='ghost'; bTx.textContent='История';
+    bTx.onclick=()=>{ $('cardmodal').classList.remove('show'); openTx(); };
+    const bHide=document.createElement('button'); bHide.className='ghost';
+    bHide.textContent=cmCurrent.hidden?'Показать':'Скрыть';
+    bHide.onclick=async()=>{
+      if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+      const r=await withTimeout(sb.rpc('set_card_hidden',{p_card_id:cmCurrent.id,p_hidden:!cmCurrent.hidden}),T_HEAVY).catch(()=>null);
+      if(r&&r.data==='ok'){ cmCurrent.hidden=!cmCurrent.hidden; bHide.textContent=cmCurrent.hidden?'Показать':'Скрыть'; setBadge($('p-badge'),meProfile,myCards); renderCards(); }
+      else toast('Не удалось',false);
     };
     row2.appendChild(bSend); row2.appendChild(bTx); row2.appendChild(bHide);
     acts.appendChild(row2);
   } else {
-    const note = document.createElement('div');
-    note.className = 'mut small'; note.style.textAlign = 'center';
-    note.textContent = 'Карта этого пользователя';
+    const note=document.createElement('div');
+    note.className='mut small'; note.style.textAlign='center';
+    note.textContent='Карта этого пользователя';
     acts.appendChild(note);
   }
   $('cardmodal').classList.add('show');
 }
-$('cm-close').onclick = () => $('cardmodal').classList.remove('show');
+$('cm-close').onclick=()=>$('cardmodal').classList.remove('show');
 
 (function cardFlip(){
-  const el = $('cface'); if (!el) return;
-  let down=false, sx=0, sy=0;
-  const start = (x,y) => { down=true; sx=x; sy=y; el.style.transition='none'; };
-  const move = (x,y) => { if (!down) return; const ry=(x-sx)*0.5, rx=-(y-sy)*0.3; el.style.transform='rotateX('+rx+'deg) rotateY('+ry+'deg)'; };
-  const end = () => { if (!down) return; down=false; el.style.transition='transform .5s cubic-bezier(.2,.8,.2,1)'; el.style.transform='rotateX(0deg) rotateY(0deg)'; };
-  el.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), { passive:true });
-  el.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY), { passive:true });
-  el.addEventListener('touchend', end);
-  el.addEventListener('mousedown', e => start(e.clientX, e.clientY));
-  window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
-  window.addEventListener('mouseup', end);
+  const el=$('cface'); if(!el)return;
+  let down=false,sx=0,sy=0;
+  const start=(x,y)=>{ down=true; sx=x; sy=y; el.style.transition='none'; };
+  const move=(x,y)=>{ if(!down)return; const ry=(x-sx)*0.5,rx=-(y-sy)*0.3; el.style.transform='rotateX('+rx+'deg) rotateY('+ry+'deg)'; };
+  const end=()=>{ if(!down)return; down=false; el.style.transition='transform .5s cubic-bezier(.2,.8,.2,1)'; el.style.transform='rotateX(0deg) rotateY(0deg)'; };
+  el.addEventListener('touchstart',e=>start(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+  el.addEventListener('touchmove',e=>move(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+  el.addEventListener('touchend',end);
+  el.addEventListener('mousedown',e=>start(e.clientX,e.clientY));
+  window.addEventListener('mousemove',e=>move(e.clientX,e.clientY));
+  window.addEventListener('mouseup',end);
 })();
 
-// ====== TX ======
 async function openTx(){
   $('tx-modal').classList.add('show');
-  const box = $('tx-body'); box.innerHTML = '';
-  $('tx-empty').style.display = 'none';
-  if (!NET || !REACHABLE || !sb){ box.innerHTML = '<div class="mut small">Нет сети</div>'; return; }
+  const box=$('tx-body'); box.innerHTML=''; $('tx-empty').style.display='none';
+  if(!NET||!REACHABLE||!sb){ box.innerHTML='<div class="mut small">Нет сети</div>'; return; }
   showLoading(true);
   try{
-    const { data } = await withTimeout(sb.from('transactions').select('*').eq('user_id', me.id).order('created_at',{ ascending:false }).limit(100), T_HEAVY);
+    const { data }=await withTimeout(sb.from('transactions').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(100),T_HEAVY);
     showLoading(false);
-    if (!data || !data.length){ $('tx-empty').style.display = 'block'; return; }
-    const frag = document.createDocumentFragment();
-    data.forEach(t => {
-      const row = document.createElement('div'); row.className = 'txrow';
-      const amt = t.amount || 0;
-      const cls = amt >= 0 ? 'plus' : 'minus';
-      row.innerHTML = '<div><div>' + esc(t.description || t.type || 'Операция') + '</div>' +
-        '<div class="txdate">' + new Date(t.created_at).toLocaleString('ru-RU') + '</div></div>' +
-        '<div class="txamt ' + cls + '">' + (amt>=0?'+':'') + numFmt(amt) + ' FS</div>';
+    if(!data||!data.length){ $('tx-empty').style.display='block'; return; }
+    const frag=document.createDocumentFragment();
+    data.forEach(t=>{
+      const row=document.createElement('div'); row.className='txrow';
+      const amt=t.amount||0;
+      const cls=amt>=0?'plus':'minus';
+      row.innerHTML='<div><div>'+esc(t.description||t.type||'Операция')+'</div>'+
+        '<div class="txdate">'+new Date(t.created_at).toLocaleString('ru-RU')+'</div></div>'+
+        '<div class="txamt '+cls+'">'+(amt>=0?'+':'')+numFmt(amt)+' FS</div>';
       frag.appendChild(row);
     });
     box.appendChild(frag);
-  }catch(e){ showLoading(false); box.innerHTML = '<div class="mut small">Ошибка</div>'; }
+  }catch(e){ showLoading(false); box.innerHTML='<div class="mut small">Ошибка</div>'; }
 }
-$('tx-close').onclick = () => $('tx-modal').classList.remove('show');
+$('tx-close').onclick=()=>$('tx-modal').classList.remove('show');
 
-// ====== SEND ======
-let sendFromCard = null;
+let sendFromCard=null;
 function openSendModal(card){
-  sendFromCard = card;
-  setTxt('send-from', (THEMENAME[card.theme]||card.theme));
-  setTxt('send-bal', numFmt(card.balance||0));
-  $('send-nick').value = ''; $('send-amount').value = '';
+  sendFromCard=card;
+  setTxt('send-from',(THEMENAME[card.theme]||card.theme));
+  setTxt('send-bal',numFmt(card.balance||0));
+  $('send-nick').value=''; $('send-amount').value='';
   $('sendmodal').classList.add('show');
 }
-$('send-cancel').onclick = () => $('sendmodal').classList.remove('show');
-$('send-go').onclick = async () => {
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-  const nick = $('send-nick').value.trim().replace(/^@/,'').toLowerCase();
-  const amt = parseInt($('send-amount').value, 10);
-  if (!nick) return toast('Введи ник', false);
-  if (!amt || amt <= 0) return toast('Сумма > 0', false);
+$('send-cancel').onclick=()=>$('sendmodal').classList.remove('show');
+$('send-go').onclick=async()=>{
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+  const nick=$('send-nick').value.trim().replace(/^@/,'').toLowerCase();
+  const amt=parseInt($('send-amount').value,10);
+  if(!nick)return toast('Введи ник',false);
+  if(!amt||amt<=0)return toast('Сумма > 0',false);
   showLoading(true);
-  const r = await withTimeout(sb.rpc('transfer_fs', { p_card_id: sendFromCard.id, p_to_username: nick, p_amount: amt }), T_HEAVY).catch(() => null);
+  const r=await withTimeout(sb.rpc('transfer_fs',{p_card_id:sendFromCard.id,p_to_username:nick,p_amount:amt}),T_HEAVY).catch(()=>null);
   showLoading(false);
-  if (!r) return toast('Сеть не отвечает', false);
-  if (r.error) return toast('Ошибка: ' + r.error.message, false);
-  if (r.data === 'ok'){ toast('Перевод выполнен', true); $('sendmodal').classList.remove('show'); loadWallet(); }
-  else if (r.data === 'funds') toast('Мало FS', false);
-  else if (r.data === 'nouser') toast('Получатель не найден', false);
-  else toast('Не удалось', false);
+  if(!r)return toast('Сеть не отвечает',false);
+  if(r.error)return toast('Ошибка: '+r.error.message,false);
+  if(r.data==='ok'){ toast('Перевод выполнен',true); $('sendmodal').classList.remove('show'); loadWallet(); }
+  else if(r.data==='funds')toast('Мало FS',false);
+  else if(r.data==='nouser')toast('Получатель не найден',false);
+  else toast('Не удалось',false);
 };
 
-// ====== NOTIFS ======
 async function loadNotifs(showList){
   try{
-    if (NET && REACHABLE && sb){
-      const { data } = await withTimeout(sb.from('notifications').select('*').eq('user_id', me.id).order('created_at',{ ascending:false }).limit(50), T_FAST);
-      if (data){
-        const unread = data.filter(n => !n.read_at).length;
-        const b = $('notifbadge');
-        if (b){ b.style.display = unread ? 'inline-block' : 'none'; b.textContent = unread; }
-        if (showList) renderNotifs(data);
-        saveCache('notifs', data);
+    if(NET&&REACHABLE&&sb){
+      const { data }=await withTimeout(sb.from('notifications').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(50),T_FAST);
+      if(data){
+        const unread=data.filter(n=>!n.read_at).length;
+        const b=$('notifbadge');
+        if(b){ b.style.display=unread?'inline-block':'none'; b.textContent=unread; }
+        if(showList)renderNotifs(data);
+        saveCache('notifs',data);
         return;
       }
     }
   }catch(e){}
-  const cached = loadCache('notifs') || [];
-  if (showList) renderNotifs(cached);
+  const cached=loadCache('notifs')||[]; if(showList)renderNotifs(cached);
 }
 function renderNotifs(list){
-  const box = $('nt-list'); box.innerHTML = '';
-  $('nt-empty').style.display = list.length ? 'none' : 'block';
-  const frag = document.createDocumentFragment();
-  list.forEach(n => {
-    const row = document.createElement('div'); row.className = 'nrow';
-    row.innerHTML = '<div class="nico"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 1 0-12 0v5l-2 2h16z"/></svg></div>' +
-      '<div><div class="ntext">' + esc(n.text || n.message || 'Уведомление') + '</div>' +
-      '<div class="ndate">' + new Date(n.created_at).toLocaleString('ru-RU') + '</div></div>';
+  const box=$('nt-list'); box.innerHTML=''; $('nt-empty').style.display=list.length?'none':'block';
+  const frag=document.createDocumentFragment();
+  list.forEach(n=>{
+    const row=document.createElement('div'); row.className='nrow';
+    row.innerHTML='<div class="nico"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 1 0-12 0v5l-2 2h16z"/></svg></div>'+
+      '<div><div class="ntext">'+esc(n.text||n.message||'Уведомление')+'</div>'+
+      '<div class="ndate">'+new Date(n.created_at).toLocaleString('ru-RU')+'</div></div>';
     frag.appendChild(row);
   });
   box.appendChild(frag);
 }
-$('nt-back').onclick = () => setScreen('scr-prof');
-$('mine-notif').onclick = () => { setScreen('scr-notif'); loadNotifs(true); };
+$('nt-back').onclick=()=>setScreen('scr-prof');
+$('mine-notif').onclick=()=>{ setScreen('scr-notif'); loadNotifs(true); };
 
-// ====== LIKED ======
-async function loadLiked(){ await refreshLikes(); renderTrackList('lk-list', currentTracks.filter(t => likedIds.has(t.id))); }
-$('mine-likes').onclick = () => { setScreen('scr-liked'); loadLiked(); };
-$('lk-back').onclick = () => setScreen('scr-prof');
+async function loadLiked(){ await refreshLikes(); renderTrackList('lk-list',currentTracks.filter(t=>likedIds.has(t.id))); }
+$('mine-likes').onclick=()=>{ setScreen('scr-liked'); loadLiked(); };
+$('lk-back').onclick=()=>setScreen('scr-prof');
 
-// ====== USER PROFILE ======
 async function openUserProfile(username){
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
   showLoading(true);
   try{
-    const { data: p } = await withTimeout(sb.from('profiles').select('*').eq('username', username).maybeSingle(), T_HEAVY);
-    if (!p){ showLoading(false); return toast('Не найден', false); }
-    const cardsRes = await withTimeout(sb.from('cards').select('*').eq('user_id', p.user_id), T_FAST).catch(() => ({ data:[] }));
-    const cards = cardsRes.data || [];
-    let tracks = currentTracks.filter(t => t.user_id === p.user_id);
-    if (!tracks.length){
-      const trRes = await withTimeout(sb.from('tracks').select('*').eq('user_id', p.user_id).order('created_at',{ ascending:false }), T_HEAVY).catch(() => ({ data:[] }));
-      tracks = trRes.data || [];
+    const { data:p }=await withTimeout(sb.from('profiles').select('*').eq('username',username).maybeSingle(),T_HEAVY);
+    if(!p){ showLoading(false); return toast('Не найден',false); }
+    const cardsRes=await withTimeout(sb.from('cards').select('*').eq('user_id',p.user_id),T_FAST).catch(()=>({data:[]}));
+    const cards=cardsRes.data||[];
+    let tracks=currentTracks.filter(t=>t.user_id===p.user_id);
+    if(!tracks.length){
+      const trRes=await withTimeout(sb.from('tracks').select('*').eq('user_id',p.user_id).order('created_at',{ascending:false}),T_HEAVY).catch(()=>({data:[]}));
+      tracks=trRes.data||[];
     }
     showLoading(false);
-    setTxt('u-name', p.display_name || 'Пользователь');
-    setTxt('u-user', '@' + (p.username||''));
-    setTxt('u-tracks', tracks.length);
-    setTxt('u-plays', tracks.reduce((s,t) => s + (t.plays_count||0), 0));
-    setTxt('u-followers', 0);
-    paintAvatar($('u-ava'), p);
-    $('u-banner').style.backgroundImage = p.banner_url ? 'url(' + url(p.banner_url) + ')' : '';
-    setBadge($('u-badge'), p, cards);
-    renderTrackList('u-tracks-list', tracks);
-
-    let isFollowing = false;
-    try{
-      const { data: ex } = await withTimeout(sb.from('follows').select('follower_id').match({ follower_id:me.id, following_id:p.user_id }).maybeSingle(), T_FAST);
-      isFollowing = !!ex;
-    }catch(e){}
-    const btn = $('subbtn');
-    if (p.user_id === me.id) btn.style.display = 'none';
-    else {
-      btn.style.display = 'block';
-      btn.textContent = isFollowing ? 'Отписаться' : 'Подписаться';
-      btn.onclick = async () => {
-        if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
+    setTxt('u-name',p.display_name||'Пользователь');
+    setTxt('u-user','@'+(p.username||''));
+    setTxt('u-tracks',tracks.length);
+    setTxt('u-plays',tracks.reduce((s,t)=>s+(t.plays_count||0),0));
+    setTxt('u-followers',0);
+    paintAvatar($('u-ava'),p);
+    $('u-banner').style.backgroundImage=p.banner_url?'url('+url(p.banner_url)+')':'';
+    setBadge($('u-badge'),p,cards);
+    renderTrackList('u-tracks-list',tracks);
+    let isFollowing=false;
+    try{ const { data:ex }=await withTimeout(sb.from('follows').select('follower_id').match({follower_id:me.id,following_id:p.user_id}).maybeSingle(),T_FAST); isFollowing=!!ex; }catch(e){}
+    const btn=$('subbtn');
+    if(p.user_id===me.id)btn.style.display='none';
+    else{
+      btn.style.display='block'; btn.textContent=isFollowing?'Отписаться':'Подписаться';
+      btn.onclick=async()=>{
+        if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
         try{
-          if (isFollowing){ await sb.from('follows').delete().match({ follower_id:me.id, following_id:p.user_id }); isFollowing=false; btn.textContent='Подписаться'; }
-          else { await sb.from('follows').insert({ follower_id:me.id, following_id:p.user_id }); isFollowing=true; btn.textContent='Отписаться'; }
-        }catch(e){ toast('Ошибка', false); }
+          if(isFollowing){ await sb.from('follows').delete().match({follower_id:me.id,following_id:p.user_id}); isFollowing=false; btn.textContent='Подписаться'; }
+          else { await sb.from('follows').insert({follower_id:me.id,following_id:p.user_id}); isFollowing=true; btn.textContent='Отписаться'; }
+        }catch(e){ toast('Ошибка',false); }
       };
     }
     setScreen('scr-user');
-  }catch(e){ showLoading(false); toast('Ошибка загрузки', false); }
+  }catch(e){ showLoading(false); toast('Ошибка загрузки',false); }
 }
-$('ub-back').onclick = () => setScreen('scr-feed');
+$('ub-back').onclick=()=>setScreen('scr-feed');
 
-// ====== FEED TABS / SEARCH ======
-let feedTab = 'tracks';
-document.querySelectorAll('#feedtabs button').forEach(b => b.onclick = () => {
-  feedTab = b.dataset.ftab;
-  document.querySelectorAll('#feedtabs button').forEach(x => x.classList.toggle('on', x.dataset.ftab === feedTab));
-  $('peoplebox').style.display = feedTab === 'people' ? 'block' : 'none';
-  $('feedtracks').style.display = feedTab === 'tracks' ? 'block' : 'none';
-  $('feedempty').style.display = 'none';
-  if (feedTab === 'people') loadPeople(); else applySearch();
+let feedTab='tracks';
+document.querySelectorAll('#feedtabs button').forEach(b=>b.onclick=()=>{
+  feedTab=b.dataset.ftab;
+  document.querySelectorAll('#feedtabs button').forEach(x=>x.classList.toggle('on',x.dataset.ftab===feedTab));
+  $('peoplebox').style.display=feedTab==='people'?'block':'none';
+  $('feedtracks').style.display=feedTab==='tracks'?'block':'none';
+  $('feedempty').style.display='none';
+  if(feedTab==='people')loadPeople(); else applySearch();
 });
-
-let searchDebounce = null;
-$('fsearch').addEventListener('input', () => {
+let searchDebounce=null;
+$('fsearch').addEventListener('input',()=>{
   clearTimeout(searchDebounce);
-  searchDebounce = setTimeout(() => {
-    if (feedTab === 'people') loadPeople(); else applySearch();
-  }, 300);
+  searchDebounce=setTimeout(()=>{ if(feedTab==='people')loadPeople(); else applySearch(); },300);
 });
-
 function applySearch(){
-  const q = $('fsearch').value.trim().toLowerCase();
-  if (!q){ renderTrackList('feedtracks', currentTracks); $('feedempty').style.display = currentTracks.length ? 'none' : 'block'; return; }
-  const filtered = currentTracks.filter(t =>
-    (t.title||'').toLowerCase().includes(q) ||
-    (t.artist||'').toLowerCase().includes(q) ||
-    (t.profiles && (t.profiles.username||'').toLowerCase().includes(q)) ||
-    (t.profiles && (t.profiles.display_name||'').toLowerCase().includes(q))
+  const q=$('fsearch').value.trim().toLowerCase();
+  if(!q){ renderTrackList('feedtracks',currentTracks); $('feedempty').style.display=currentTracks.length?'none':'block'; return; }
+  const filtered=currentTracks.filter(t=>
+    (t.title||'').toLowerCase().includes(q)||
+    (t.artist||'').toLowerCase().includes(q)||
+    (t.profiles&&(t.profiles.username||'').toLowerCase().includes(q))||
+    (t.profiles&&(t.profiles.display_name||'').toLowerCase().includes(q))
   );
-  renderTrackList('feedtracks', filtered);
-  $('feedempty').style.display = filtered.length ? 'none' : 'block';
+  renderTrackList('feedtracks',filtered);
+  $('feedempty').style.display=filtered.length?'none':'block';
 }
-
 async function loadPeople(){
-  const box = $('peoplebox');
-  box.innerHTML = '<div class="mut small" style="padding:10px">Загрузка...</div>';
-  if (!NET || !REACHABLE || !sb){ box.innerHTML = '<div class="mut small" style="padding:10px">Нет сети</div>'; return; }
-  const q = $('fsearch').value.trim();
-  let query = sb.from('profiles').select('*').limit(50);
-  if (q) query = query.or('username.ilike.%' + q + '%,display_name.ilike.%' + q + '%');
-  const { data } = await withTimeout(query, T_HEAVY).catch(() => ({ data:null }));
-  if (!data){ box.innerHTML = '<div class="mut small" style="padding:10px">Ошибка</div>'; return; }
-  box.innerHTML = '';
-  if (!data.length){ box.innerHTML = '<div class="mut small" style="padding:10px">Никого</div>'; return; }
-  const frag = document.createDocumentFragment();
-  data.forEach(p => {
-    const row = document.createElement('div'); row.className = 'prow';
-    const initial = (p.display_name || 'U')[0].toUpperCase();
-    row.innerHTML = '<div class="pava" style="' + (p.avatar_url ? 'background-image:url(' + url(p.avatar_url) + ')' : '') + '">' + (p.avatar_url ? '' : initial) + '</div>' +
-      '<div class="tinfo"><div class="tname">' + esc(p.display_name || 'Пользователь') + '</div>' +
-      '<div class="tsub">@' + esc(p.username) + '</div></div>' +
+  const box=$('peoplebox');
+  box.innerHTML='<div class="mut small" style="padding:10px">Загрузка...</div>';
+  if(!NET||!REACHABLE||!sb){ box.innerHTML='<div class="mut small" style="padding:10px">Нет сети</div>'; return; }
+  const q=$('fsearch').value.trim();
+  let query=sb.from('profiles').select('*').limit(50);
+  if(q)query=query.or('username.ilike.%'+q+'%,display_name.ilike.%'+q+'%');
+  const { data }=await withTimeout(query,T_HEAVY).catch(()=>({data:null}));
+  if(!data){ box.innerHTML='<div class="mut small" style="padding:10px">Ошибка</div>'; return; }
+  box.innerHTML='';
+  if(!data.length){ box.innerHTML='<div class="mut small" style="padding:10px">Никого</div>'; return; }
+  const frag=document.createDocumentFragment();
+  data.forEach(p=>{
+    const row=document.createElement('div'); row.className='prow';
+    const initial=(p.display_name||'U')[0].toUpperCase();
+    row.innerHTML='<div class="pava" style="'+(p.avatar_url?'background-image:url('+url(p.avatar_url)+')':'')+'">'+(p.avatar_url?'':initial)+'</div>'+
+      '<div class="tinfo"><div class="tname">'+esc(p.display_name||'Пользователь')+'</div>'+
+      '<div class="tsub">@'+esc(p.username)+'</div></div>'+
       '<button class="psee">Открыть</button>';
-    row.querySelector('.psee').onclick = () => openUserProfile(p.username);
+    row.querySelector('.psee').onclick=()=>openUserProfile(p.username);
     frag.appendChild(row);
   });
   box.appendChild(frag);
 }
+$('btn-refresh').onclick=()=>loadFeed();
 
-$('btn-refresh').onclick = () => loadFeed();
-
-// ====== UPLOAD ======
-let upAudioFile = null, upCoverFile = null;
-$('pick-audio').onclick = () => $('up-audio').click();
-$('pick-cover').onclick = () => $('up-cover').click();
-$('up-audio').addEventListener('change', e => { upAudioFile = e.target.files[0] || null; $('up-audio-name').textContent = upAudioFile ? upAudioFile.name : 'Файл не выбран'; });
-$('up-cover').addEventListener('change', e => {
-  const f = e.target.files[0];
-  if (!f){ upCoverFile = null; $('up-cover-name').textContent = 'Файл не выбран'; return; }
-  compressImage(f, 1200, b => { upCoverFile = b; $('up-cover-name').textContent = b.name; });
+let upAudioFile=null, upCoverFile=null;
+$('pick-audio').onclick=()=>$('up-audio').click();
+$('pick-cover').onclick=()=>$('up-cover').click();
+$('up-audio').addEventListener('change',e=>{ upAudioFile=e.target.files[0]||null; $('up-audio-name').textContent=upAudioFile?upAudioFile.name:'Файл не выбран'; });
+$('up-cover').addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(!f){ upCoverFile=null; $('up-cover-name').textContent='Файл не выбран'; return; }
+  compressImage(f,1200,b=>{ upCoverFile=b; $('up-cover-name').textContent=b.name; });
 });
-
-function compressImage(file, maxSide, cb){
-  if (!file || file.type.indexOf('image') !== 0) return cb(file);
-  const img = new Image(), rd = new FileReader();
-  rd.onload = () => { img.src = rd.result; };
-  img.onload = () => {
+function compressImage(file,maxSide,cb){
+  if(!file||file.type.indexOf('image')!==0)return cb(file);
+  const img=new Image(), rd=new FileReader();
+  rd.onload=()=>{ img.src=rd.result; };
+  img.onload=()=>{
     try{
-      let w = img.width, h = img.height;
-      const k = Math.min(1, maxSide / Math.max(w, h));
-      const cv = document.createElement('canvas');
-      cv.width = Math.round(w * k); cv.height = Math.round(h * k);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      cv.toBlob(b => cb(b && b.size < file.size ? new File([b], file.name.replace(/\.[^.]+$/, '.jpg'), { type:'image/jpeg' }) : file), 'image/jpeg', 0.85);
+      let w=img.width,h=img.height;
+      const k=Math.min(1,maxSide/Math.max(w,h));
+      const cv=document.createElement('canvas');
+      cv.width=Math.round(w*k); cv.height=Math.round(h*k);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      cv.toBlob(b=>cb(b&&b.size<file.size?new File([b],file.name.replace(/\.[^.]+$/,'.jpg'),{type:'image/jpeg'}):file),'image/jpeg',0.85);
     }catch(e){ cb(file); }
   };
-  img.onerror = () => cb(file);
+  img.onerror=()=>cb(file);
   rd.readAsDataURL(file);
 }
-
 function renderUpChips(){
-  buildChips('up-mood', MOODS, upM, v => { upM = v; renderUpChips(); });
-  buildChips('up-genre', GENRES, upG, v => { upG = v; renderUpChips(); });
-  buildChips('up-act', ACTS, upA, v => { upA = v; renderUpChips(); });
+  buildChips('up-mood',MOODS,upM,v=>{ upM=v; renderUpChips(); });
+  buildChips('up-genre',GENRES,upG,v=>{ upG=v; renderUpChips(); });
+  buildChips('up-act',ACTS,upA,v=>{ upA=v; renderUpChips(); });
 }
-
-// ★ Upload сохраняет 'bucket/path' — фикс битых путей
-async function uploadFileToBucket(bucket, file, folder){
-  const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
-  const safeName = Date.now() + '_' + Math.random().toString(36).slice(2, 10) + '.' + ext;
-  const path = (folder ? folder + '/' : '') + safeName;
-  const { error } = await sb.storage.from(bucket).upload(path, file, { upsert:false, cacheControl:'31536000' });
-  if (error) throw error;
-  return bucket + '/' + path;
+async function uploadFileToBucket(bucket,file,folder){
+  const ext=(file.name.split('.').pop()||'bin').toLowerCase();
+  const safeName=Date.now()+'_'+Math.random().toString(36).slice(2,10)+'.'+ext;
+  const path=(folder?folder+'/':'')+safeName;
+  const { error }=await sb.storage.from(bucket).upload(path,file,{upsert:false,cacheControl:'31536000'});
+  if(error)throw error;
+  return bucket+'/'+path;
 }
-
-$('mine-upload').onclick = () => {
-  upAudioFile = null; upCoverFile = null; upM = ''; upG = ''; upA = '';
-  $('up-audio-name').textContent = 'Файл не выбран';
-  $('up-cover-name').textContent = 'Файл не выбран';
-  $('up-name').value = ''; $('up-artist').value = '';
+$('mine-upload').onclick=()=>{
+  upAudioFile=null; upCoverFile=null; upM=''; upG=''; upA='';
+  $('up-audio-name').textContent='Файл не выбран';
+  $('up-cover-name').textContent='Файл не выбран';
+  $('up-name').value=''; $('up-artist').value='';
   renderUpChips();
   $('modal').classList.add('show');
 };
-$('up-cancel').onclick = () => $('modal').classList.remove('show');
-
-$('up-publish').onclick = async () => {
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-  if (!upAudioFile) return toast('Выбери аудио', false);
-  const name = $('up-name').value.trim();
-  if (!name) return toast('Введи название', false);
-  const btn = $('up-publish'); btn.disabled = true; btn.textContent = 'Загрузка...';
+$('up-cancel').onclick=()=>$('modal').classList.remove('show');
+$('up-publish').onclick=async()=>{
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+  if(!upAudioFile)return toast('Выбери аудио',false);
+  const name=$('up-name').value.trim(); if(!name)return toast('Введи название',false);
+  const btn=$('up-publish'); btn.disabled=true; btn.textContent='Загрузка...';
   showLoading(true);
   try{
-    const canPub = await withTimeout(sb.rpc('can_publish'), T_FAST);
-    if (canPub.data === false){
-      showLoading(false); btn.disabled = false; btn.textContent = 'Опубликовать';
-      return toast('Лимит исчерпан', false);
-    }
-    const audioPath = await uploadFileToBucket(BUCKET_TRACKS, upAudioFile, me.id);
-    let coverPath = null;
-    if (upCoverFile) coverPath = await uploadFileToBucket(BUCKET_COVERS, upCoverFile, me.id);
-    const { error } = await withTimeout(sb.from('tracks').insert({
-      user_id: me.id,
-      title: name,
-      artist: $('up-artist').value.trim() || (meProfile && meProfile.display_name) || 'Unknown',
-      file_url: audioPath,
-      cover_url: coverPath,
-      mood: upM || null,
-      genre: upG || null,
-      act: upA || null
-    }).select().single(), T_UPLOAD);
-    showLoading(false); btn.disabled = false; btn.textContent = 'Опубликовать';
-    if (error) return toast('Ошибка БД: ' + error.message, false);
-    toast('Опубликован', true);
+    const canPub=await withTimeout(sb.rpc('can_publish'),T_FAST);
+    if(canPub.data===false){ showLoading(false); btn.disabled=false; btn.textContent='Опубликовать'; return toast('Лимит исчерпан',false); }
+    const audioPath=await uploadFileToBucket(BUCKET_TRACKS,upAudioFile,me.id);
+    let coverPath=null;
+    if(upCoverFile)coverPath=await uploadFileToBucket(BUCKET_COVERS,upCoverFile,me.id);
+    const { error }=await withTimeout(sb.from('tracks').insert({
+      user_id:me.id, title:name,
+      artist:$('up-artist').value.trim()||(meProfile&&meProfile.display_name)||'Unknown',
+      file_url:audioPath, cover_url:coverPath,
+      mood:upM||null, genre:upG||null, act:upA||null
+    }).select().single(),T_UPLOAD);
+    showLoading(false); btn.disabled=false; btn.textContent='Опубликовать';
+    if(error)return toast('Ошибка БД: '+error.message,false);
+    toast('Опубликован',true);
     $('modal').classList.remove('show');
-    _cachSig = '';
-    loadFeed(); refreshLimits();
-  }catch(e){
-    showLoading(false); btn.disabled = false; btn.textContent = 'Опубликовать';
-    toast('Ошибка: ' + (e.message || e), false);
-  }
+    _cachSig=''; loadFeed(); refreshLimits();
+  }catch(e){ showLoading(false); btn.disabled=false; btn.textContent='Опубликовать'; toast('Ошибка: '+(e.message||e),false); }
 };
 
-// ====== EDIT PROFILE ======
-let edAvaFile = null, edBannerFile = null;
-$('ed-pick-ava').onclick = () => $('ed-ava').click();
-$('ed-pick-banner').onclick = () => $('ed-banner').click();
-$('ed-ava').addEventListener('change', e => {
-  const f = e.target.files[0];
-  if (!f){ edAvaFile = null; $('ed-ava-name').textContent = 'Не выбрана'; return; }
-  compressImage(f, 512, b => { edAvaFile = b; $('ed-ava-name').textContent = b.name; });
+let edAvaFile=null, edBannerFile=null;
+$('ed-pick-ava').onclick=()=>$('ed-ava').click();
+$('ed-pick-banner').onclick=()=>$('ed-banner').click();
+$('ed-ava').addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(!f){ edAvaFile=null; $('ed-ava-name').textContent='Не выбрана'; return; }
+  compressImage(f,512,b=>{ edAvaFile=b; $('ed-ava-name').textContent=b.name; });
 });
-$('ed-banner').addEventListener('change', e => {
-  const f = e.target.files[0];
-  if (!f){ edBannerFile = null; $('ed-banner-name').textContent = 'Не выбран'; return; }
-  compressImage(f, 1200, b => { edBannerFile = b; $('ed-banner-name').textContent = b.name; });
+$('ed-banner').addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(!f){ edBannerFile=null; $('ed-banner-name').textContent='Не выбран'; return; }
+  compressImage(f,1200,b=>{ edBannerFile=b; $('ed-banner-name').textContent=b.name; });
 });
-$('mine-edit').onclick = () => {
-  if (!meProfile) return;
-  edAvaFile = null; edBannerFile = null;
-  $('ed-ava-name').textContent = meProfile.avatar_url ? 'Текущая' : 'Не выбрана';
-  $('ed-banner-name').textContent = meProfile.banner_url ? 'Текущая' : 'Не выбран';
-  $('ed-name').value = meProfile.display_name || '';
-  $('ed-user').value = meProfile.username || '';
+$('mine-edit').onclick=()=>{
+  if(!meProfile)return;
+  edAvaFile=null; edBannerFile=null;
+  $('ed-ava-name').textContent=meProfile.avatar_url?'Текущая':'Не выбрана';
+  $('ed-banner-name').textContent=meProfile.banner_url?'Текущая':'Не выбран';
+  $('ed-name').value=meProfile.display_name||'';
+  $('ed-user').value=meProfile.username||'';
   $('editmodal').classList.add('show');
 };
-$('ed-cancel').onclick = () => $('editmodal').classList.remove('show');
-
-$('ed-save').onclick = async () => {
-  if (!NET || !REACHABLE || !sb) return toast('Нет сети', false);
-  const newName = $('ed-name').value.trim();
-  const newUser = $('ed-user').value.trim().toLowerCase();
-  if (newUser && !/^[a-z0-9_]{3,24}$/.test(newUser)) return toast('Ник: латиница, цифры, _, 3–24', false);
-  if (newUser && newUser !== meProfile.username){
-    const { data: taken } = await withTimeout(sb.from('profiles').select('user_id').eq('username', newUser).maybeSingle(), T_FAST).catch(() => ({ data:null }));
-    if (taken) return toast('Ник занят', false);
+$('ed-cancel').onclick=()=>$('editmodal').classList.remove('show');
+$('ed-save').onclick=async()=>{
+  if(!NET||!REACHABLE||!sb)return toast('Нет сети',false);
+  const newName=$('ed-name').value.trim();
+  const newUser=$('ed-user').value.trim().toLowerCase();
+  if(newUser&&!/^[a-z0-9_]{3,24}$/.test(newUser))return toast('Ник: латиница, цифры, _, 3–24',false);
+  if(newUser&&newUser!==meProfile.username){
+    const { data:taken }=await withTimeout(sb.from('profiles').select('user_id').eq('username',newUser).maybeSingle(),T_FAST).catch(()=>({data:null}));
+    if(taken)return toast('Ник занят',false);
   }
   showLoading(true);
   try{
-    const updates = {};
-    if (newName) updates.display_name = newName;
-    if (newUser) updates.username = newUser;
-    if (edAvaFile) updates.avatar_url = await uploadFileToBucket(BUCKET_AVATARS, edAvaFile, me.id);
-    if (edBannerFile) updates.banner_url = await uploadFileToBucket(BUCKET_BANNERS, edBannerFile, me.id);
-    if (Object.keys(updates).length){
-      const { error } = await sb.from('profiles').update(updates).eq('user_id', me.id);
-      if (error) throw error;
-    }
+    const updates={};
+    if(newName)updates.display_name=newName;
+    if(newUser)updates.username=newUser;
+    if(edAvaFile)updates.avatar_url=await uploadFileToBucket(BUCKET_AVATARS,edAvaFile,me.id);
+    if(edBannerFile)updates.banner_url=await uploadFileToBucket(BUCKET_BANNERS,edBannerFile,me.id);
+    if(Object.keys(updates).length){ const { error }=await sb.from('profiles').update(updates).eq('user_id',me.id); if(error)throw error; }
     await loadProfile(); paintProfile();
-    showLoading(false);
-    $('editmodal').classList.remove('show');
-    toast('Профиль обновлён', true);
-  }catch(e){ showLoading(false); toast('Ошибка: ' + (e.message||e), false); }
+    showLoading(false); $('editmodal').classList.remove('show');
+    toast('Профиль обновлён',true);
+  }catch(e){ showLoading(false); toast('Ошибка: '+(e.message||e),false); }
 };
 
-// ====== STATS ======
-$('mine-stats').onclick = () => {
+$('mine-stats').onclick=()=>{
   setScreen('scr-stats');
-  const mine = currentTracks.filter(t => t.user_id === me.id);
-  setTxt('sx-tracks', mine.length);
-  setTxt('sx-plays', mine.reduce((s,t) => s + (t.plays_count||0), 0));
-  setTxt('sx-followers', 0);
-  renderTrackList('sx-list', mine);
-  $('sx-empty').style.display = mine.length ? 'none' : 'block';
+  const mine=currentTracks.filter(t=>t.user_id===me.id);
+  setTxt('sx-tracks',mine.length);
+  setTxt('sx-plays',mine.reduce((s,t)=>s+(t.plays_count||0),0));
+  setTxt('sx-followers',0);
+  renderTrackList('sx-list',mine);
+  $('sx-empty').style.display=mine.length?'none':'block';
 };
-$('stx-back').onclick = () => setScreen('scr-prof');
+$('stx-back').onclick=()=>setScreen('scr-prof');
 
-// ====== UI / LOGOUT ======
-$('mine-ui').onclick = () => { uiMode = uiMode === 'new' ? 'classic' : 'new'; localStorage.setItem('fs_ui', uiMode); applyUIMode(); };
-$('mine-theme').onclick = () => {
-  const p = $('themepanel'); p.classList.toggle('open');
-  if (p.classList.contains('open')) buildThemePanel();
-};
-$('mine-logout').onclick = async () => {
-  explicitLogout = true;
-  try{ if (sb) await sb.auth.signOut(); }catch(e){}
+$('mine-ui').onclick=()=>{ uiMode=uiMode==='new'?'classic':'new'; localStorage.setItem('fs_ui',uiMode); applyUIMode(); };
+$('mine-theme').onclick=()=>{ const p=$('themepanel'); p.classList.toggle('open'); if(p.classList.contains('open'))buildThemePanel(); };
+$('mine-logout').onclick=async()=>{
+  explicitLogout=true;
+  try{ if(sb)await sb.auth.signOut(); }catch(e){}
   clearSess();
-  me = null; meProfile = null; myCards = []; currentTracks = []; likedIds = new Set();
-  $('auth').classList.remove('hidden');
-  $('app').classList.remove('show');
+  me=null; meProfile=null; myCards=[]; currentTracks=[]; likedIds=new Set();
+  $('auth').classList.remove('hidden'); $('app').classList.remove('show');
   authAlert('');
-  explicitLogout = false;
+  explicitLogout=false;
 };
 
-// nav handlers
-$('burger').onclick = () => { $('drawer').classList.add('open'); $('drawer-overlay').classList.add('show'); };
-$('drawer-overlay').onclick = () => { $('drawer').classList.remove('open'); $('drawer-overlay').classList.remove('show'); };
+$('burger').onclick=()=>{ $('drawer').classList.add('open'); $('drawer-overlay').classList.add('show'); };
+$('drawer-overlay').onclick=()=>{ $('drawer').classList.remove('open'); $('drawer-overlay').classList.remove('show'); };
 function handleNav(n){
-  if (n === 'scr-feed') loadFeed();
-  if (n === 'scr-wallet') loadWallet();
-  if (n === 'scr-sub') loadSub();
-  if (n === 'scr-prof') paintProfile();
-  if (n === 'scr-wave') openWave();
+  if(n==='scr-feed')loadFeed();
+  if(n==='scr-wallet')loadWallet();
+  if(n==='scr-sub')loadSub();
+  if(n==='scr-prof')paintProfile();
+  if(n==='scr-wave')openWave();
   setScreen(n);
 }
-document.querySelectorAll('#drawer button').forEach(b => b.onclick = () => handleNav(b.dataset.nav));
-document.querySelectorAll('#bottomnav .tabitem').forEach(b => b.onclick = () => handleNav(b.dataset.nav));
+document.querySelectorAll('#drawer button').forEach(b=>b.onclick=()=>handleNav(b.dataset.nav));
+document.querySelectorAll('#bottomnav .tabitem').forEach(b=>b.onclick=()=>handleNav(b.dataset.nav));
 
 function revealApp(){
-  $('auth').classList.add('hidden');
-  $('app').classList.add('show');
-  applyUIMode();
-  syncOffbar();
-  paintProfile();
-  loadFeed();
-  refreshLimits();
-  loadNotifs(false);
+  $('auth').classList.add('hidden'); $('app').classList.add('show');
+  applyUIMode(); syncOffbar(); paintProfile();
+  loadFeed(); refreshLimits(); loadNotifs(false);
 }
-
 async function enter(fresh){
   showLoading(true);
   try{
@@ -2166,46 +1914,28 @@ async function enter(fresh){
     loadPlayedLocal();
     showLoading(false);
     revealApp();
-    if (fresh) toast('Добро пожаловать!', true);
-  }catch(e){
-    showLoading(false);
-    toast('Ошибка загрузки: ' + (e.message||e), false);
-  }
+    if(fresh)toast('Добро пожаловать!',true);
+  }catch(e){ showLoading(false); toast('Ошибка загрузки: '+(e.message||e),false); }
 }
 
-// session restore
-if (sb){
-  sb.auth.onAuthStateChange(event => {
-    if (event === 'SIGNED_OUT' && !explicitLogout){
-      me = null; meProfile = null;
-      $('auth').classList.remove('hidden');
-      $('app').classList.remove('show');
+if(sb){
+  sb.auth.onAuthStateChange(event=>{
+    if(event==='SIGNED_OUT'&&!explicitLogout){
+      me=null; meProfile=null;
+      $('auth').classList.remove('hidden'); $('app').classList.remove('show');
     }
   });
 }
 
 async function init(){
   applyTheme(theme);
-  if (!sb){
-    showLoading(false);
-    authAlert('Supabase не загрузился. Проверь интернет и перезагрузи страницу.');
-    return;
-  }
+  if(!sb){ showLoading(false); authAlert('Supabase не загрузился. Проверь интернет и перезагрузи страницу.'); return; }
   try{
-    const { data } = await sb.auth.getSession();
-    const session = data && data.session;
-    if (session && session.user){
-      me = session.user;
-      saveMyId();
-      enter(false);
-    } else {
-      loadPlayedLocal();
-      showLoading(false);
-    }
-  }catch(e){
-    showLoading(false);
-    authAlert('Ошибка инициализации: ' + (e.message || e));
-  }
+    const { data }=await sb.auth.getSession();
+    const session=data&&data.session;
+    if(session&&session.user){ me=session.user; saveMyId(); enter(false); }
+    else { loadPlayedLocal(); showLoading(false); }
+  }catch(e){ showLoading(false); authAlert('Ошибка инициализации: '+(e.message||e)); }
   probeNetwork();
 }
 init();
